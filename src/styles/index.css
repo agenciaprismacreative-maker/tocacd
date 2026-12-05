@@ -206,3 +206,84 @@ select {
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }
 }
+
+/* ===== Identidade JR: painel de som automotivo (cantos cortados, fibra de carbono, rótulos de display) ===== */
+@layer components {
+  /* cantos cortados em diagonal (no lugar dos cantos arredondados) */
+  .chanfro {
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  }
+  .chanfro-sm {
+    clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  }
+  /* trama de fibra de carbono bem sutil */
+  .carbono-trama {
+    background-color: #0b0e11;
+    background-image:
+      linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.018) 75%),
+      linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.018) 75%);
+    background-size: 6px 6px;
+    background-position: 0 0, 3px 3px;
+  }
+  /* rótulo de display: fonte mono, maiúsculas, espaçado */
+  .rotulo {
+    font-family: 'Share Tech Mono', ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  /* placa numerada das pastas (F01, F02...) */
+  .placa {
+    font-family: 'Share Tech Mono', ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    padding: 3px 5px 2px;
+    color: var(--ciano-brilho);
+    background: rgba(0, 0, 0, 0.72);
+    border: 1px solid rgba(24, 184, 242, 0.45);
+  }
+  /* botão principal: retangular, canto cortado, ciano */
+  .btn-acao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 18px;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--ciano);
+    color: #021018;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    transition: filter 0.15s, transform 0.1s;
+  }
+  .btn-acao:hover { filter: brightness(1.12); }
+  .btn-acao:active { transform: translateY(1px); }
+  .btn-acao:disabled { opacity: 0.4; }
+  .btn-sec {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 16px;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--texto);
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px var(--grafite);
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    transition: background 0.15s;
+  }
+  .btn-sec:hover { background: rgba(255, 255, 255, 0.11); }
+  .btn-sec:disabled { opacity: 0.4; }
+  .btn-sec[aria-pressed='true'] { color: var(--ciano-brilho); box-shadow: inset 0 0 0 1px var(--ciano); }
+}

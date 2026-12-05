@@ -78,7 +78,7 @@ export default function PlaylistTela() {
           <p className="mt-2 text-sm text-texto-2">{plural(p.tracks.length, 'faixa', 'faixas')}</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <BotoesTocar tracks={p.tracks} />
-            <button onClick={() => setAdicionando(!adicionando)} aria-pressed={adicionando} className="botao-fisico inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold">
+            <button onClick={() => setAdicionando(!adicionando)} aria-pressed={adicionando} className="btn-sec !min-h-[44px]">
               <ListPlus size={18} /> Adicionar músicas
             </button>
             <button aria-label="Editar nome e descrição" title="Editar nome e descrição" onClick={() => abrirEditar(p.id)} className="botao-fisico alvo inline-flex items-center justify-center rounded-full">
@@ -90,7 +90,7 @@ export default function PlaylistTela() {
                   excluirPlaylist(p.id);
                   navigate('/biblioteca?aba=playlists', { replace: true });
                 }}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-pico px-4 text-sm font-bold text-white"
+                className="chanfro-sm inline-flex h-11 items-center gap-2 bg-pico px-4 text-sm font-bold uppercase text-white"
               >
                 <Trash2 size={16} /> Confirmar: excluir playlist
               </button>
@@ -117,7 +117,7 @@ export default function PlaylistTela() {
         !adicionando && (
           <div className="flex flex-col items-center">
             <EmptyState titulo="Playlist vazia" texto="Busque no acervo e adicione as músicas que quiser." />
-            <button onClick={() => setAdicionando(true)} className="-mt-2 inline-flex h-12 items-center gap-2 rounded-full bg-ciano px-6 font-bold text-preto">
+            <button onClick={() => setAdicionando(true)} className="btn-acao -mt-2">
               <ListPlus size={18} /> Adicionar músicas
             </button>
           </div>

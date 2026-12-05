@@ -12,6 +12,7 @@ import { Cover } from '@/components/ui/Cover';
 import { ErrorState, EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton, SkeletonLinhas } from '@/components/ui/Skeleton';
 import { useScrollEl } from '@/app/scroll';
+import { useCatalogo } from '@/features/search/catalogo';
 import { useCor } from '@/lib/useCor';
 import { nomePasta } from '@/lib/names';
 import { plural } from '@/lib/format';
@@ -26,7 +27,7 @@ function ordenar(tracks: Track[], o: Ordenacao): Track[] {
 }
 
 /** Subpasta em linha: navegação rápida, alvo grande para usar no carro. */
-function LinhaPasta({ f, herdada, onIr }: { f: Folder; herdada?: string; onIr: (id: string) => void }) {
+function LinhaPasta({ f, herdada, onIr, num }: { f: Folder; herdada?: string; onIr: (id: string) => void; num: number }) {
   const prefetch = usePrefetchFolder();
   const { relacao, tocando } = useTocandoPasta(f.id);
   return (
@@ -35,9 +36,11 @@ function LinhaPasta({ f, herdada, onIr }: { f: Folder; herdada?: string; onIr: (
       aria-current={relacao === 'aqui' ? 'true' : undefined}
       onPointerEnter={() => prefetch(f.id)}
       onTouchStart={() => prefetch(f.id)}
-      className={`group flex h-16 w-full items-center gap-3 rounded-md px-2 text-left transition-colors hover:bg-white/[0.07] active:bg-white/[0.1] md:px-3 ${relacao ? 'bg-ciano/[0.07]' : ''}`}
+      className={`group relative flex h-16 w-full items-center gap-3 border-b border-white/[0.05] px-2 text-left transition-colors hover:bg-white/[0.05] active:bg-white/[0.08] md:px-3 ${relacao ? 'bg-ciano/[0.07]' : ''}`}
     >
-      <Cover fileId={f.coverFileId ?? herdada} nome={f.name} className={`h-12 w-12 shrink-0 rounded ${relacao ? 'ring-2 ring-ciano' : ''}`} />
+      <span className={`absolute inset-y-2 left-0 w-[3px] ${relacao ? 'bg-ciano' : 'bg-transparent group-hover:bg-grafite'}`} aria-hidden />
+      <span className={`rotulo w-7 shrink-0 text-center !tracking-normal ${relacao ? 'text-ciano-brilho' : 'text-texto-2'}`}>{String(num + 1).padStart(2, '0')}</span>
+      <Cover fileId={f.coverFileId ?? herdada} nome={f.name} className="chanfro-sm h-12 w-12 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-[16px] font-medium ${relacao ? 'text-ciano-brilho' : ''}`}>{nomePasta(f.name)}</span>
         {relacao && <SeloTocando relacao={relacao} tocando={tocando} />}
@@ -89,6 +92,12 @@ export default function Pasta() {
     return () => el.removeEventListener('scroll', f);
   }, [scrollEl, id]);
 
+  // pasta só com subpastas (ex.: um gênero): "Tocar pasta" toca tudo que tem dentro, na ordem do pendrive
+  const entradas = useCatalogo((s) => s.entradas);
+  const tudoDentro = useMemo(
+    () => (tracks.length ? tracks : entradas.filter((e) => e.t.folderId.startsWith(id + '/')).map((e) => e.t)),
+    [tracks, entradas, id],
+  );
   const proxima = (o: Ordenacao): Ordenacao => (o === 'original' ? 'titulo' : o === 'titulo' ? 'artista' : 'original');
   const vazio = tracks.length === 0;
 
@@ -97,12 +106,12 @@ export default function Pasta() {
       {/* topo fixo: voltar para a pasta anterior + pastas */}
       <div
         className="sticky top-0 z-20 flex h-14 items-center gap-2 px-2 transition-colors duration-200 md:h-16 md:px-4"
-        style={{ backgroundColor: rolou ? cor : 'transparent' }}
+        style={{ backgroundColor: rolou ? 'rgba(11,14,17,0.94)' : 'transparent', borderBottom: rolou ? '1px solid var(--grafite)' : '1px solid transparent' }}
       >
         <button
           onClick={voltar}
           aria-label={nomePai ? `Voltar para ${nomePai}` : 'Voltar'}
-          className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-black/45 pl-2 pr-4 text-[15px] font-semibold backdrop-blur transition-colors hover:bg-black/70 active:scale-[0.97]"
+          className="chanfro-sm flex h-11 shrink-0 items-center gap-1 bg-black/60 pl-2 pr-4 text-[14px] font-semibold uppercase tracking-wide backdrop-blur transition-colors hover:bg-black/80 active:translate-y-[1px]"
         >
           <ChevronLeft size={24} />
           <span className="max-w-[40vw] truncate">{nomePai || 'Voltar'}</span>
@@ -112,7 +121,7 @@ export default function Pasta() {
           <button
             onClick={() => tocarLista(tracks, 0)}
             aria-label="Tocar pasta"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ciano text-preto"
+            className="chanfro-sm flex h-11 w-11 shrink-0 items-center justify-center bg-ciano text-preto"
           >
             <Play size={20} fill="currentColor" className="translate-x-[1px]" />
           </button>
@@ -120,67 +129,50 @@ export default function Pasta() {
         <button
           onClick={abrirPastas}
           aria-label="Abrir pastas"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/45 backdrop-blur hover:bg-black/70 lg:hidden"
+          className="chanfro-sm flex h-11 w-11 shrink-0 items-center justify-center bg-black/60 backdrop-blur hover:bg-black/80 lg:hidden"
         >
           <FolderTree size={20} />
         </button>
       </div>
 
-      {/* gradiente com a cor da capa */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] transition-[background-color] duration-700 ease-out"
-        style={{
-          backgroundColor: cor,
-          maskImage: 'linear-gradient(180deg, #000 0%, rgba(0,0,0,0.6) 40%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(180deg, #000 0%, rgba(0,0,0,0.6) 40%, transparent 100%)',
-        }}
-        aria-hidden
-      />
-
-      <header className="relative -mt-2 flex flex-col items-center gap-4 px-4 md:flex-row md:items-end md:gap-6 md:px-6">
-        {isLoading && !data ? (
-          <Skeleton className="h-[clamp(150px,44vw,232px)] w-[clamp(150px,44vw,232px)] rounded-md" />
-        ) : (
-          <Cover fileId={data?.coverFileId} nome={nome || id} className="h-[clamp(150px,44vw,232px)] w-[clamp(150px,44vw,232px)] shrink-0 rounded-md shadow-[0_8px_40px_rgba(0,0,0,0.6)]" />
-        )}
-        <div className="w-full min-w-0">
-          <p className="hidden text-xs font-bold uppercase tracking-widest md:block">Pasta</p>
-          <h1 className="mt-1 font-display text-[clamp(30px,8vw,64px)] uppercase leading-[0.95]">{nome ? nomePasta(nome) : ' '}</h1>
-          <p className="mt-2 text-sm text-white/75">
-            {data
-              ? [data.tracks.length && plural(data.tracks.length, 'música', 'músicas'), data.folders.length && plural(data.folders.length, 'pasta', 'pastas')].filter(Boolean).join(' · ')
-              : ' '}
-          </p>
+      <header className="carbono-trama chanfro relative mx-3 -mt-1 overflow-hidden border-t-2 border-ciano md:mx-6">
+        <div className="pointer-events-none absolute inset-0 opacity-35 transition-[background] duration-700" style={{ background: `radial-gradient(80% 140% at 0% 0%, ${cor}, transparent 70%)` }} aria-hidden />
+        <div className="relative flex flex-col gap-4 p-3 md:flex-row md:items-end md:gap-6 md:p-5">
+          {isLoading && !data ? (
+            <Skeleton className="h-[clamp(140px,40vw,216px)] w-[clamp(140px,40vw,216px)] self-center md:self-auto" />
+          ) : (
+            <Cover fileId={data?.coverFileId} nome={nome || id} className="chanfro h-[clamp(140px,40vw,216px)] w-[clamp(140px,40vw,216px)] shrink-0 self-center md:self-auto" />
+          )}
+          <div className="w-full min-w-0">
+            <p className="rotulo text-ciano-brilho">USB ▸ {nomePai && nomePai !== 'Início' ? nomePai : 'Pasta'}</p>
+            <h1 className="mt-1 font-display text-[clamp(30px,8vw,60px)] uppercase leading-[0.95]">{nome ? nomePasta(nome) : ' '}</h1>
+            <p className="rotulo mt-2 text-texto-2">
+              {data
+                ? [data.folders.length && plural(data.folders.length, 'pasta', 'pastas'), data.tracks.length && plural(data.tracks.length, 'faixa', 'faixas')].filter(Boolean).join(' · ')
+                : ' '}
+            </p>
+            {/* ações */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button disabled={!tudoDentro.length} onClick={() => tocarLista(tudoDentro, 0, { shuffle: false })} className="btn-acao flex-1 md:flex-none">
+                <Play size={18} fill="currentColor" /> {vazio && tudoDentro.length ? 'Tocar tudo' : 'Tocar pasta'}
+              </button>
+              <button disabled={!tudoDentro.length} onClick={() => tocarLista(tudoDentro, 0, { shuffle: true })} className="btn-sec flex-1 md:flex-none">
+                <Shuffle size={18} /> Aleatório
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
-      <div className="relative mt-4 px-4 md:px-6">{trilha && <Breadcrumb trilha={trilha} rootId={rootId} />}</div>
-
-      {/* ações */}
-      <div className="relative flex items-center gap-4 px-4 py-3 md:px-6">
-        <button
-          disabled={vazio}
-          onClick={() => tocarLista(tracks, 0, { shuffle: false })}
-          aria-label="Tocar"
-          className="flex h-14 w-14 items-center justify-center rounded-full bg-ciano text-preto shadow-[0_8px_20px_rgba(0,0,0,0.4)] transition-transform hover:scale-105 active:scale-95 disabled:opacity-40"
-        >
-          <Play size={26} fill="currentColor" className="translate-x-[2px]" />
-        </button>
-        <button
-          disabled={vazio}
-          onClick={() => tocarLista(tracks, 0, { shuffle: true })}
-          aria-label="Tocar no aleatório"
-          className="alvo inline-flex items-center justify-center text-texto-2 hover:text-texto disabled:opacity-40"
-        >
-          <Shuffle size={26} />
-        </button>
+      <div className="relative mt-3 flex min-h-[44px] items-center gap-3 px-4 md:px-6">
+        <div className="min-w-0 flex-1">{trilha && <Breadcrumb trilha={trilha} rootId={rootId} />}</div>
         {tracks.length > 1 && (
           <button
             onClick={() => setOrdenacao(proxima(ordenacao))}
-            className="ml-auto inline-flex min-h-[44px] items-center gap-2 text-sm text-texto-2 hover:text-texto"
+            className="rotulo inline-flex min-h-[44px] shrink-0 items-center gap-2 text-texto-2 hover:text-texto"
             aria-label={`Ordenação: ${ROTULO[ordenacao]}. Tocar para mudar.`}
           >
-            <ArrowDownUp size={16} /> {ROTULO[ordenacao]}
+            <ArrowDownUp size={14} /> {ROTULO[ordenacao]}
           </button>
         )}
       </div>
@@ -191,9 +183,11 @@ export default function Pasta() {
         <div className="relative">
           {data && data.folders.length > 0 && (
             <section className="mb-4 px-2 md:px-3">
-              <h2 className="mb-1 px-2 text-xl font-bold md:px-3">Pastas</h2>
-              {data.folders.map((f) => (
-                <LinhaPasta key={f.id} f={f} herdada={data.coverFileId} onIr={ir} />
+              <h2 className="mb-1 flex items-center gap-2 px-2 font-display text-xl uppercase tracking-wide md:px-3">
+                <span className="h-4 w-1 bg-ciano" aria-hidden /> Pastas
+              </h2>
+              {data.folders.map((f, i) => (
+                <LinhaPasta key={f.id} f={f} num={i} herdada={data.coverFileId} onIr={ir} />
               ))}
             </section>
           )}
@@ -201,7 +195,11 @@ export default function Pasta() {
             <SkeletonLinhas />
           ) : tracks.length > 0 ? (
             <section>
-              {data && data.folders.length > 0 && <h2 className="mb-1 px-4 text-xl font-bold md:px-6">Músicas</h2>}
+              {data && data.folders.length > 0 && (
+                <h2 className="mb-1 flex items-center gap-2 px-4 font-display text-xl uppercase tracking-wide md:px-6">
+                  <span className="h-4 w-1 bg-ciano" aria-hidden /> Faixas
+                </h2>
+              )}
               <TrackList tracks={tracks} onPlay={(i) => tocarLista(tracks, i)} mostrarPasta={false} cabecalho />
             </section>
           ) : (

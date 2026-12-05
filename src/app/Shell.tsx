@@ -21,7 +21,7 @@ import { useAtalhos } from './useAtalhos';
 const NAV = [
   { to: '/', label: 'Início', icone: Home, end: true },
   { to: '/buscar', label: 'Buscar', icone: Search },
-  { to: '/biblioteca', label: 'Sua Biblioteca', curto: 'Biblioteca', icone: Library },
+  { to: '/biblioteca', label: 'Biblioteca', icone: Library },
 ];
 
 function Sidebar() {
@@ -31,13 +31,18 @@ function Sidebar() {
   const abrirPastas = useGavetaPastas((s) => s.abrir);
   const [aba, setAba] = useState<'pastas' | 'playlists'>('pastas');
   const link = ({ isActive }: { isActive: boolean }) =>
-    `flex h-11 items-center gap-5 rounded-md px-3 text-[15px] font-bold transition-colors ${isActive ? 'text-texto' : 'text-texto-2 hover:text-texto'}`;
+    `flex h-11 items-center gap-4 px-3 text-[14px] font-semibold uppercase tracking-wide transition-colors ${
+      isActive ? 'bg-white/[0.06] text-texto shadow-[inset_3px_0_0_var(--ciano)]' : 'text-texto-2 hover:bg-white/[0.04] hover:text-texto'
+    }`;
   return (
     <aside className="hidden w-[76px] shrink-0 flex-col gap-2 md:flex lg:w-[280px]">
-      <nav aria-label="Navegação principal" className="rounded-lg bg-carbono px-2 py-3 lg:px-3">
+      <nav aria-label="Navegação principal" className="chanfro carbono-trama border-t-2 border-ciano px-2 py-3 lg:px-3">
         <div className="mb-2 flex h-11 items-center px-1.5 lg:px-2">
           <img src="/brand/logo-jr-escuro.webp" alt="JR Design" className="h-10 w-10 object-contain lg:h-11 lg:w-11" />
-          <span className="ml-2 hidden text-lg font-extrabold tracking-tight lg:inline">JR Player</span>
+          <span className="ml-2 hidden lg:inline">
+            <span className="block font-display text-lg uppercase leading-none tracking-wide">JR Player</span>
+            <span className="rotulo block !text-[10px] text-texto-2">USB · MP3</span>
+          </span>
         </div>
         {NAV.slice(0, 2).map(({ to, label, icone: I, end }) => (
           <NavLink key={to} to={to} end={end} className={link} aria-label={label} title={label}>
@@ -46,17 +51,17 @@ function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <section className="flex min-h-0 flex-1 flex-col rounded-lg bg-carbono py-2" aria-label="Sua Biblioteca">
+      <section className="chanfro carbono-trama flex min-h-0 flex-1 flex-col py-2" aria-label="Biblioteca">
         <div className="flex items-center justify-between px-2 lg:px-3">
-          <NavLink to="/biblioteca" className={link} aria-label="Sua Biblioteca" title="Sua Biblioteca">
+          <NavLink to="/biblioteca" className={link} aria-label="Biblioteca" title="Biblioteca">
             <Library size={24} className="shrink-0" />
-            <span className="hidden lg:inline">Sua Biblioteca</span>
+            <span className="hidden lg:inline">Biblioteca</span>
           </NavLink>
           <button
             aria-label="Criar playlist"
             title="Criar playlist"
             onClick={() => criar()}
-            className="alvo hidden items-center justify-center rounded-full text-texto-2 hover:bg-white/10 hover:text-texto lg:inline-flex"
+            className="alvo chanfro-sm hidden items-center justify-center text-texto-2 hover:bg-white/10 hover:text-texto lg:inline-flex"
           >
             <Plus size={20} />
           </button>
@@ -67,7 +72,7 @@ function Sidebar() {
           onClick={abrirPastas}
           aria-label="Pastas"
           title="Pastas"
-          className="mx-2 mt-1 flex h-12 items-center justify-center rounded-md text-texto-2 hover:bg-white/[0.06] hover:text-texto lg:hidden"
+          className="mx-2 mt-1 flex h-12 items-center justify-center text-texto-2 hover:bg-white/[0.06] hover:text-texto lg:hidden"
         >
           <FolderTree size={24} />
         </button>
@@ -80,7 +85,7 @@ function Sidebar() {
               role="tab"
               aria-selected={aba === a}
               onClick={() => setAba(a)}
-              className={`h-8 rounded-full px-3 text-sm font-medium transition-colors ${aba === a ? 'bg-texto text-preto' : 'bg-white/[0.08] text-texto hover:bg-white/[0.14]'}`}
+              className={`chanfro-sm rotulo h-8 flex-1 px-3 transition-colors ${aba === a ? 'bg-ciano text-preto' : 'bg-white/[0.06] text-texto-2 hover:text-texto'}`}
             >
               {a === 'pastas' ? 'Pastas' : 'Playlists'}
             </button>
@@ -93,8 +98,8 @@ function Sidebar() {
           </div>
         )}
         <div className={`rolagem mt-1 flex-1 px-2 ${aba === 'pastas' ? 'lg:hidden' : ''}`}>
-          <NavLink to="/biblioteca?aba=curtidas" className="flex h-16 items-center gap-3 rounded-md px-2 hover:bg-white/[0.06]" title="Músicas curtidas">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-gradient-to-br from-[#0A4F7A] to-ciano">
+          <NavLink to="/biblioteca?aba=curtidas" className="flex h-16 items-center gap-3 px-2 hover:bg-white/[0.06]" title="Músicas curtidas">
+            <span className="chanfro-sm flex h-12 w-12 shrink-0 items-center justify-center bg-gradient-to-br from-[#0A4F7A] to-ciano">
               <Heart size={20} fill="currentColor" />
             </span>
             <span className="hidden min-w-0 lg:block">
@@ -103,8 +108,8 @@ function Sidebar() {
             </span>
           </NavLink>
           {playlists.map((p) => (
-            <NavLink key={p.id} to={`/playlist/${p.id}`} className="flex h-16 items-center gap-3 rounded-md px-2 hover:bg-white/[0.06]" title={p.name}>
-              <PlaylistCover tracks={p.tracks} className="h-12 w-12 shrink-0 rounded" />
+            <NavLink key={p.id} to={`/playlist/${p.id}`} className="flex h-16 items-center gap-3 px-2 hover:bg-white/[0.06]" title={p.name}>
+              <PlaylistCover tracks={p.tracks} className="chanfro-sm h-12 w-12 shrink-0" />
               <span className="hidden min-w-0 lg:block">
                 <span className="block truncate text-[15px] font-medium">{p.name}</span>
                 <span className="block truncate text-sm text-texto-2">Playlist · {p.tracks.length} músicas</span>
@@ -125,19 +130,20 @@ function BottomNav() {
   return (
     <nav
       aria-label="Navegação principal"
-      className="flex h-[var(--nav-h)] items-stretch bg-gradient-to-t from-black via-black/95 to-black/0 md:hidden"
+      className="flex h-[var(--nav-h)] items-stretch border-t border-grafite bg-[#07090b] md:hidden"
     >
-      {NAV.map(({ to, label, curto, icone: I, end }) => (
+      {NAV.map(({ to, label, icone: I, end }) => (
         <NavLink
           key={to}
           to={to}
           end={end}
-          className={({ isActive }) => `flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium ${isActive ? 'text-texto' : 'text-texto-2'}`}
+          className={({ isActive }) => `relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-wider ${isActive ? 'text-ciano-brilho' : 'text-texto-2'}`}
         >
           {({ isActive }) => (
             <>
-              <I size={24} strokeWidth={isActive ? 2.6 : 2} />
-              {curto ?? label}
+              <span className={`absolute left-1/2 top-0 h-[3px] w-10 -translate-x-1/2 transition-colors ${isActive ? 'bg-ciano' : 'bg-transparent'}`} aria-hidden />
+              <I size={22} strokeWidth={isActive ? 2.4 : 2} />
+              {label}
             </>
           )}
         </NavLink>
@@ -148,7 +154,7 @@ function BottomNav() {
 
 function PainelFila({ onFechar }: { onFechar: () => void }) {
   return (
-    <aside className="hidden w-[320px] shrink-0 flex-col rounded-lg bg-carbono lg:flex xl:w-[360px]" aria-label="Fila">
+    <aside className="chanfro carbono-trama hidden w-[320px] shrink-0 flex-col lg:flex xl:w-[360px]" aria-label="Fila">
       <div className="flex h-14 items-center justify-between px-4">
         <h2 className="flex items-center gap-2 font-bold">
           <ListMusic size={18} className="text-ciano" /> Fila
@@ -222,7 +228,7 @@ export function Shell() {
           <main
             ref={scrollRef}
             id="conteudo"
-            className="rolagem relative min-w-0 flex-1 bg-preto pt-safe md:rounded-lg md:bg-carbono md:pt-0"
+            className="rolagem relative min-w-0 flex-1 bg-preto pt-safe md:bg-[#0c0f12] md:pt-0"
             style={{ paddingBottom: temFaixa ? 'calc(var(--mini-h) + 24px)' : 24 }}
           >
             <Suspense fallback={<div className="pt-20"><SkeletonGrade /></div>}>

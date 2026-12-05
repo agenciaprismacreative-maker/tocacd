@@ -17,7 +17,7 @@ function Tempo({ total = false }: { total?: boolean }) {
   useEngineTime((t, d) => {
     if (ref.current) ref.current.textContent = formatarTempo(total ? d : t);
   });
-  return <span ref={ref} className={`w-10 shrink-0 font-mono text-xs tabular-nums text-texto-2 ${total ? 'text-left' : 'text-right'}`}>0:00</span>;
+  return <span ref={ref} className={`w-11 shrink-0 font-mono text-[13px] tabular-nums ${total ? 'text-left text-texto-2' : 'text-right text-ciano-brilho'}`}>0:00</span>;
 }
 
 /** Barra do player fixa na base (iPad paisagem e desktop). */
@@ -33,11 +33,11 @@ export function PlayerBar({ onFila, filaAberta }: { onFila?: () => void; filaAbe
   const pasta = t.folderPath[t.folderPath.length - 1] ?? t.title;
   const sec = 'inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors';
   return (
-    <div className="grid h-[76px] grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-4 bg-black px-3">
+    <div className="grid h-[76px] grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-4 border-t border-grafite bg-[#07090b] px-3">
       <div className="flex min-w-0 items-center gap-3">
         <button onClick={() => setExpanded(true)} aria-label="Abrir player expandido" className="shrink-0">
           {!expanded ? (
-            <motion.div layoutId="capa-player" className="h-14 w-14 overflow-hidden rounded">
+            <motion.div layoutId="capa-player" className="chanfro-sm h-14 w-14 overflow-hidden">
               <Cover fileId={t.coverFileId} nome={pasta} className="h-full w-full" />
             </motion.div>
           ) : (
@@ -45,8 +45,8 @@ export function PlayerBar({ onFila, filaAberta }: { onFila?: () => void; filaAbe
           )}
         </button>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{t.title}</p>
-          <p className="truncate text-xs text-texto-2">{t.artist}</p>
+          <p className="truncate text-sm font-semibold">{t.title}</p>
+          <p className="rotulo truncate !text-[11px] !tracking-[0.08em] text-texto-2">{t.artist}</p>
         </div>
         <FavButton track={t} size={18} />
         <button
@@ -59,7 +59,8 @@ export function PlayerBar({ onFila, filaAberta }: { onFila?: () => void; filaAbe
         </button>
       </div>
 
-      <div className="flex flex-col items-center gap-1">
+      {/* "display" central: controles + tempo */}
+      <div className="chanfro flex flex-col items-center gap-0.5 bg-black/70 px-4 py-1 shadow-afundado">
         <div className="flex items-center gap-4">
           <button onClick={toggleShuffle} aria-label={shuffle ? 'Desligar aleatório' : 'Ligar aleatório'} aria-pressed={shuffle} className={`${sec} ${shuffle ? 'text-ciano-brilho' : 'text-texto-2 hover:text-texto'}`}>
             <Shuffle size={16} />

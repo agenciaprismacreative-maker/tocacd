@@ -29,11 +29,12 @@ export const FolderCard = memo(function FolderCard({ folder, herdada }: { folder
       to={`/pasta/${encodeURIComponent(folder.id)}`}
       onPointerEnter={() => prefetch(folder.id)}
       onFocus={() => prefetch(folder.id)}
-      className="group block rounded-lg p-2.5 transition-colors hover:bg-white/[0.06] active:bg-white/[0.08] md:p-3"
+      className="group block p-2 md:p-2.5"
       aria-label={`Pasta ${nome}`}
     >
-      <div className="relative">
-        <Cover fileId={capa} nome={folder.name} className={`aspect-square w-full rounded-md shadow-[0_8px_24px_rgba(0,0,0,0.5)] ${relacao ? 'ring-2 ring-ciano' : ''}`} />
+      <div className={`chanfro relative overflow-hidden ${relacao ? 'outline outline-2 -outline-offset-2 outline-ciano' : ''}`}>
+        <Cover fileId={capa} nome={folder.name} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.04]" />
+        <span className="absolute bottom-0 left-0 h-[3px] w-0 bg-ciano transition-all duration-300 group-hover:w-full" aria-hidden />
         {data && data.tracks.length > 0 && (
           <button
             aria-label={`Tocar ${nome}`}
@@ -42,7 +43,7 @@ export const FolderCard = memo(function FolderCard({ folder, herdada }: { folder
               e.stopPropagation();
               tocarLista(data.tracks, 0);
             }}
-            className="absolute bottom-2 right-2 hidden h-12 w-12 translate-y-2 items-center justify-center rounded-full bg-ciano text-preto opacity-0 shadow-[0_8px_16px_rgba(0,0,0,0.4)] transition-all duration-200 hover:scale-105 group-hover:translate-y-0 group-hover:opacity-100 md:flex"
+            className="chanfro-sm absolute bottom-2 right-2 hidden h-11 w-11 items-center justify-center bg-ciano text-preto opacity-0 transition-opacity duration-200 group-hover:opacity-100 md:flex"
           >
             <Play size={22} fill="currentColor" className="translate-x-[1px]" />
           </button>

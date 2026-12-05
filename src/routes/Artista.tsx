@@ -25,7 +25,7 @@ export default function Artista() {
       <header className="relative overflow-hidden px-4 pb-6 pt-8 md:px-6">
         <div className="pointer-events-none absolute -left-10 -top-24 h-72 w-72 rounded-full bg-ciano/15 blur-3xl" />
         <div className="relative flex items-center gap-5">
-          <span className="flex h-[clamp(96px,26vw,160px)] w-[clamp(96px,26vw,160px)] shrink-0 items-center justify-center rounded-full border border-grafite bg-carbono-2 font-display text-[clamp(40px,10vw,64px)] text-ciano-brilho shadow-glow">
+          <span className="flex h-[clamp(96px,26vw,160px)] w-[clamp(96px,26vw,160px)] shrink-0 items-center justify-center chanfro border border-grafite bg-carbono-2 font-display text-[clamp(40px,10vw,64px)] text-ciano-brilho shadow-glow">
             {nome.trim()[0]?.toUpperCase()}
           </span>
           <div className="min-w-0">

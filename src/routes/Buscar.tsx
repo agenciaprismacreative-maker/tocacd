@@ -98,7 +98,7 @@ export default function Buscar() {
               role="tab"
               aria-selected={filtro === c.id}
               onClick={() => setFiltro(c.id)}
-              className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${filtro === c.id ? 'bg-ciano text-preto' : 'bg-carbono-2 text-texto'}`}
+              className={`chanfro-sm rotulo h-9 shrink-0 px-4 transition-colors ${filtro === c.id ? 'bg-ciano text-preto' : 'bg-carbono-2 text-texto-2'}`}
             >
               {c.rotulo}
             </button>
@@ -123,7 +123,7 @@ export default function Buscar() {
           {todosArtistas.map(([a, n]) => (
             <li key={a}>
               <Link to={`/artista/${encodeURIComponent(a)}`} className="flex h-14 items-center gap-3 rounded-lg px-2 hover:bg-white/5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-carbono-2 font-display text-lg text-ciano-brilho">{a.trim()[0]?.toUpperCase()}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center chanfro-sm bg-carbono-2 font-display text-lg text-ciano-brilho">{a.trim()[0]?.toUpperCase()}</span>
                 <span className="min-w-0 flex-1 truncate">{a}</span>
                 <span className="text-sm text-texto-2">{n}</span>
               </Link>
@@ -144,8 +144,8 @@ export default function Buscar() {
           <h2 className="mb-2 px-4 text-sm font-semibold uppercase tracking-wider text-texto-2 md:px-6">Artistas</h2>
           <div className="sem-barra flex gap-3 overflow-x-auto px-4 md:px-6">
             {res.artistas.slice(0, filtro === 'artistas' ? 50 : 12).map((a) => (
-              <Link key={a.nome} to={`/artista/${encodeURIComponent(a.nome)}`} className="flex h-14 shrink-0 items-center gap-3 rounded-full bg-carbono-2 pl-1.5 pr-4">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-grafite font-display text-lg text-ciano-brilho">{a.nome.trim()[0]?.toUpperCase()}</span>
+              <Link key={a.nome} to={`/artista/${encodeURIComponent(a.nome)}`} className="chanfro-sm flex h-14 shrink-0 items-center gap-3 bg-carbono-2 pl-1.5 pr-4">
+                <span className="flex h-11 w-11 items-center justify-center chanfro-sm bg-grafite font-display text-lg text-ciano-brilho">{a.nome.trim()[0]?.toUpperCase()}</span>
                 <span className="text-sm font-medium">{a.nome}</span>
                 <span className="text-xs text-texto-2">{a.tracks.length}</span>
               </Link>

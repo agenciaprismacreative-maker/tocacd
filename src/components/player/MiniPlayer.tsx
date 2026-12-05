@@ -20,10 +20,11 @@ export function MiniPlayer() {
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={0.2}
       onDragEnd={(_, i) => i.offset.y < -30 && setExpanded(true)}
-      className="relative mx-2 overflow-hidden rounded-md shadow-[0_4px_20px_rgba(0,0,0,0.6)] transition-colors duration-500"
-      style={{ backgroundColor: cor }}
+      className="chanfro relative mx-2 overflow-hidden bg-[#0b0e11] shadow-[0_4px_20px_rgba(0,0,0,0.6)]"
     >
-      <div className="absolute inset-0 bg-black/35" aria-hidden />
+      {/* cor da capa só como brilho lateral + filete */}
+      <div className="absolute inset-0 opacity-45 transition-colors duration-500" style={{ background: `linear-gradient(90deg, ${cor}, transparent 75%)` }} aria-hidden />
+      <div className="absolute inset-y-0 left-0 w-[3px] bg-ciano" aria-hidden />
       <div
         role="button"
         tabIndex={0}
@@ -33,7 +34,7 @@ export function MiniPlayer() {
         className="relative flex h-[58px] cursor-pointer items-center gap-2.5 pl-2 pr-1"
       >
         {!expanded ? (
-          <motion.div layoutId="capa-player" className="h-10 w-10 shrink-0 overflow-hidden rounded" transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}>
+          <motion.div layoutId="capa-player" className="chanfro-sm h-10 w-10 shrink-0 overflow-hidden" transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}>
             <Cover fileId={t.coverFileId} nome={pasta} className="h-full w-full" />
           </motion.div>
         ) : (
@@ -41,7 +42,7 @@ export function MiniPlayer() {
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{t.title}</p>
-          <p className="truncate text-[13px] text-white/70">{t.artist}</p>
+          <p className="rotulo truncate !text-[11px] !tracking-[0.08em] text-white/70">{t.artist}</p>
         </div>
         <FavButton track={t} size={22} className="text-white" />
         <PlayButton tamanho={44} variante="limpo" />

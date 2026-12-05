@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Heart, Play, Settings, Shuffle } from 'lucide-react';
+import { FolderOpen, Heart, Play, Settings, Shuffle } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { useFolder, usePrefetchFolder, useRootId } from '@/features/library/hooks';
 import { useAtualizacaoAtiva, useSettings } from '@/store/settings';
@@ -7,7 +7,7 @@ import { useLibrary } from '@/store/library';
 import { usePlayer } from '@/store/player';
 import { useCatalogo } from '@/features/search/catalogo';
 import { useSugestoes } from '@/features/suggest/sugestoes';
-import { GenreGrid } from '@/components/library/GenreTile';
+import { GenreGrid, fNum } from '@/components/library/GenreTile';
 import { Cover } from '@/components/ui/Cover';
 import { ErrorState, EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -19,19 +19,19 @@ import { plural } from '@/lib/format';
 import { toast } from '@/components/ui/Toast';
 import type { Folder, Track } from '@/sources';
 
-function saudacao() {
-  const h = new Date().getHours();
-  return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-}
-
+/** Cabeçalho de seção: rótulo de display com um filete até a borda. */
 function Prateleira({ titulo, sub, acao, children }: { titulo: string; sub?: string; acao?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mt-8">
-      <div className="mb-2 flex items-end justify-between gap-4 px-4 md:px-6">
+    <section className="mt-9">
+      <div className="mb-3 flex items-center gap-3 px-4 md:px-6">
         <div className="min-w-0">
-          {sub && <p className="text-xs text-texto-2">{sub}</p>}
-          <h2 className="truncate text-[22px] font-bold tracking-tight">{titulo}</h2>
+          <h2 className="flex items-center gap-2 truncate pt-1 font-display text-[22px] uppercase leading-[1.15] tracking-wide">
+            <span className="h-4 w-1 shrink-0 bg-ciano" aria-hidden />
+            {titulo}
+          </h2>
+          {sub && <p className="rotulo mt-1 !text-[11px] text-texto-2">{sub}</p>}
         </div>
+        <span className="h-px flex-1 bg-gradient-to-r from-grafite to-transparent" aria-hidden />
         {acao}
       </div>
       {children}
@@ -47,10 +47,11 @@ function Fileira({ children }: { children: ReactNode }) {
 function CardFaixa({ t, onPlay }: { t: Track; onPlay: () => void }) {
   const pasta = t.folderPath[t.folderPath.length - 1] ?? t.title;
   return (
-    <button onClick={onPlay} className="group w-[clamp(140px,38vw,184px)] shrink-0 snap-start rounded-lg p-2.5 text-left transition-colors hover:bg-white/[0.06] md:p-3">
-      <div className="relative">
-        <Cover fileId={t.coverFileId} nome={pasta} className="aspect-square w-full rounded-md shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
-        <span className="absolute bottom-2 right-2 hidden h-11 w-11 translate-y-2 items-center justify-center rounded-full bg-ciano text-preto opacity-0 shadow-lg transition-all group-hover:translate-y-0 group-hover:opacity-100 md:flex">
+    <button onClick={onPlay} className="group w-[clamp(140px,38vw,184px)] shrink-0 snap-start p-2 text-left md:p-2.5">
+      <div className="chanfro relative">
+        <Cover fileId={t.coverFileId} nome={pasta} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.04]" />
+        <span className="absolute inset-x-0 bottom-0 h-1 bg-ciano opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+        <span className="chanfro-sm absolute bottom-2 right-2 hidden h-10 w-10 items-center justify-center bg-ciano text-preto opacity-0 transition-opacity group-hover:opacity-100 md:flex">
           <Play size={20} fill="currentColor" className="translate-x-[1px]" />
         </span>
       </div>
@@ -61,15 +62,18 @@ function CardFaixa({ t, onPlay }: { t: Track; onPlay: () => void }) {
 }
 
 /** Atalho compacto (grade 2 colunas do topo). */
-function Atalho({ to, capa, titulo, onPrefetch }: { to: string; capa: ReactNode; titulo: string; onPrefetch?: () => void }) {
+function Atalho({ to, capa, titulo, num, onPrefetch }: { to: string; capa: ReactNode; titulo: string; num?: string; onPrefetch?: () => void }) {
   return (
     <Link
       to={to}
       onPointerEnter={onPrefetch}
-      className="flex h-14 items-center gap-3 overflow-hidden rounded bg-white/[0.08] pr-2 text-[13px] font-bold leading-tight transition-colors hover:bg-white/[0.16] active:bg-white/[0.2] md:h-16 md:text-[15px]"
+      className="chanfro-sm group relative flex h-14 items-center gap-3 overflow-hidden border-l-2 border-ciano bg-white/[0.05] pr-2 text-[13px] font-semibold leading-tight transition-colors hover:bg-white/[0.1] active:bg-white/[0.14] md:h-16 md:text-[15px]"
     >
       <span className="h-14 w-14 shrink-0 md:h-16 md:w-16">{capa}</span>
-      <span className="line-clamp-2">{titulo}</span>
+      <span className="min-w-0 flex-1">
+        {num && <span className="rotulo block !text-[10px] !leading-3 text-ciano-brilho">{num}</span>}
+        <span className="line-clamp-2">{titulo}</span>
+      </span>
     </Link>
   );
 }
@@ -109,81 +113,89 @@ export default function Home() {
     const generos: Folder[] = data?.folders ?? [];
     const recentes = new Set(historico.map((t) => t.folderPath[1]).filter(Boolean));
     const ordenados = [...generos.filter((g) => recentes.has(g.name)), ...generos.filter((g) => !recentes.has(g.name))];
-    return ordenados.slice(0, 7);
+    return ordenados.slice(0, 7).map((g) => ({ g, n: generos.indexOf(g) }));
   }, [data, historico]);
 
   return (
     <div className="relative pb-6">
-      {/* gradiente de topo com a cor da atualização */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[320px] transition-colors duration-700"
-        style={{ background: `linear-gradient(180deg, ${cor}aa 0%, ${cor}33 45%, transparent 100%)` }}
-        aria-hidden
-      />
-
-      <header className="relative flex items-center justify-between px-4 pb-4 pt-4 md:px-6 md:pt-6">
-        <div className="flex items-center gap-3">
-          <img src="/brand/logo-jr-escuro.webp" alt="JR Design" className="h-9 w-9 object-contain md:hidden" />
-          <h1 className="text-[26px] font-bold tracking-tight md:text-[32px]">{saudacao()}</h1>
+      <header className="relative flex items-center justify-between px-4 pb-3 pt-4 md:hidden">
+        <div className="flex items-center gap-2">
+          <img src="/brand/logo-jr-escuro.webp" alt="JR Design" className="h-9 w-9 object-contain" />
+          <span className="rotulo text-texto-2">JR Player</span>
         </div>
-        <Link to="/config" aria-label="Configurações" className="alvo inline-flex items-center justify-center rounded-full text-texto md:hidden">
+        <Link to="/config" aria-label="Configurações" className="alvo inline-flex items-center justify-center text-texto">
           <Settings size={22} />
         </Link>
       </header>
 
-      {/* atalhos rápidos */}
-      <div className="relative grid grid-cols-2 gap-2 px-4 md:grid-cols-3 md:px-6 xl:grid-cols-4">
-        <Atalho
-          to="/biblioteca?aba=curtidas"
-          titulo="Músicas curtidas"
-          capa={
-            <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0A4F7A] to-ciano">
-              <Heart size={20} fill="currentColor" />
-            </span>
-          }
-        />
-        {isLoading
-          ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-14 rounded md:h-16" />)
-          : atalhos.map((g) => (
-              <Atalho
-                key={g.id}
-                to={`/pasta/${encodeURIComponent(g.id)}`}
-                titulo={nomePasta(g.name)}
-                onPrefetch={() => prefetch(g.id)}
-                capa={<Cover fileId={g.coverFileId} nome={g.name} className="h-full w-full" />}
-              />
-            ))}
-      </div>
-
-      {/* destaque da atualização */}
-      <section className="relative mx-4 mt-8 flex items-center gap-4 overflow-hidden rounded-lg bg-white/[0.06] p-3 md:mx-6 md:gap-6 md:p-5">
-        <Cover fileId={data?.coverFileId} nome={nome} className="h-[clamp(88px,22vw,152px)] w-[clamp(88px,22vw,152px)] shrink-0 rounded-md shadow-[0_8px_30px_rgba(0,0,0,0.6)]" />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-texto-2">Atualização para pendrive</p>
-          <h2 className="mt-1 font-display text-[clamp(24px,5.5vw,40px)] uppercase leading-[0.95]">{nome}</h2>
-          <p className="mt-2 text-sm text-texto-2">
-            {data ? plural(data.folders.length, 'gênero', 'gêneros') : ' '}
-            {entradas.length ? ` · ${plural(entradas.length, 'música', 'músicas')}` : ''}
-          </p>
-          {acesso && acesso.atualizacoes.length > 1 && (
-            <select value={ativa} onChange={(e) => setAtiva(Number(e.target.value))} aria-label="Trocar atualização" className="mt-2 min-h-[40px] max-w-full rounded-md border border-grafite bg-carbono-2 px-2 text-base">
-              {acesso.atualizacoes.map((a, i) => (
-                <option key={a.pastaId} value={i}>
-                  {a.nome}
-                </option>
-              ))}
-            </select>
-          )}
+      {/* painel do pendrive (atualização ativa) */}
+      <section className="carbono-trama chanfro relative mx-3 overflow-hidden border-t-2 border-ciano md:mx-6 md:mt-6">
+        <div className="pointer-events-none absolute inset-0 opacity-30 transition-colors duration-700" style={{ background: `radial-gradient(90% 120% at 0% 0%, ${cor}, transparent 70%)` }} aria-hidden />
+        <div className="relative flex items-center gap-4 p-3 md:gap-6 md:p-5">
+          <Cover fileId={data?.coverFileId} nome={nome} className="chanfro h-[clamp(96px,24vw,168px)] w-[clamp(96px,24vw,168px)] shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="rotulo text-ciano-brilho">USB ▸ Atualização</p>
+            <h1 className="mt-1 font-display text-[clamp(24px,5.5vw,44px)] uppercase leading-[0.95]">{nome}</h1>
+            <p className="rotulo mt-2 text-texto-2">
+              {data ? plural(data.folders.length, 'pasta', 'pastas') : ' '}
+              {entradas.length ? ` · ${plural(entradas.length, 'faixa', 'faixas')}` : ''}
+            </p>
+            {acesso && acesso.atualizacoes.length > 1 && (
+              <select value={ativa} onChange={(e) => setAtiva(Number(e.target.value))} aria-label="Trocar atualização" className="mt-2 min-h-[40px] max-w-full border border-grafite bg-carbono-2 px-2 text-base">
+                {acesso.atualizacoes.map((a, i) => (
+                  <option key={a.pastaId} value={i}>
+                    {a.nome}
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="mt-3 hidden gap-2 md:flex">
+              <button onClick={tocarTudo} className="btn-acao">
+                <Shuffle size={18} strokeWidth={2.5} /> Tocar tudo
+              </button>
+              <Link to="/biblioteca" className="btn-sec">
+                <FolderOpen size={18} /> Pastas
+              </Link>
+            </div>
+          </div>
         </div>
-        <button
-          onClick={tocarTudo}
-          aria-label="Tocar tudo no aleatório"
-          title="Tocar tudo no aleatório"
-          className="flex h-14 w-14 shrink-0 items-center justify-center self-end rounded-full bg-ciano text-preto shadow-[0_8px_20px_rgba(0,0,0,0.5)] transition-transform hover:scale-105 active:scale-95"
-        >
-          <Shuffle size={24} strokeWidth={2.5} />
-        </button>
+        <div className="relative flex gap-2 px-3 pb-3 md:hidden">
+          <button onClick={tocarTudo} className="btn-acao flex-1">
+            <Shuffle size={18} strokeWidth={2.5} /> Tocar tudo
+          </button>
+          <Link to="/biblioteca" className="btn-sec flex-1">
+            <FolderOpen size={18} /> Pastas
+          </Link>
+        </div>
       </section>
+
+      {/* acesso rápido */}
+      <Prateleira titulo="Acesso rápido">
+        <div className="relative grid grid-cols-2 gap-2 px-4 md:grid-cols-3 md:px-6 xl:grid-cols-4">
+          <Atalho
+            to="/biblioteca?aba=curtidas"
+            titulo="Músicas curtidas"
+            num="FAV"
+            capa={
+              <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0A4F7A] to-ciano">
+                <Heart size={20} fill="currentColor" />
+              </span>
+            }
+          />
+          {isLoading
+            ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-14 md:h-16" />)
+            : atalhos.map(({ g, n }) => (
+                <Atalho
+                  key={g.id}
+                  num={fNum(n)}
+                  to={`/pasta/${encodeURIComponent(g.id)}`}
+                  titulo={nomePasta(g.name)}
+                  onPrefetch={() => prefetch(g.id)}
+                  capa={<Cover fileId={g.coverFileId} nome={g.name} className="h-full w-full" />}
+                />
+              ))}
+        </div>
+      </Prateleira>
 
       {paraVoce.length > 0 && (
         <Prateleira titulo="Feito pra você" sub="Pelo que você curte e mais escuta">
@@ -205,7 +217,7 @@ export default function Home() {
         </Prateleira>
       )}
 
-      <Prateleira titulo="Navegar por gênero">
+      <Prateleira titulo="Pastas do pendrive" sub="Toque para abrir">
         {isLoading ? (
           <div className="grid grid-cols-2 gap-3 px-4 md:grid-cols-3 md:px-6 lg:grid-cols-4">
             {Array.from({ length: 8 }, (_, i) => (
@@ -235,15 +247,16 @@ export default function Home() {
         <Prateleira titulo="Artistas" acao={<Link to="/buscar?filtro=artistas" className="text-sm font-bold text-texto-2 hover:text-texto hover:underline">Mostrar tudo</Link>}>
           <Fileira>
             {artistas.map(([a, n]) => (
-              <Link key={a} to={`/artista/${encodeURIComponent(a)}`} className="w-[clamp(128px,34vw,170px)] shrink-0 snap-start rounded-lg p-2.5 transition-colors hover:bg-white/[0.06] md:p-3">
+              <Link key={a} to={`/artista/${encodeURIComponent(a)}`} className="group w-[clamp(128px,34vw,170px)] shrink-0 snap-start p-2 md:p-2.5">
                 <span
-                  className="flex aspect-square w-full items-center justify-center rounded-full text-[clamp(32px,9vw,48px)] font-extrabold shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
-                  style={{ backgroundColor: corDe(a) }}
+                  className="chanfro relative flex aspect-square w-full items-center justify-center font-display text-[clamp(40px,11vw,64px)] uppercase"
+                  style={{ background: `linear-gradient(160deg, ${corDe(a)}, #0b0e11 85%)` }}
                 >
+                  <span className="absolute inset-x-0 bottom-0 h-1 bg-ciano opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                   {a.trim()[0]?.toUpperCase()}
                 </span>
                 <p className="mt-2 truncate text-[15px] font-semibold">{a}</p>
-                <p className="text-sm text-texto-2">Artista · {n}</p>
+                <p className="rotulo !text-[11px] text-texto-2">Artista · {n} faixas</p>
               </Link>
             ))}
           </Fileira>
@@ -251,7 +264,7 @@ export default function Home() {
       )}
 
       {favoritos.length === 0 && historico.length === 0 && (
-        <p className="mx-4 mt-8 rounded-lg bg-white/[0.04] p-4 text-sm text-texto-2 md:mx-6">
+        <p className="chanfro-sm mx-4 mt-8 border-l-2 border-ciano bg-white/[0.04] p-4 text-sm text-texto-2 md:mx-6">
           Dica: toque no <Heart size={14} className="inline" /> das músicas que você curte. O app aprende e monta o “Feito pra você”.
         </p>
       )}

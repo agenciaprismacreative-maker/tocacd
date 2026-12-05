@@ -11,14 +11,14 @@ export function BotoesTocar({ tracks }: { tracks: Track[] }) {
       <button
         disabled={vazio}
         onClick={() => tocar(tracks, 0, { shuffle: false })}
-        className="inline-flex h-12 items-center gap-2 rounded-full bg-ciano px-6 text-base font-semibold text-preto shadow-glow transition-transform active:scale-[0.97] disabled:opacity-40"
+        className="btn-acao"
       >
         <Play size={20} fill="currentColor" /> Tocar
       </button>
       <button
         disabled={vazio}
         onClick={() => tocar(tracks, 0, { shuffle: true })}
-        className="botao-fisico inline-flex h-12 items-center gap-2 rounded-full px-6 text-base font-semibold disabled:opacity-40"
+        className="btn-sec"
       >
         <Shuffle size={20} /> Aleatório
       </button>
