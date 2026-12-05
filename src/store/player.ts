@@ -5,6 +5,7 @@ import { kvGet, kvSet } from '@/db/db';
 import { nomePasta } from '@/lib/names';
 import { useLibrary } from './library';
 import { useSettings } from './settings';
+import { faixasDaPastaVizinha, filaEhPasta } from '@/features/library/proximaPasta';
 
 export type Repeat = 'off' | 'all' | 'one';
 
@@ -154,6 +155,15 @@ export const usePlayer = create<PlayerState>()((set, get) => {
     proxima: (auto = false) => {
       const prox = proximoIndice(auto);
       if (prox === null) {
+        // fim de uma pasta tocando sozinha: segue para a próxima pasta, como no som do carro
+        const fila = get().queue;
+        if (filaEhPasta(fila)) {
+          const seguintes = faixasDaPastaVizinha(fila[0].folderId, 1);
+          if (seguintes.length && seguintes[0].folderId !== fila[0].folderId) {
+            get().tocarLista(seguintes, 0);
+            return;
+          }
+        }
         // fim da fila: volta para o início e pausa
         engine.pause();
         engine.seek(0);
@@ -301,6 +311,11 @@ export function iniciarPlayer() {
     if (prox !== null) {
       const t = queue[prox];
       engine.preload(streamUrl(t), t.id);
+    } else if (repeat === 'off' && filaEhPasta(queue)) {
+      // última música da pasta: já deixa a primeira da próxima pasta carregando
+      const seguintes = faixasDaPastaVizinha(queue[0].folderId, 1);
+      const t = s.shuffle ? null : seguintes[0];
+      if (t && t.folderId !== queue[0].folderId) engine.preload(streamUrl(t), t.id);
     }
   });
   engine.on('error', () => {

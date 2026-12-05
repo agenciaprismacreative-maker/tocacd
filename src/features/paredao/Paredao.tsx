@@ -9,6 +9,7 @@ import { nomePasta } from '@/lib/names';
 import { engine } from '@/audio/AudioEngine';
 import { isIOS, prefersReducedMotion } from '@/lib/platform';
 import { DisplayMatriz } from './DisplayMatriz';
+import { faixasDaPastaVizinha } from '@/features/library/proximaPasta';
 import { paraDisplay } from './fonte5x7';
 import type { Track } from '@/sources';
 
@@ -348,11 +349,9 @@ export function Paredao() {
 
   const trocarPasta = (dir: number) => {
     if (!pastasComMusica.length) return avisar('CARREGANDO...');
-    const atual = t ? pastasComMusica.indexOf(t.folderId) : -1;
-    const n = pastasComMusica.length;
-    const prox = pastasComMusica[(((atual + dir) % n) + n) % n];
-    const faixas = entradas.filter((e) => e.t.folderId === prox).map((e) => e.t);
+    const faixas = faixasDaPastaVizinha(t?.folderId, dir);
     if (!faixas.length) return;
+    const prox = faixas[0].folderId;
     usePlayer.getState().tocarLista(faixas, 0, { shuffle: false });
     avisar(nomePasta(faixas[0].folderPath[faixas[0].folderPath.length - 1] ?? ''), `□ F${p3(pastasComMusica.indexOf(prox) + 1)}`);
   };
