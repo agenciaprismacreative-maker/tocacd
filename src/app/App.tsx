@@ -15,6 +15,7 @@ import { acessoPadrao, vencido } from '@/features/access/accessService';
 import { config } from '@/lib/config';
 import { Splash } from './Splash';
 import './install';
+import { useOffline } from '@/features/offline/offline';
 import { engine } from '@/audio/AudioEngine';
 
 // code splitting por rota
@@ -58,6 +59,7 @@ function Inicializacao() {
     getSource(atualizacao.pastaId, atualizacao.nome);
     // R2 e demonstração enviam CORS: visualizador real (exceto iOS, que usa o simulado)
     if (atualizacao.pastaId.startsWith('r2d:') || atualizacao.pastaId.startsWith('demo:')) engine.ativarCors();
+    useOffline.getState().iniciar();
     // indexação em segundo plano, depois que a primeira tela já apareceu
     const t = setTimeout(() => iniciarIndice(atualizacao.pastaId), 800);
     return () => clearTimeout(t);

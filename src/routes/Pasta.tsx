@@ -1,7 +1,9 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { SeloTocando, useTocandoPasta } from '@/features/library/tocando';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownUp, ChevronLeft, ChevronRight, FolderTree, Play, Shuffle } from 'lucide-react';
+import { ArrowDownUp, CheckCircle2, ChevronLeft, ChevronRight, Download, FolderTree, Play, Shuffle } from 'lucide-react';
+import { contarSalvas, useOffline } from '@/features/offline/offline';
+import { toast } from '@/components/ui/Toast';
 import { useBreadcrumb, useFolder, useFolderMeta, usePrefetchFolder, useRootId } from '@/features/library/hooks';
 import { useSettings, type Ordenacao } from '@/store/settings';
 import { usePlayer } from '@/store/player';
@@ -46,6 +48,43 @@ function LinhaPasta({ f, herdada, onIr, num }: { f: Folder; herdada?: string; on
         {relacao && <SeloTocando relacao={relacao} tocando={tocando} />}
       </span>
       <ChevronRight size={20} className="shrink-0 text-texto-2 group-hover:text-texto" />
+    </button>
+  );
+}
+
+/** Baixar a pasta para ouvir sem internet (fica salva no aparelho). */
+function BotaoBaixar({ chave, tracks }: { chave: string; tracks: Track[] }) {
+  const salvas = useOffline((s) => s.salvas);
+  const prog = useOffline((s) => s.baixando[chave]);
+  const baixar = useOffline((s) => s.baixar);
+  const prontas = useMemo(() => contarSalvas(salvas, tracks), [salvas, tracks]);
+  if (!tracks.length || typeof caches === 'undefined') return null;
+  const tudo = prontas >= tracks.length;
+  if (prog) {
+    const pct = Math.round((prog.feitas / Math.max(1, prog.total)) * 100);
+    return (
+      <span className="btn-sec relative flex-1 overflow-hidden md:flex-none" role="status" aria-live="polite">
+        <span className="absolute inset-y-0 left-0 bg-ciano/25 transition-[width] duration-300" style={{ width: `${pct}%` }} aria-hidden />
+        <Download size={18} className="relative animate-pulse" />
+        <span className="relative">
+          Baixando {prog.feitas}/{prog.total}
+        </span>
+      </span>
+    );
+  }
+  return (
+    <button
+      onClick={async () => {
+        await baixar(chave, tracks);
+        const p = contarSalvas(useOffline.getState().salvas, tracks);
+        toast(p >= tracks.length ? 'Pasta salva no aparelho: toca sem internet' : `Salvas ${p} de ${tracks.length}. Toque em Baixar de novo para tentar o resto.`);
+      }}
+      disabled={tudo}
+      aria-label={tudo ? 'Pasta salva no aparelho' : 'Baixar para ouvir sem internet'}
+      className="btn-sec flex-1 md:flex-none"
+    >
+      {tudo ? <CheckCircle2 size={18} className="text-ciano-brilho" /> : <Download size={18} />}
+      {tudo ? 'No aparelho' : prontas > 0 ? `Baixar (${prontas}/${tracks.length})` : 'Baixar'}
     </button>
   );
 }
@@ -159,6 +198,7 @@ export default function Pasta() {
               <button disabled={!tudoDentro.length} onClick={() => tocarLista(tudoDentro, 0, { shuffle: true })} className="btn-sec flex-1 md:flex-none">
                 <Shuffle size={18} /> Aleatório
               </button>
+              <BotaoBaixar chave={id} tracks={tudoDentro} />
             </div>
           </div>
         </div>

@@ -11,7 +11,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: false,
+      // registra o service worker (app abre sem internet e toca as pastas baixadas)
+      injectRegister: 'auto',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'splash/*.png'],
       manifest: {
         name: 'Player JR Atualização',
@@ -32,12 +33,47 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Somente app shell. Áudio NUNCA é cacheado no piloto.
+        // App shell no precache. Áudio só fica salvo quando o usuário toca em "Baixar" numa pasta.
         globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icons/*.png'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // versão nova assume na hora (sem ficar preso em versão antiga)
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
+          {
+            // Músicas baixadas para ouvir sem internet: o app grava em "musicas-offline" e aqui elas
+            // são entregues do aparelho (com suporte a pular trechos). As que não foram baixadas vão pela rede
+            // normalmente e não são guardadas (respostas parciais 206 não entram no cache).
+            urlPattern: ({ request, url }) =>
+              (request.destination === 'audio' || request.destination === 'video' || /\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(url.pathname)) &&
+              (url.hostname.endsWith('.r2.dev') || url.hostname.endsWith('prismacreative.com.br')),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'musicas-offline',
+              cacheableResponse: { statuses: [200] },
+              rangeRequests: true,
+              matchOptions: { ignoreVary: true },
+            },
+          },
+          {
+            // Lista do acervo: rede primeiro; sem sinal usa a última cópia
+            urlPattern: ({ url }) => url.pathname.endsWith('/manifest.json') && !url.pathname.endsWith('.webmanifest'),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'acervo', networkTimeoutSeconds: 6, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // Capas do R2 (mesmo endereço das músicas): só imagens
+            urlPattern: ({ request, url }) =>
+              request.destination === 'image' && (url.hostname.endsWith('.r2.dev') || url.hostname.endsWith('prismacreative.com.br')),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'capas-r2',
+              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com',
             handler: 'StaleWhileRevalidate',
