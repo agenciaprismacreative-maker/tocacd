@@ -35,16 +35,20 @@ export function DisplayMatriz({ linha1, linha2, cor, tocando, espectro, classNam
     let picos = new Float32Array(10);
     let raf = 0;
     let ultimo = performance.now();
+    // celular: 30 quadros por segundo e resolução menor bastam para um display de pontos
+    const leve = matchMedia('(pointer: coarse)').matches;
+    const intervalo = leve ? 1000 / 30 - 2 : 0;
 
     const frame = (agora: number) => {
       raf = requestAnimationFrame(frame);
+      if (agora - ultimo < intervalo) return;
       const dt = Math.min(0.1, (agora - ultimo) / 1000);
       ultimo = agora;
       const e = estado.current;
       const w = cv.clientWidth;
       const h = cv.clientHeight;
       if (!w || !h) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(leve ? 1.5 : 2, window.devicePixelRatio || 1);
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
         cv.width = Math.round(w * dpr);
         cv.height = Math.round(h * dpr);
@@ -114,12 +118,11 @@ export function DisplayMatriz({ linha1, linha2, cor, tocando, espectro, classNam
       // "rgb": a iluminação percorre o círculo de cores (mesmo ritmo do painel)
       const corAgora = e.cor === 'rgb' ? `hsl(${((agora / 25) % 360).toFixed(1)} 100% 58%)` : e.cor;
       const tam = passo * 0.78;
-      const raio = passo * 0.18;
       // pontos apagados (o "fantasma" do LCD)
       ctx.fillStyle = corAgora;
       ctx.globalAlpha = 0.07;
       ctx.beginPath();
-      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!grade[y * cols + x]) ctx.roundRect(ox + x * passo, oy + y * passo, tam, tam, raio);
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!grade[y * cols + x]) ctx.rect(ox + x * passo, oy + y * passo, tam, tam);
       ctx.fill();
       // brilho em volta dos acesos
       ctx.globalAlpha = 0.22;
@@ -128,7 +131,7 @@ export function DisplayMatriz({ linha1, linha2, cor, tocando, espectro, classNam
       for (let i = 0; i < grade.length; i++) {
         if (!grade[i]) continue;
         const x = i % cols, y = (i / cols) | 0;
-        ctx.roundRect(ox + x * passo - halo / 2, oy + y * passo - halo / 2, tam + halo, tam + halo, raio * 2);
+        ctx.rect(ox + x * passo - halo / 2, oy + y * passo - halo / 2, tam + halo, tam + halo);
       }
       ctx.fill();
       // pontos acesos
@@ -139,7 +142,7 @@ export function DisplayMatriz({ linha1, linha2, cor, tocando, espectro, classNam
         // no RGB o espectro ganha arco-íris por coluna (desenhado abaixo)
         if (grade[i] !== 1 && (grade[i] !== 2 || rgb)) continue;
         const x = i % cols, y = (i / cols) | 0;
-        ctx.roundRect(ox + x * passo, oy + y * passo, tam, tam, raio);
+        ctx.rect(ox + x * passo, oy + y * passo, tam, tam);
       }
       ctx.fill();
       if (rgb) {
@@ -150,7 +153,7 @@ export function DisplayMatriz({ linha1, linha2, cor, tocando, espectro, classNam
           if (!tem) continue;
           ctx.fillStyle = `hsl(${((base + x * 4) % 360).toFixed(1)} 100% 58%)`;
           ctx.beginPath();
-          for (let y = 0; y < rows; y++) if (grade[y * cols + x] === 2) ctx.roundRect(ox + x * passo, oy + y * passo, tam, tam, raio);
+          for (let y = 0; y < rows; y++) if (grade[y * cols + x] === 2) ctx.rect(ox + x * passo, oy + y * passo, tam, tam);
           ctx.fill();
         }
       }
@@ -160,7 +163,7 @@ export function DisplayMatriz({ linha1, linha2, cor, tocando, espectro, classNam
       for (let i = 0; i < grade.length; i++) {
         if (grade[i] !== 3) continue;
         const x = i % cols, y = (i / cols) | 0;
-        ctx.roundRect(ox + x * passo, oy + y * passo, tam, tam, raio);
+        ctx.rect(ox + x * passo, oy + y * passo, tam, tam);
       }
       ctx.fill();
       ctx.globalAlpha = 1;

@@ -76,6 +76,63 @@ function Tecla({
   );
 }
 
+/** Tecla pequena retangular ao lado do botão giratório. */
+function TeclaMini({ rotulo, sub, onClick, aceso, cor, aria }: { rotulo: ReactNode; sub: string; onClick: () => void; aceso?: boolean; cor: string; aria: string }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={aria}
+      aria-pressed={aceso}
+      className="flex h-11 w-12 select-none flex-col items-center justify-center rounded-md border border-black bg-gradient-to-b from-[#26292e] to-[#0f1012] text-[12px] font-bold shadow-[0_2px_0_#000,inset_0_1px_0_rgba(255,255,255,0.1)] active:translate-y-[1px]"
+      style={{ color: aceso ? cor : alfa(85), textShadow: `0 0 6px ${alfa(aceso ? 80 : 40)}` }}
+    >
+      <span className="leading-none">{rotulo}</span>
+      <span className="mt-1 text-[8px] font-semibold leading-none tracking-[0.15em] text-white/40" style={{ textShadow: 'none' }}>{sub}</span>
+    </button>
+  );
+}
+
+/** Botão redondo iluminado (contorno aceso na cor da iluminação). */
+function BotaoRedondo({ rotulo, onClick, aceso, cor, aria, pequeno }: { rotulo: ReactNode; onClick: () => void; aceso?: boolean; cor: string; aria: string; pequeno?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={aria}
+      aria-pressed={aceso}
+      className={`flex shrink-0 select-none items-center justify-center rounded-full font-black tracking-wider active:scale-95 ${pequeno ? 'h-11 w-11 text-sm' : 'h-16 w-16 text-[13px] sm:h-[72px] sm:w-[72px]'}`}
+      style={{
+        color: aceso ? '#fff' : cor,
+        background: aceso ? `radial-gradient(circle, ${alfa(70)}, ${alfa(35)})` : 'radial-gradient(circle at 50% 35%, #2c3035, #0d0e10 75%)',
+        boxShadow: `0 0 0 2px ${alfa(aceso ? 90 : 55)}, 0 0 14px ${alfa(aceso ? 70 : 30)}, inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 10px rgba(0,0,0,0.7)`,
+        textShadow: `0 0 6px ${alfa(70)}`,
+      }}
+    >
+      {rotulo}
+    </button>
+  );
+}
+
+/** Tecla da faixa inferior: ícone pequeno em cima, número grande embaixo. */
+function TeclaNum({ icone, num, onClick, aceso, cor, aria }: { icone: string; num: string; onClick: () => void; aceso?: boolean; cor: string; aria: string }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={aria}
+      aria-pressed={aceso}
+      className="relative flex h-12 min-w-0 select-none flex-col items-center justify-center rounded-md border border-black bg-gradient-to-b from-[#1d2024] to-[#0a0b0c] shadow-[0_2px_0_#000,inset_0_1px_0_rgba(255,255,255,0.08)] active:translate-y-[1px]"
+    >
+      <span className="truncate text-[9px] font-bold leading-none tracking-wide" style={{ color: aceso ? cor : alfa(70), textShadow: aceso ? `0 0 6px ${cor}` : 'none' }}>
+        {icone}
+      </span>
+      {num ? (
+        <span className="mt-1 text-[17px] font-bold leading-none" style={{ color: cor, textShadow: `0 0 8px ${alfa(70)}` }}>
+          {num}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
 /**
  * Botão giratório (potenciômetro). Gira seguindo o dedo/mouse em círculo OU arrastando para
  * cima/baixo; a roda do mouse e as setas do teclado também giram. Toque rápido = apertar (PUSH);
@@ -119,9 +176,12 @@ function Knob({
       navigator.vibrate?.(3);
     }
   };
-  const centro = () => {
+  const medida = useRef({ cx: 0, cy: 0, raio: 1 });
+  const centro = () => medida.current;
+  const medir = () => {
     const r = ref.current!.getBoundingClientRect();
-    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, raio: r.width / 2 };
+    medida.current = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, raio: r.width / 2 };
+    return medida.current;
   };
 
   return (
@@ -134,7 +194,7 @@ function Knob({
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        const { cx, cy, raio } = centro();
+        const { cx, cy, raio } = medir();
         // começou na borda = giro em círculo; começou no miolo = arrastar para cima/baixo
         const circular = Math.hypot(e.clientX - cx, e.clientY - cy) > raio * 0.55;
         const timer = window.setTimeout(() => {
@@ -248,9 +308,13 @@ export function Paredao() {
       return;
     }
     let raf = 0;
+    let ultimo = 0;
+    // 12x por segundo: trocar a variável refaz o brilho do painel inteiro; mais que isso pesa no celular
     const passo = (t: number) => {
-      el.style.setProperty('--ilum', `hsl(${matizRgb(t).toFixed(1)} 100% 58%)`);
       raf = requestAnimationFrame(passo);
+      if (t - ultimo < 80) return;
+      ultimo = t;
+      el.style.setProperty('--ilum', `hsl(${matizRgb(t).toFixed(0)} 100% 58%)`);
     };
     raf = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(raf);
@@ -295,7 +359,9 @@ export function Paredao() {
   // ----- volume (0–40, como nos aparelhos) -----
   const passoVol = Math.round(volume * PASSOS_VOL);
   const mudarVol = (d: number) => {
-    const novo = Math.max(0, Math.min(PASSOS_VOL, passoVol + d));
+    // lê o volume atual da store (não do último render): num giro rápido vários passos chegam antes de redesenhar
+    const atual = Math.round(useSettings.getState().volume * PASSOS_VOL);
+    const novo = Math.max(0, Math.min(PASSOS_VOL, atual + d));
     useSettings.getState().setVolume(novo / PASSOS_VOL);
     avisar(`VOLUME      ${String(novo).padStart(2, '0')}`);
   };
@@ -383,6 +449,7 @@ export function Paredao() {
   const girar = (d: number) => (tela === 'lista' ? rolarLista(d) : tela === 'abc' ? setLetra((x) => (x + d + LETRAS.length) % LETRAS.length) : mudarVol(d));
   // apertar o botão giratório: na música abre a lista de pastas; na lista entra/toca; no ABC busca
   const ok = () => (tela === 'lista' ? entrar() : tela === 'abc' ? buscarLetra() : abrirLista());
+  const abc = () => (tela === 'lista' ? setTela('abc') : tela === 'abc' ? setTela('lista') : (abrirLista(), setTimeout(() => setTela('abc'), 0)));
   // segurar o botão giratório: volta uma pasta (no ABC, volta para a lista)
   const segurar = () => (tela === 'lista' ? sair() : tela === 'abc' ? setTela('lista') : undefined);
   const voltarFaixa = () => (tela === 'lista' ? sair() : usePlayer.getState().anterior());
@@ -477,95 +544,115 @@ export function Paredao() {
         </button>
       </header>
 
-      <div className="rolagem relative flex min-h-0 flex-1 items-center justify-center px-3 pb-safe">
-        {/* frente do aparelho */}
+      <div className="rolagem relative flex min-h-0 flex-1 items-center justify-center px-2 pb-safe sm:px-4">
+        {/* frente do aparelho: preto brilhante, cantos arredondados */}
         <section
           aria-label="Frente do som"
-          className="grid w-full max-w-[1100px] gap-4 rounded-[22px] border border-white/10 p-4 md:landscape:grid-cols-[200px_1fr_170px] md:landscape:items-center md:landscape:gap-5 md:landscape:p-5"
+          className="relative w-full max-w-[1180px] overflow-hidden rounded-[26px] border border-white/[0.07] p-3 sm:p-4"
           style={{
-            background: 'linear-gradient(180deg, #202328 0%, #101215 45%, #08090b 100%)',
-            boxShadow: '0 30px 80px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 0 rgba(0,0,0,0.6)',
+            background: 'linear-gradient(180deg, #23262b 0%, #0c0d0f 22%, #050506 70%, #111215 100%)',
+            boxShadow: '0 30px 80px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -2px 0 rgba(0,0,0,0.7)',
           }}
         >
-          {/* display (primeiro no celular) */}
-          <div className="order-1 md:landscape:order-2">
-            <div className="mb-1.5 flex items-center justify-between px-1">
-              <span className="text-[11px] font-black italic tracking-[0.2em] text-white/70">
-                JR<span style={{ color: cor }}>·</span>AUDIO
-              </span>
-              <span className="text-[9px] font-semibold tracking-[0.2em] text-white/30">MP3 · USB · 50W×4</span>
-            </div>
-            <div
-              className="relative overflow-hidden rounded-lg border border-black p-2.5"
-              style={{ background: `linear-gradient(180deg, #050607, #0b0d0e)`, boxShadow: `inset 0 0 20px rgba(0,0,0,0.9), inset 0 0 40px ${alfa(5)}` }}
-            >
-              <div className="mb-1 flex flex-wrap items-center gap-1">
-                {ind('MP3', !!t)}
-                {ind('RDM', shuffle)}
-                {ind(repeat === 'one' ? 'RPT 1' : 'RPT', repeat !== 'off')}
-                {ind('ATT', volume === 0)}
-                {ind('LIST', tela === 'lista')}
-                {ind('ABC', tela === 'abc')}
-                <span className="ml-auto">{ind(`VOL ${String(passoVol).padStart(2, '0')}`, true)}</span>
-              </div>
-              <div className="h-[clamp(120px,34vw,150px)] md:landscape:h-[clamp(70px,13vw,120px)]">
-                <DisplayMatriz linha1={l1} linha2={l2} cor={iluminacao === 'rgb' ? 'rgb' : corReal} tocando={playing} espectro={tela === 'play'} />
-              </div>
-              {/* reflexo do vidro */}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.06] via-transparent to-transparent" />
-            </div>
-            {/* transporte */}
-            <div className="mt-3 grid grid-cols-5 gap-2">
-              <Tecla cor={cor} rotulo="|◄◄" sub={tela === 'lista' ? 'VOLTA' : 'TRACK'} onClick={voltarFaixa} aria={tela === 'lista' ? 'Voltar uma pasta' : 'Faixa anterior'} />
-              <Tecla cor={cor} rotulo={playing ? '❚❚' : '►'} sub="PLAY" onClick={() => usePlayer.getState().alternar()} aria={playing ? 'Pausar' : 'Tocar'} />
-              <Tecla cor={cor} rotulo="►►|" sub={tela === 'lista' ? 'ENTRA' : 'TRACK'} onClick={avancarFaixa} aria={tela === 'lista' ? 'Entrar' : 'Próxima faixa'} />
-              <Tecla cor={cor} rotulo="▲" sub="FOLDER" onClick={pastaCima} aria={tela === 'lista' ? 'Item anterior' : 'Próxima pasta'} />
-              <Tecla cor={cor} rotulo="▼" sub="FOLDER" onClick={pastaBaixo} aria={tela === 'lista' ? 'Próximo item' : 'Pasta anterior'} />
-            </div>
-          </div>
+          {/* reflexo do acrílico */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/[0.07] to-transparent" />
 
-          {/* botão giratório */}
-          <div className="order-2 flex items-center justify-center gap-4 md:landscape:order-1 md:landscape:flex-col">
-            <div className="flex flex-col gap-2 md:landscape:hidden">
-              <Tecla cor={cor} rotulo="−" sub="VOL" onClick={() => (tela === 'play' ? mudarVol(-1) : girar(-1))} aria="Girar para a esquerda" className="w-14" />
+          <div className="relative flex flex-col gap-4 md:landscape:flex-row md:landscape:items-center md:landscape:gap-5">
+            {/* ---- bloco do botão giratório ---- */}
+            <div className="order-2 flex items-center justify-center gap-2.5 sm:gap-3 md:landscape:order-1 md:landscape:shrink-0">
+              <div className="flex flex-col gap-2">
+                <TeclaMini cor={cor} rotulo="↩" sub="VOLTA" onClick={segurar} aria="Voltar uma pasta" />
+                <TeclaMini cor={cor} rotulo="ABC" sub="LETRA" onClick={abc} aceso={tela === 'abc'} aria="Busca por letra" />
+                <TeclaMini cor={cor} rotulo="DISP" sub="TELA" onClick={trocarDisp} aria="Trocar informação do display" />
+              </div>
+              <BotaoRedondo cor={cor} rotulo="LIST" onClick={abrirLista} aceso={tela !== 'play'} aria="Lista de pastas e músicas" />
+              <div className="relative w-[min(40vw,170px)] md:landscape:w-[clamp(130px,15vw,180px)]">
+                {/* anel iluminado em volta do botão */}
+                <div
+                  className="pointer-events-none absolute -inset-[6px] rounded-full"
+                  style={{ boxShadow: `0 0 0 2px ${alfa(75)}, 0 0 18px ${alfa(55)}, inset 0 0 10px ${alfa(40)}` }}
+                />
+                <Knob
+                  cor={cor}
+                  onGirar={girar}
+                  onApertar={ok}
+                  onSegurar={segurar}
+                  rotulo={
+                    tela === 'lista'
+                      ? 'Girar para rolar a lista, apertar para abrir, segurar para voltar'
+                      : tela === 'abc'
+                        ? 'Girar para escolher a letra, apertar para buscar'
+                        : `Volume ${passoVol}. Girar muda o volume, apertar abre as pastas`
+                  }
+                />
+              </div>
+              <div className="flex flex-col items-center gap-3">
+                <BotaoRedondo cor={cor} rotulo="▲" pequeno onClick={() => (tela === 'play' ? abrirLista() : sair())} aria={tela === 'play' ? 'Abrir lista' : 'Subir uma pasta'} />
+                <BotaoRedondo cor={cor} rotulo="◐" pequeno onClick={illum} aria="Trocar a cor da iluminação" />
+              </div>
             </div>
-            <div className="w-[min(46vw,190px)]">
-              <Knob
-                cor={cor}
-                onGirar={girar}
-                onApertar={ok}
-                onSegurar={segurar}
-                rotulo={
-                  tela === 'lista'
-                    ? 'Girar para rolar a lista, apertar para abrir, segurar para voltar'
-                    : tela === 'abc'
-                      ? 'Girar para escolher a letra, apertar para buscar'
-                      : `Volume ${passoVol}. Girar muda o volume, apertar abre as pastas`
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-2 md:landscape:hidden">
-              <Tecla cor={cor} rotulo="+" sub="VOL" onClick={() => (tela === 'play' ? mudarVol(1) : girar(1))} aria="Girar para a direita" className="w-14" />
-            </div>
-          </div>
 
-          {/* funções */}
-          <div className="order-3 grid grid-cols-4 gap-2 md:landscape:grid-cols-2">
-            <Tecla cor={cor} rotulo="LIST" sub="BUSCA" onClick={abrirLista} aceso={tela !== 'play'} aria="Lista de pastas e músicas" />
-            <Tecla
-              cor={cor}
-              rotulo="ABC"
-              sub="LETRA"
-              onClick={() => (tela === 'lista' ? setTela('abc') : tela === 'abc' ? setTela('lista') : (abrirLista(), setTimeout(() => setTela('abc'), 0)))}
-              aceso={tela === 'abc'}
-              aria="Busca por letra"
-            />
-            <Tecla cor={cor} rotulo="RDM" sub="ALEAT." onClick={rdm} aceso={shuffle} aria="Aleatório" />
-            <Tecla cor={cor} rotulo="RPT" sub="REPETE" onClick={rpt} aceso={repeat !== 'off'} aria="Repetir" />
-            <Tecla cor={cor} rotulo="DISP" sub="TELA" onClick={trocarDisp} aria="Trocar informação do display" />
-            <Tecla cor={cor} rotulo="ATT" sub="MUDO" onClick={att} aceso={volume === 0} aria="Silenciar" />
-            <Tecla cor={cor} rotulo="ILLUM" sub="COR" onClick={illum} aria="Trocar a cor da iluminação" />
-            <Tecla cor={cor} rotulo="OK" sub="PUSH" onClick={ok} aria="Confirmar" />
+            {/* ---- display + teclas numeradas ---- */}
+            <div className="order-1 min-w-0 flex-1 md:landscape:order-2">
+              <div className="mb-1.5 flex items-center justify-between px-1">
+                <span className="text-[11px] font-black italic tracking-[0.2em] text-white/75">
+                  JR<span style={{ color: cor }}>·</span>AUDIO
+                </span>
+                <span className="text-[9px] font-semibold tracking-[0.2em] text-white/30">MP3 · USB · 50W×4</span>
+              </div>
+              <div
+                className="relative overflow-hidden rounded-md border border-black px-2.5 py-2"
+                style={{ background: 'linear-gradient(180deg, #030304, #0a0b0c)', boxShadow: `inset 0 0 20px rgba(0,0,0,0.95), inset 0 0 40px ${alfa(5)}` }}
+              >
+                <div className="mb-1 flex flex-wrap items-center justify-end gap-1">
+                  {ind('LIST', tela === 'lista')}
+                  {ind('ABC', tela === 'abc')}
+                  {ind('ATT', volume === 0)}
+                  {ind('RDM', shuffle)}
+                  {ind(repeat === 'one' ? 'RPT 1' : 'RPT', repeat !== 'off')}
+                  {ind('MP3', !!t)}
+                  {ind(`VOL ${String(passoVol).padStart(2, '0')}`, true)}
+                </div>
+                <div className="h-[clamp(110px,32vw,150px)] md:landscape:h-[clamp(70px,11vw,120px)]">
+                  <DisplayMatriz linha1={l1} linha2={l2} cor={iluminacao === 'rgb' ? 'rgb' : corReal} tocando={playing} espectro={tela === 'play'} />
+                </div>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.05] via-transparent to-transparent" />
+              </div>
+
+              {/* faixa de teclas: faixa anterior/próxima + 1 a 6 */}
+              <div className="mt-3 grid grid-cols-[repeat(2,minmax(0,0.8fr))_repeat(6,minmax(0,1fr))] gap-1.5 sm:gap-2">
+                <TeclaNum cor={cor} icone="|◄◄" num="" onClick={voltarFaixa} aria={tela === 'lista' ? 'Voltar uma pasta' : 'Faixa anterior'} />
+                <TeclaNum cor={cor} icone="►►|" num="" onClick={avancarFaixa} aria={tela === 'lista' ? 'Entrar' : 'Próxima faixa'} />
+                <TeclaNum cor={cor} icone="▲" num="1" onClick={pastaCima} aria={tela === 'lista' ? 'Item anterior' : 'Próxima pasta'} />
+                <TeclaNum cor={cor} icone="▼" num="2" onClick={pastaBaixo} aria={tela === 'lista' ? 'Próximo item' : 'Pasta anterior'} />
+                <TeclaNum cor={cor} icone="RPT" num="3" onClick={rpt} aceso={repeat !== 'off'} aria="Repetir" />
+                <TeclaNum cor={cor} icone="►/❚❚" num="4" onClick={() => usePlayer.getState().alternar()} aceso={playing} aria={playing ? 'Pausar' : 'Tocar'} />
+                <TeclaNum cor={cor} icone="RDM" num="5" onClick={rdm} aceso={shuffle} aria="Aleatório" />
+                <TeclaNum cor={cor} icone="ATT" num="6" onClick={att} aceso={volume === 0} aria="Silenciar" />
+              </div>
+              {/* filete de luz embaixo das teclas */}
+              <div className="mx-1 mt-1.5 h-[2px] rounded-full" style={{ background: `linear-gradient(90deg, transparent, ${alfa(80)} 15%, ${alfa(80)} 85%, transparent)`, boxShadow: `0 0 8px ${alfa(60)}` }} />
+              {/* volume por teclas (celular em pé) */}
+              <div className="mt-3 grid grid-cols-2 gap-2 md:landscape:hidden">
+                <Tecla cor={cor} rotulo="− VOL" onClick={() => mudarVol(-1)} aria="Abaixar volume" />
+                <Tecla cor={cor} rotulo="VOL +" onClick={() => mudarVol(1)} aria="Aumentar volume" />
+              </div>
+            </div>
+
+            {/* ---- lateral direita (paisagem): entrada USB e AUX decorativas + luzes ---- */}
+            <div aria-hidden className="order-3 hidden w-14 shrink-0 flex-col items-center gap-4 self-stretch py-2 md:landscape:flex">
+              <div className="flex flex-col gap-1">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <span key={i} className="h-1 w-1 rounded-full" style={{ background: cor, boxShadow: `0 0 5px ${cor}`, opacity: 0.35 + i * 0.1 }} />
+                ))}
+              </div>
+              <div className="flex h-16 w-9 items-center justify-center rounded-md border border-white/10 bg-black/60">
+                <span className="h-7 w-2.5 rounded-sm border border-white/20 bg-[#0d0e10]" />
+              </div>
+              <span className="text-[8px] font-bold tracking-[0.2em] text-white/30">USB</span>
+              <span className="mt-auto h-5 w-5 rounded-full border-2 border-white/15 bg-black shadow-[inset_0_0_4px_#000]" />
+              <span className="text-[8px] font-bold tracking-[0.2em] text-white/30">AUX</span>
+            </div>
           </div>
         </section>
       </div>
