@@ -14,7 +14,7 @@ import { config } from '@/lib/config';
 import { CabecalhoTela } from './comum';
 import { CORES } from '@/features/paredao/Paredao';
 
-const NOME_COR = { ambar: 'Âmbar', verde: 'Verde', vermelho: 'Vermelho', azul: 'Azul' } as const;
+const NOME_COR = { ambar: 'Âmbar', verde: 'Verde', vermelho: 'Vermelho', azul: 'Azul', rgb: 'RGB (todas as cores)' } as const;
 
 function Linha({ icone, titulo, texto, onClick, perigo, disabled }: { icone: React.ReactNode; titulo: string; texto?: string; onClick: () => void; perigo?: boolean; disabled?: boolean }) {
   return (
@@ -63,7 +63,14 @@ function SecaoPlayer() {
                 aria-pressed={iluminacao === k}
                 className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${iluminacao === k ? 'border-white/60' : 'border-grafite'}`}
               >
-                <span className="h-3 w-3 rounded-full" style={{ background: CORES[k].cor, boxShadow: `0 0 8px ${CORES[k].cor}` }} />
+                <span
+                  className="h-3 w-3 rounded-full"
+                  style={
+                    k === 'rgb'
+                      ? { background: 'conic-gradient(#ff3b30, #ffb020, #5cff6e, #3cc8ff, #b45cff, #ff3b30)' }
+                      : { background: CORES[k].cor, boxShadow: `0 0 8px ${CORES[k].cor}` }
+                  }
+                />
                 {NOME_COR[k]}
               </button>
             ))}

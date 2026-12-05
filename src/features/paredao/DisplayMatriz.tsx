@@ -111,10 +111,12 @@ export function DisplayMatriz({ linha1, linha2, cor, tocando, espectro, classNam
       }
 
       ctx.clearRect(0, 0, cv.width, cv.height);
+      // "rgb": a iluminação percorre o círculo de cores (mesmo ritmo do painel)
+      const corAgora = e.cor === 'rgb' ? `hsl(${((agora / 25) % 360).toFixed(1)} 100% 58%)` : e.cor;
       const tam = passo * 0.78;
       const raio = passo * 0.18;
       // pontos apagados (o "fantasma" do LCD)
-      ctx.fillStyle = e.cor;
+      ctx.fillStyle = corAgora;
       ctx.globalAlpha = 0.07;
       ctx.beginPath();
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!grade[y * cols + x]) ctx.roundRect(ox + x * passo, oy + y * passo, tam, tam, raio);
@@ -131,13 +133,27 @@ export function DisplayMatriz({ linha1, linha2, cor, tocando, espectro, classNam
       ctx.fill();
       // pontos acesos
       ctx.globalAlpha = 1;
+      const rgb = e.cor === 'rgb';
       ctx.beginPath();
       for (let i = 0; i < grade.length; i++) {
-        if (grade[i] !== 1 && grade[i] !== 2) continue;
+        // no RGB o espectro ganha arco-íris por coluna (desenhado abaixo)
+        if (grade[i] !== 1 && (grade[i] !== 2 || rgb)) continue;
         const x = i % cols, y = (i / cols) | 0;
         ctx.roundRect(ox + x * passo, oy + y * passo, tam, tam, raio);
       }
       ctx.fill();
+      if (rgb) {
+        const base = (agora / 25) % 360;
+        for (let x = 0; x < cols; x++) {
+          let tem = false;
+          for (let y = 0; y < rows; y++) if (grade[y * cols + x] === 2) (tem = true), y = rows;
+          if (!tem) continue;
+          ctx.fillStyle = `hsl(${((base + x * 4) % 360).toFixed(1)} 100% 58%)`;
+          ctx.beginPath();
+          for (let y = 0; y < rows; y++) if (grade[y * cols + x] === 2) ctx.roundRect(ox + x * passo, oy + y * passo, tam, tam, raio);
+          ctx.fill();
+        }
+      }
       ctx.fillStyle = '#ffffff';
       ctx.globalAlpha = 0.85;
       ctx.beginPath();

@@ -17,8 +17,15 @@ export const CORES: Record<Iluminacao, { cor: string; nome: string }> = {
   verde: { cor: '#5CFF6E', nome: 'VERDE' },
   vermelho: { cor: '#FF3B30', nome: 'VERMELHO' },
   azul: { cor: '#3CC8FF', nome: 'AZUL' },
+  rgb: { cor: '#FF3BD4', nome: 'RGB' }, // a cor real gira o tempo todo (ver useIluminacaoRgb)
 };
-const ORDEM_COR: Iluminacao[] = ['ambar', 'verde', 'vermelho', 'azul'];
+const ORDEM_COR: Iluminacao[] = ['ambar', 'verde', 'vermelho', 'azul', 'rgb'];
+/** Cor da iluminação como variável CSS: no modo RGB ela muda a cada quadro sem rerender. */
+const ILUM = 'var(--ilum)';
+/** Mesma cor com transparência (0–100). */
+const alfa = (pct: number) => `color-mix(in srgb, var(--ilum) ${pct}%, transparent)`;
+/** Matiz do RGB no instante `ms` (volta completa a cada ~9 s). */
+export const matizRgb = (ms: number) => (ms / 25) % 360;
 const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const DISPS = ['MUSICA', 'ARTISTA', 'PASTA', 'RELOGIO'] as const;
 const PASSOS_VOL = 40;
@@ -55,7 +62,7 @@ function Tecla({
       aria-label={aria}
       aria-pressed={aceso}
       className={`relative flex min-h-[48px] select-none flex-col items-center justify-center rounded-md border border-black/80 bg-gradient-to-b from-[#2a2e33] to-[#141619] px-2 text-[13px] font-bold tracking-wider shadow-[0_2px_0_#000,inset_0_1px_0_rgba(255,255,255,0.08)] transition-transform active:translate-y-[1px] active:shadow-[0_1px_0_#000] ${className}`}
-      style={{ color: cor, textShadow: `0 0 6px ${cor}99` }}
+      style={{ color: cor, textShadow: `0 0 6px ${alfa(60)}` }}
     >
       <span className="leading-none">{rotulo}</span>
       {sub && <span className="mt-1 text-[9px] font-semibold leading-none tracking-[0.18em] text-white/45" style={{ textShadow: 'none' }}>{sub}</span>}
@@ -69,16 +76,54 @@ function Tecla({
   );
 }
 
-/** Botão giratório: arrastar em círculo, rolar o mouse ou setas do teclado; tocar/clicar = OK. */
-function Knob({ onGirar, onApertar, cor, rotulo }: { onGirar: (d: number) => void; onApertar: () => void; cor: string; rotulo: string }) {
-  const [ang, setAng] = useState(0);
+/**
+ * Botão giratório (potenciômetro). Gira seguindo o dedo/mouse em círculo OU arrastando para
+ * cima/baixo; a roda do mouse e as setas do teclado também giram. Toque rápido = apertar (PUSH);
+ * segurar = voltar uma pasta. A rotação é aplicada direto no elemento (sem rerender a cada movimento).
+ */
+function Knob({
+  onGirar,
+  onApertar,
+  onSegurar,
+  cor,
+  rotulo,
+}: {
+  onGirar: (d: number) => void;
+  onApertar: () => void;
+  onSegurar?: () => void;
+  cor: string;
+  rotulo: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const arraste = useRef<{ a: number; acc: number; moveu: boolean } | null>(null);
-  const anguloDe = (e: React.PointerEvent) => {
-    const r = ref.current!.getBoundingClientRect();
-    return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI;
+  const disco = useRef<HTMLDivElement>(null);
+  const ang = useRef(0);
+  const PASSO = 16; // graus por "clique" do potenciômetro
+  const s = useRef<{ a: number; x: number; y: number; acc: number; total: number; segurou: boolean; timer: number; circular: boolean } | null>(null);
+  const cbs = useRef({ onGirar, onApertar, onSegurar });
+  cbs.current = { onGirar, onApertar, onSegurar };
+
+  const girarVisual = (d: number) => {
+    ang.current += d;
+    if (disco.current) disco.current.style.transform = `rotate(${ang.current}deg)`;
   };
-  const PASSO = 20; // graus por "clique"
+  const acumular = (d: number) => {
+    const st = s.current;
+    if (!st) return;
+    st.acc += d;
+    st.total += Math.abs(d);
+    girarVisual(d);
+    while (Math.abs(st.acc) >= PASSO) {
+      const dir = Math.sign(st.acc);
+      st.acc -= dir * PASSO;
+      cbs.current.onGirar(dir);
+      navigator.vibrate?.(3);
+    }
+  };
+  const centro = () => {
+    const r = ref.current!.getBoundingClientRect();
+    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, raio: r.width / 2 };
+  };
+
   return (
     <div
       ref={ref}
@@ -87,62 +132,87 @@ function Knob({ onGirar, onApertar, cor, rotulo }: { onGirar: (d: number) => voi
       aria-label={rotulo}
       aria-valuetext={rotulo}
       onPointerDown={(e) => {
+        e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        arraste.current = { a: anguloDe(e), acc: 0, moveu: false };
+        const { cx, cy, raio } = centro();
+        // começou na borda = giro em círculo; começou no miolo = arrastar para cima/baixo
+        const circular = Math.hypot(e.clientX - cx, e.clientY - cy) > raio * 0.55;
+        const timer = window.setTimeout(() => {
+          const st = s.current;
+          if (st && st.total < 8 && cbs.current.onSegurar) {
+            st.segurou = true;
+            navigator.vibrate?.(20);
+            cbs.current.onSegurar();
+          }
+        }, 650);
+        s.current = { a: Math.atan2(e.clientY - cy, e.clientX - cx), x: e.clientX, y: e.clientY, acc: 0, total: 0, segurou: false, timer, circular };
       }}
       onPointerMove={(e) => {
-        const s = arraste.current;
-        if (!s) return;
-        const a = anguloDe(e);
-        let d = a - s.a;
-        if (d > 180) d -= 360;
-        if (d < -180) d += 360;
-        s.a = a;
-        s.acc += d;
-        setAng((x) => x + d);
-        while (Math.abs(s.acc) >= PASSO) {
-          const dir = Math.sign(s.acc);
-          s.acc -= dir * PASSO;
-          s.moveu = true;
-          onGirar(dir);
-          navigator.vibrate?.(4);
+        const st = s.current;
+        if (!st) return;
+        const { cx, cy, raio } = centro();
+        const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+        const a = Math.atan2(e.clientY - cy, e.clientX - cx);
+        let d: number;
+        if (st.circular && dist > raio * 0.25) {
+          // giro em círculo: diferença de ângulo
+          d = ((a - st.a) * 180) / Math.PI;
+          if (d > 180) d -= 360;
+          if (d < -180) d += 360;
+        } else {
+          // perto do centro o ângulo fica instável: usa arrastar (cima = horário)
+          d = (st.y - e.clientY + (e.clientX - st.x)) * 1.3;
         }
+        st.a = a;
+        st.x = e.clientX;
+        st.y = e.clientY;
+        acumular(d);
       }}
       onPointerUp={() => {
-        if (arraste.current && !arraste.current.moveu && Math.abs(arraste.current.acc) < 6) onApertar();
-        arraste.current = null;
+        const st = s.current;
+        if (st) {
+          clearTimeout(st.timer);
+          if (!st.segurou && st.total < 8) cbs.current.onApertar();
+        }
+        s.current = null;
       }}
-      onPointerCancel={() => (arraste.current = null)}
+      onPointerCancel={() => {
+        if (s.current) clearTimeout(s.current.timer);
+        s.current = null;
+      }}
       onWheel={(e) => {
         const d = e.deltaY > 0 ? -1 : 1; // rolar para baixo abaixa
-        setAng((x) => x + d * PASSO);
-        onGirar(d);
+        girarVisual(d * PASSO);
+        cbs.current.onGirar(d);
       }}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
           e.preventDefault();
-          setAng((x) => x + PASSO);
+          girarVisual(PASSO);
           onGirar(1);
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
           e.preventDefault();
-          setAng((x) => x - PASSO);
+          girarVisual(-PASSO);
           onGirar(-1);
         } else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           onApertar();
+        } else if (e.key === 'Backspace' || e.key === 'Escape') {
+          e.preventDefault();
+          onSegurar?.();
         }
       }}
       className="relative aspect-square w-full max-w-[200px] cursor-grab touch-none select-none rounded-full outline-none focus-visible:ring-2 active:cursor-grabbing"
       style={{
         background: 'radial-gradient(circle at 50% 35%, #3a3f45 0%, #1b1e22 55%, #0b0c0e 100%)',
-        boxShadow: `0 10px 30px rgba(0,0,0,0.7), inset 0 2px 2px rgba(255,255,255,0.08), 0 0 0 3px #0a0a0a, 0 0 0 5px ${cor}33`,
+        boxShadow: `0 10px 30px rgba(0,0,0,0.7), inset 0 2px 2px rgba(255,255,255,0.08), 0 0 0 3px #0a0a0a, 0 0 0 5px ${alfa(20)}`,
       }}
     >
-      {/* serrilhado */}
+      {/* serrilhado (gira) */}
       <div
-        className="absolute inset-[6%] rounded-full"
+        ref={disco}
+        className="absolute inset-[6%] rounded-full will-change-transform"
         style={{
-          transform: `rotate(${ang}deg)`,
           background: 'repeating-conic-gradient(from 0deg, #2b2f34 0deg 4deg, #15171a 4deg 8deg)',
           boxShadow: 'inset 0 0 12px rgba(0,0,0,0.8)',
         }}
@@ -166,7 +236,25 @@ export function Paredao() {
   const iluminacao = useSettings((s) => s.iluminacao);
   const setModo = useSettings((s) => s.setModo);
   const rootId = useRootId() ?? '';
-  const cor = CORES[iluminacao].cor;
+  const corReal = CORES[iluminacao].cor;
+  const cor = ILUM;
+  const raiz = useRef<HTMLDivElement>(null);
+  // RGB: gira a matiz da iluminação continuamente (só a variável CSS muda)
+  useEffect(() => {
+    const el = raiz.current;
+    if (!el) return;
+    if (iluminacao !== 'rgb') {
+      el.style.setProperty('--ilum', corReal);
+      return;
+    }
+    let raf = 0;
+    const passo = (t: number) => {
+      el.style.setProperty('--ilum', `hsl(${matizRgb(t).toFixed(1)} 100% 58%)`);
+      raf = requestAnimationFrame(passo);
+    };
+    raf = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(raf);
+  }, [iluminacao, corReal]);
   const reduzido = prefersReducedMotion();
 
   const [tela, setTela] = useState<'play' | 'lista' | 'abc'>('play');
@@ -293,7 +381,10 @@ export function Paredao() {
 
   // ----- botões -----
   const girar = (d: number) => (tela === 'lista' ? rolarLista(d) : tela === 'abc' ? setLetra((x) => (x + d + LETRAS.length) % LETRAS.length) : mudarVol(d));
-  const ok = () => (tela === 'lista' ? entrar() : tela === 'abc' ? buscarLetra() : usePlayer.getState().alternar());
+  // apertar o botão giratório: na música abre a lista de pastas; na lista entra/toca; no ABC busca
+  const ok = () => (tela === 'lista' ? entrar() : tela === 'abc' ? buscarLetra() : abrirLista());
+  // segurar o botão giratório: volta uma pasta (no ABC, volta para a lista)
+  const segurar = () => (tela === 'lista' ? sair() : tela === 'abc' ? setTela('lista') : undefined);
   const voltarFaixa = () => (tela === 'lista' ? sair() : usePlayer.getState().anterior());
   const avancarFaixa = () => (tela === 'lista' ? entrar() : usePlayer.getState().proxima());
   const pastaCima = () => (tela === 'lista' ? rolarLista(-1) : trocarPasta(1));
@@ -351,7 +442,7 @@ export function Paredao() {
   }
 
   const ind = (txt: string, on: boolean) => (
-    <span className="rounded-sm px-1 text-[10px] font-bold tracking-wider" style={{ color: on ? cor : `${cor}26`, textShadow: on ? `0 0 6px ${cor}` : 'none' }}>
+    <span className="rounded-sm px-1 text-[10px] font-bold tracking-wider" style={{ color: on ? cor : alfa(15), textShadow: on ? `0 0 6px ${cor}` : 'none' }}>
       {txt}
     </span>
   );
@@ -361,6 +452,8 @@ export function Paredao() {
       role="dialog"
       aria-modal="true"
       aria-label="Player modo Paredão"
+      ref={raiz}
+      style={{ ['--ilum' as string]: corReal }}
       className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#060708] text-white"
       initial={reduzido ? { opacity: 0 } : { y: '100%' }}
       animate={reduzido ? { opacity: 1 } : { y: 0 }}
@@ -368,7 +461,7 @@ export function Paredao() {
       transition={{ duration: reduzido ? 0 : 0.28, ease: [0.2, 0.8, 0.2, 1] }}
     >
       {/* luz ambiente da iluminação */}
-      <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(120% 60% at 50% 30%, ${cor}14, transparent 60%)` }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(120% 60% at 50% 30%, ${alfa(8)}, transparent 60%)` }} />
 
       <header className="relative flex h-14 shrink-0 items-center justify-between px-3 pt-safe">
         <button aria-label="Minimizar player" onClick={() => setExpanded(false)} className="alvo inline-flex items-center justify-center rounded-full text-white/70 hover:bg-white/10">
@@ -404,7 +497,7 @@ export function Paredao() {
             </div>
             <div
               className="relative overflow-hidden rounded-lg border border-black p-2.5"
-              style={{ background: `linear-gradient(180deg, #050607, #0b0d0e)`, boxShadow: `inset 0 0 20px rgba(0,0,0,0.9), inset 0 0 40px ${cor}0d` }}
+              style={{ background: `linear-gradient(180deg, #050607, #0b0d0e)`, boxShadow: `inset 0 0 20px rgba(0,0,0,0.9), inset 0 0 40px ${alfa(5)}` }}
             >
               <div className="mb-1 flex flex-wrap items-center gap-1">
                 {ind('MP3', !!t)}
@@ -416,7 +509,7 @@ export function Paredao() {
                 <span className="ml-auto">{ind(`VOL ${String(passoVol).padStart(2, '0')}`, true)}</span>
               </div>
               <div className="h-[clamp(120px,34vw,150px)] md:landscape:h-[clamp(70px,13vw,120px)]">
-                <DisplayMatriz linha1={l1} linha2={l2} cor={cor} tocando={playing} espectro={tela === 'play'} />
+                <DisplayMatriz linha1={l1} linha2={l2} cor={iluminacao === 'rgb' ? 'rgb' : corReal} tocando={playing} espectro={tela === 'play'} />
               </div>
               {/* reflexo do vidro */}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/[0.06] via-transparent to-transparent" />
@@ -441,7 +534,14 @@ export function Paredao() {
                 cor={cor}
                 onGirar={girar}
                 onApertar={ok}
-                rotulo={tela === 'lista' ? 'Girar para rolar a lista, apertar para abrir' : tela === 'abc' ? 'Girar para escolher a letra, apertar para buscar' : `Volume ${passoVol}. Apertar para tocar ou pausar`}
+                onSegurar={segurar}
+                rotulo={
+                  tela === 'lista'
+                    ? 'Girar para rolar a lista, apertar para abrir, segurar para voltar'
+                    : tela === 'abc'
+                      ? 'Girar para escolher a letra, apertar para buscar'
+                      : `Volume ${passoVol}. Girar muda o volume, apertar abre as pastas`
+                }
               />
             </div>
             <div className="flex flex-col gap-2 md:landscape:hidden">

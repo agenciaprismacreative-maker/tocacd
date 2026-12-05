@@ -6,7 +6,7 @@ export type Ordenacao = 'original' | 'titulo' | 'artista';
 export type VistaPlayer = 'capa' | 'painel';
 /** "normal": player atual. "paredao": player retrô de som automotivo (display em pontos). */
 export type ModoPlayer = 'normal' | 'paredao';
-export type Iluminacao = 'ambar' | 'verde' | 'vermelho' | 'azul';
+export type Iluminacao = 'ambar' | 'verde' | 'vermelho' | 'azul' | 'rgb';
 
 interface SettingsState {
   acesso: Acesso | null;
