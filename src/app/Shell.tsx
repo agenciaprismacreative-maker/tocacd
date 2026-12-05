@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { FolderTree, Home, Library, Search, Settings, Heart, Plus, ListMusic, X } from 'lucide-react';
 import { ArvorePastas, GavetaPastas, useGavetaPastas } from '@/components/library/PainelPastas';
 import { EditorPlaylist, useEditorPlaylist } from '@/components/library/EditorPlaylist';
@@ -225,7 +226,14 @@ export function Shell() {
             style={{ paddingBottom: temFaixa ? 'calc(var(--mini-h) + 24px)' : 24 }}
           >
             <Suspense fallback={<div className="pt-20"><SkeletonGrade /></div>}>
-              <Outlet />
+              <motion.div
+                key={loc.pathname}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+              >
+                <Outlet />
+              </motion.div>
             </Suspense>
           </main>
           {temFaixa && painel && <PainelFila onFechar={() => setPainel(false)} />}

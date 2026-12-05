@@ -36,6 +36,22 @@ function Inicializacao() {
     // só em desenvolvimento: acesso para testes pelo console
     if (import.meta.env.DEV) Object.assign(window, { __jr: { engine, usePlayer, useLibrary, useSettings, useCatalogo } });
     useRender.getState().carregar();
+    // pré-carrega as telas quando o navegador estiver livre
+    const telas = () => {
+      for (const t of [
+        () => import('@/routes/Pasta'),
+        () => import('@/routes/Buscar'),
+        () => import('@/routes/Biblioteca'),
+        () => import('@/routes/Playlist'),
+        () => import('@/routes/Artista'),
+        () => import('@/routes/Fila'),
+        () => import('@/routes/Config'),
+      ])
+        t().catch(() => undefined);
+    };
+    const ric = (window as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback;
+    if (ric) ric(telas);
+    else setTimeout(telas, 1500);
   }, []);
   useEffect(() => {
     if (!atualizacao) return;

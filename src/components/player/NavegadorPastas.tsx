@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { SeloTocando, useTocandoPasta } from '@/features/library/tocando';
 import { ChevronLeft, ChevronRight, ExternalLink, Home, Play, Search, Shuffle, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFolder, useFolderMeta, usePrefetchFolder, useRootId } from '@/features/library/hooks';
+import type { Folder } from '@/sources';
 import { useCatalogo } from '@/features/search/catalogo';
 import { usePlayer } from '@/store/player';
 import { Cover } from '@/components/ui/Cover';
@@ -53,6 +55,26 @@ export function NavegadorPastas({ aberto, onFechar }: { aberto: boolean; onFecha
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Linha de subpasta; destaca a pasta da música que está tocando (ou a que a contém). */
+function LinhaSubpasta({ f, capa, onIr, onPrefetch }: { f: Folder; capa?: string; onIr: (id: string) => void; onPrefetch: (id: string) => void }) {
+  const { relacao, tocando } = useTocandoPasta(f.id);
+  return (
+    <button
+      onClick={() => onIr(f.id)}
+      onPointerEnter={() => onPrefetch(f.id)}
+      onTouchStart={() => onPrefetch(f.id)}
+      className={`flex h-14 w-full items-center gap-3 rounded-md px-2 text-left hover:bg-white/[0.06] active:bg-white/[0.1] ${relacao ? 'bg-ciano/[0.08]' : ''}`}
+    >
+      <Cover fileId={capa} nome={f.name} className={`h-11 w-11 shrink-0 rounded ${relacao ? 'ring-2 ring-ciano' : ''}`} />
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate text-[16px] font-medium ${relacao ? 'text-ciano-brilho' : ''}`}>{nomePasta(f.name)}</span>
+        {relacao && <SeloTocando relacao={relacao} tocando={tocando} />}
+      </span>
+      <ChevronRight size={20} className="shrink-0 text-texto-2" />
+    </button>
   );
 }
 
@@ -208,21 +230,11 @@ function Conteudo({
               <ul className="pb-2">
                 {data.folders.map((f) => (
                   <li key={f.id}>
-                    <button
-                      onClick={() => ir(f.id)}
-                      onPointerEnter={() => prefetch(f.id)}
-                      onTouchStart={() => prefetch(f.id)}
-                      className="flex h-14 w-full items-center gap-3 rounded-md px-2 text-left hover:bg-white/[0.06] active:bg-white/[0.1]"
-                    >
-                      <Cover fileId={f.coverFileId ?? data.coverFileId} nome={f.name} className="h-11 w-11 shrink-0 rounded" />
-                      <span className="min-w-0 flex-1 truncate text-[16px] font-medium">{nomePasta(f.name)}</span>
-                      <ChevronRight size={20} className="shrink-0 text-texto-2" />
-                    </button>
+                    <LinhaSubpasta f={f} capa={f.coverFileId ?? data.coverFileId} onIr={ir} onPrefetch={prefetch} />
                   </li>
                 ))}
               </ul>
             )}
-
             {tracks.length > 0 && (
               <ul className="pb-4">
                 {tracks.map((m, i) => {

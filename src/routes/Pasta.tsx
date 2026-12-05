@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
+import { SeloTocando, useTocandoPasta } from '@/features/library/tocando';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownUp, ChevronLeft, ChevronRight, FolderTree, Play, Shuffle } from 'lucide-react';
 import { useBreadcrumb, useFolder, useFolderMeta, usePrefetchFolder, useRootId } from '@/features/library/hooks';
@@ -27,15 +28,20 @@ function ordenar(tracks: Track[], o: Ordenacao): Track[] {
 /** Subpasta em linha: navegação rápida, alvo grande para usar no carro. */
 function LinhaPasta({ f, herdada, onIr }: { f: Folder; herdada?: string; onIr: (id: string) => void }) {
   const prefetch = usePrefetchFolder();
+  const { relacao, tocando } = useTocandoPasta(f.id);
   return (
     <button
       onClick={() => onIr(f.id)}
+      aria-current={relacao === 'aqui' ? 'true' : undefined}
       onPointerEnter={() => prefetch(f.id)}
       onTouchStart={() => prefetch(f.id)}
-      className="group flex h-16 w-full items-center gap-3 rounded-md px-2 text-left transition-colors hover:bg-white/[0.07] active:bg-white/[0.1] md:px-3"
+      className={`group flex h-16 w-full items-center gap-3 rounded-md px-2 text-left transition-colors hover:bg-white/[0.07] active:bg-white/[0.1] md:px-3 ${relacao ? 'bg-ciano/[0.07]' : ''}`}
     >
-      <Cover fileId={f.coverFileId ?? herdada} nome={f.name} className="h-12 w-12 shrink-0 rounded" />
-      <span className="min-w-0 flex-1 truncate text-[16px] font-medium">{nomePasta(f.name)}</span>
+      <Cover fileId={f.coverFileId ?? herdada} nome={f.name} className={`h-12 w-12 shrink-0 rounded ${relacao ? 'ring-2 ring-ciano' : ''}`} />
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate text-[16px] font-medium ${relacao ? 'text-ciano-brilho' : ''}`}>{nomePasta(f.name)}</span>
+        {relacao && <SeloTocando relacao={relacao} tocando={tocando} />}
+      </span>
       <ChevronRight size={20} className="shrink-0 text-texto-2 group-hover:text-texto" />
     </button>
   );
@@ -122,8 +128,12 @@ export default function Pasta() {
 
       {/* gradiente com a cor da capa */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] transition-colors duration-500"
-        style={{ background: `linear-gradient(180deg, ${cor} 0%, ${cor}99 40%, transparent 100%)` }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] transition-[background-color] duration-700 ease-out"
+        style={{
+          backgroundColor: cor,
+          maskImage: 'linear-gradient(180deg, #000 0%, rgba(0,0,0,0.6) 40%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(180deg, #000 0%, rgba(0,0,0,0.6) 40%, transparent 100%)',
+        }}
         aria-hidden
       />
 

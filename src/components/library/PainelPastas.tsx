@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { SeloTocando, useTocandoPasta } from '@/features/library/tocando';
 import { ChevronRight, Folder, FolderOpen, Search, X } from 'lucide-react';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -29,6 +30,7 @@ const NoPasta = memo(function NoPasta({ pasta, nivel, atual, onIr }: { pasta: Pa
   const prefetch = usePrefetchFolder();
   const { data, isLoading } = useFolder(aberto ? pasta.id : undefined);
   const ativo = atual === pasta.id;
+  const { relacao, tocando } = useTocandoPasta(pasta.id);
   const semFilhos = aberto && data && data.folders.length === 0;
 
   useEffect(() => {
@@ -64,15 +66,30 @@ const NoPasta = memo(function NoPasta({ pasta, nivel, atual, onIr }: { pasta: Pa
           <span className={`truncate text-[15px] ${ativo ? 'font-semibold text-ciano-brilho' : nivel === 0 ? 'font-medium' : 'text-texto/90'}`}>
             {nomePasta(pasta.name)}
           </span>
-          {aberto && data && data.tracks.length > 0 && <span className="ml-auto shrink-0 text-xs tabular-nums text-texto-2">{data.tracks.length}</span>}
+          {relacao ? (
+            <span className="ml-auto pl-2">
+              <SeloTocando relacao={relacao} tocando={tocando} compacto />
+            </span>
+          ) : (
+            aberto && data && data.tracks.length > 0 && <span className="ml-auto shrink-0 text-xs tabular-nums text-texto-2">{data.tracks.length}</span>
+          )}
         </button>
       </div>
-      {aberto && (
-        <ul>
-          {isLoading && <li className="h-10 animate-pulse rounded-md bg-white/[0.04]" style={{ marginLeft: 20 + nivel * 16 }} />}
-          {data?.folders.map((f) => <NoPasta key={f.id} pasta={f} nivel={nivel + 1} atual={atual} onIr={onIr} />)}
-        </ul>
-      )}
+      <AnimatePresence initial={false}>
+        {aberto && (
+          <motion.ul
+            key="filhos"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+            className="overflow-hidden"
+          >
+            {isLoading && <li className="h-10 animate-pulse rounded-md bg-white/[0.04]" style={{ marginLeft: 20 + nivel * 16 }} />}
+            {data?.folders.map((f) => <NoPasta key={f.id} pasta={f} nivel={nivel + 1} atual={atual} onIr={onIr} />)}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </li>
   );
 });

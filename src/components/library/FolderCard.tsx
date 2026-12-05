@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { SeloTocando, useTocandoPasta } from '@/features/library/tocando';
 import { Link } from 'react-router-dom';
 import { Play } from 'lucide-react';
 import type { Folder } from '@/sources';
@@ -22,6 +23,7 @@ export const FolderCard = memo(function FolderCard({ folder, herdada }: { folder
   const tocarLista = usePlayer((s) => s.tocarLista);
   const capa = data?.coverFileId ?? folder.coverFileId ?? herdada;
   const nome = nomePasta(folder.name);
+  const { relacao, tocando } = useTocandoPasta(folder.id);
   return (
     <Link
       to={`/pasta/${encodeURIComponent(folder.id)}`}
@@ -31,7 +33,7 @@ export const FolderCard = memo(function FolderCard({ folder, herdada }: { folder
       aria-label={`Pasta ${nome}`}
     >
       <div className="relative">
-        <Cover fileId={capa} nome={folder.name} className="aspect-square w-full rounded-md shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
+        <Cover fileId={capa} nome={folder.name} className={`aspect-square w-full rounded-md shadow-[0_8px_24px_rgba(0,0,0,0.5)] ${relacao ? 'ring-2 ring-ciano' : ''}`} />
         {data && data.tracks.length > 0 && (
           <button
             aria-label={`Tocar ${nome}`}
@@ -46,8 +48,10 @@ export const FolderCard = memo(function FolderCard({ folder, herdada }: { folder
           </button>
         )}
       </div>
-      <p className="mt-2.5 truncate text-[15px] font-semibold">{nome}</p>
-      <p className="mt-0.5 h-5 truncate text-sm text-texto-2">{legenda(data ? data.tracks.length : null, data?.folders.length ?? 0)}</p>
+      <p className={`mt-2.5 truncate text-[15px] font-semibold ${relacao ? 'text-ciano-brilho' : ''}`}>{nome}</p>
+      <p className="mt-0.5 h-5 truncate text-sm text-texto-2">
+        {relacao ? <SeloTocando relacao={relacao} tocando={tocando} /> : legenda(data ? data.tracks.length : null, data?.folders.length ?? 0)}
+      </p>
     </Link>
   );
 });

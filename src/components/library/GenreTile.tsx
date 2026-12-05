@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { SeloTocando, useTocandoPasta } from '@/features/library/tocando';
 import { Link } from 'react-router-dom';
 import type { Folder } from '@/sources';
 import { Cover } from '@/components/ui/Cover';
@@ -10,6 +11,7 @@ import { usePrefetchFolder } from '@/features/library/hooks';
 export const GenreTile = memo(function GenreTile({ folder, capa }: { folder: Folder; capa?: string }) {
   const prefetch = usePrefetchFolder();
   const nome = nomePasta(folder.name);
+  const { relacao, tocando } = useTocandoPasta(folder.id);
   return (
     <Link
       to={`/pasta/${encodeURIComponent(folder.id)}`}
@@ -18,6 +20,11 @@ export const GenreTile = memo(function GenreTile({ folder, capa }: { folder: Fol
       style={{ backgroundColor: corDe(folder.name) }}
       aria-label={`Gênero ${nome}`}
     >
+      {relacao && (
+        <span className="absolute right-2 top-2 z-10 rounded-full bg-black/55 px-2 py-1 backdrop-blur-sm">
+          <SeloTocando relacao={relacao} tocando={tocando} compacto />
+        </span>
+      )}
       <span className="relative z-10 block max-w-[75%] text-[clamp(16px,4vw,22px)] font-extrabold leading-tight tracking-tight">{nome}</span>
       <Cover
         fileId={capa ?? folder.coverFileId}
