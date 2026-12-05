@@ -30,6 +30,8 @@ class AudioEngine {
   private nxt!: HTMLAudioElement;
   private curId: string | null = null;
   private nxtId: string | null = null;
+  /** Dados da última troca para o elemento pré-carregado (para desfazer se o sistema bloquear o play). */
+  private troca: { url: string; id: string; anterior: HTMLAudioElement } | null = null;
   private nearEndFired = false;
   private pendingSeek: number | null = null;
   private listeners = new Map<EngineEvent, Set<Handler>>();
@@ -48,6 +50,34 @@ class AudioEngine {
     if (typeof document === 'undefined') return;
     this.cur = this.criarElemento();
     this.nxt = this.criarElemento();
+    // no primeiro toque, "libera" o segundo elemento (iOS/Android exigem gesto por elemento)
+    const liberar = () => {
+      this.desbloquear(this.nxt);
+      document.removeEventListener('pointerdown', liberar, true);
+      document.removeEventListener('keydown', liberar, true);
+    };
+    document.addEventListener('pointerdown', liberar, true);
+    document.addEventListener('keydown', liberar, true);
+  }
+
+  /** Toca um silêncio curtíssimo num elemento vazio para ele poder tocar depois sem toque do usuário. */
+  private desbloquear(el: HTMLAudioElement) {
+    if (el.getAttribute('src')) return;
+    try {
+      el.src = SILENCIO;
+      const p = el.play();
+      const fim = () => {
+        if (el.getAttribute('src') === SILENCIO) {
+          el.pause();
+          el.removeAttribute('src');
+          el.load();
+        }
+      };
+      if (p) p.then(fim, fim);
+      else fim();
+    } catch {
+      /* ignore */
+    }
   }
 
   private criarElemento(): HTMLAudioElement {
@@ -141,8 +171,18 @@ class AudioEngine {
     this.nearEndFired = false;
     this.pendingSeek = opts.startAt && opts.startAt > 0 ? opts.startAt : null;
 
+    this.troca = null;
+    // Troca sem silêncio (gapless) só com a tela ativa e fora do iOS. Em segundo plano / tela
+    // desligada o sistema pode impedir outro elemento de começar a tocar sozinho: aí a próxima
+    // música entra no mesmo elemento que já estava tocando (o que o sistema sempre permite).
+    const podeTrocar = !isIOS && document.visibilityState === 'visible';
+    if (this.nxtId === id && this.nxt.getAttribute('src') && !podeTrocar) {
+      this.limpar(this.nxt);
+      this.nxtId = null;
+    }
     if (this.nxtId === id && this.nxt.getAttribute('src')) {
       const antigo = this.cur;
+      this.troca = { url, id, anterior: antigo };
       this.cur = this.nxt;
       this.nxt = antigo;
       this.curId = id;
@@ -190,7 +230,23 @@ class AudioEngine {
     return p
       ? p.catch((e: unknown) => {
           // NotAllowedError: o navegador exige um toque do usuário (iOS). Fica pausado.
-          if ((e as DOMException)?.name === 'NotAllowedError') this.emit('pause');
+          if ((e as DOMException)?.name === 'NotAllowedError') {
+            // bloqueado no elemento pré-carregado: tenta de novo no elemento que estava tocando
+            const tr = this.troca;
+            if (tr && this.cur !== tr.anterior) {
+              this.troca = null;
+              const bloqueado = this.cur;
+              this.cur = tr.anterior;
+              this.nxt = bloqueado;
+              this.limpar(this.nxt);
+              this.prepararCors(this.cur);
+              this.cur.src = tr.url;
+              this.cur.load();
+              this.conectarSePossivel(this.cur);
+              return this.play();
+            }
+            this.emit('pause');
+          }
           else if ((e as DOMException)?.name !== 'AbortError') this.emit('error');
         })
       : Promise.resolve();
@@ -350,6 +406,10 @@ class AudioEngine {
     return this.analyser;
   }
 }
+
+/** WAV de silêncio (~0,05 s) usado para liberar o elemento de áudio no primeiro toque. */
+const SILENCIO =
+  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 
 export const engine = new AudioEngine();
 
