@@ -1,0 +1,68 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import type { Acesso, Atualizacao } from '@/features/access/accessService';
+
+export type Ordenacao = 'original' | 'titulo' | 'artista';
+export type VistaPlayer = 'capa' | 'painel';
+
+interface SettingsState {
+  acesso: Acesso | null;
+  ativa: number;
+  ordenacao: Ordenacao;
+  vista: VistaPlayer;
+  bannerInstalarDispensado: boolean;
+  volume: number;
+  /** Fundo do player: "auto" (gira entre os renders), "off" ou o id de um vídeo. */
+  fundo: string;
+  setFundo: (f: string) => void;
+  entrar: (a: Acesso) => void;
+  sair: () => void;
+  setAtiva: (i: number) => void;
+  setOrdenacao: (o: Ordenacao) => void;
+  setVista: (v: VistaPlayer) => void;
+  dispensarBanner: () => void;
+  setVolume: (v: number) => void;
+}
+
+const armazenamentoSeguro = createJSONStorage(() => {
+  try {
+    const k = '__jr_teste__';
+    localStorage.setItem(k, '1');
+    localStorage.removeItem(k);
+    return localStorage;
+  } catch {
+    const mem = new Map<string, string>();
+    return {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+  }
+});
+
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      acesso: null,
+      ativa: 0,
+      ordenacao: 'original',
+      vista: 'capa',
+      bannerInstalarDispensado: false,
+      volume: 1,
+      fundo: 'auto',
+      setFundo: (fundo) => set({ fundo }),
+      entrar: (acesso) => set({ acesso, ativa: 0 }),
+      sair: () => set({ acesso: null, ativa: 0 }),
+      setAtiva: (ativa) => set({ ativa }),
+      setOrdenacao: (ordenacao) => set({ ordenacao }),
+      setVista: (vista) => set({ vista }),
+      dispensarBanner: () => set({ bannerInstalarDispensado: true }),
+      setVolume: (volume) => set({ volume }),
+    }),
+    { name: 'jr-settings', storage: armazenamentoSeguro, version: 1 },
+  ),
+);
+
+export function useAtualizacaoAtiva(): Atualizacao | null {
+  return useSettings((s) => s.acesso?.atualizacoes[Math.min(s.ativa, s.acesso.atualizacoes.length - 1)] ?? null);
+}

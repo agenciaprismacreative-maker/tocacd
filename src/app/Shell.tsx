@@ -1,0 +1,220 @@
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { FolderTree, Home, Library, Search, Settings, Heart, Plus, ListMusic, X } from 'lucide-react';
+import { ArvorePastas, GavetaPastas, useGavetaPastas } from '@/components/library/PainelPastas';
+import { ScrollContext } from './scroll';
+import { MiniPlayer } from '@/components/player/MiniPlayer';
+import { PlayerBar } from '@/components/player/PlayerBar';
+import { ExpandedPlayer } from '@/components/player/ExpandedPlayer';
+import { QueueList } from '@/components/player/QueueList';
+import { TrackMenu, AddToPlaylistSheet } from '@/components/library/TrackMenu';
+import { PlaylistCover } from '@/components/library/PlaylistCover';
+import { ToastHost } from '@/components/ui/Toast';
+import { SkeletonGrade } from '@/components/ui/Skeleton';
+import { Banners } from './Banners';
+import { usePlayer } from '@/store/player';
+import { useLibrary } from '@/store/library';
+import { useAtalhos } from './useAtalhos';
+
+const NAV = [
+  { to: '/', label: 'Início', icone: Home, end: true },
+  { to: '/buscar', label: 'Buscar', icone: Search },
+  { to: '/biblioteca', label: 'Sua Biblioteca', curto: 'Biblioteca', icone: Library },
+];
+
+function Sidebar() {
+  const playlists = useLibrary((s) => s.playlists);
+  const favoritos = useLibrary((s) => s.favoritos);
+  const criar = useLibrary((s) => s.criarPlaylist);
+  const abrirPastas = useGavetaPastas((s) => s.abrir);
+  const [aba, setAba] = useState<'pastas' | 'playlists'>('pastas');
+  const link = ({ isActive }: { isActive: boolean }) =>
+    `flex h-11 items-center gap-5 rounded-md px-3 text-[15px] font-bold transition-colors ${isActive ? 'text-texto' : 'text-texto-2 hover:text-texto'}`;
+  return (
+    <aside className="hidden w-[76px] shrink-0 flex-col gap-2 md:flex lg:w-[280px]">
+      <nav aria-label="Navegação principal" className="rounded-lg bg-carbono px-2 py-3 lg:px-3">
+        <div className="mb-2 flex h-11 items-center px-1.5 lg:px-2">
+          <img src="/brand/logo-jr-escuro.webp" alt="JR Design" className="h-10 w-10 object-contain lg:h-11 lg:w-11" />
+          <span className="ml-2 hidden text-lg font-extrabold tracking-tight lg:inline">JR Player</span>
+        </div>
+        {NAV.slice(0, 2).map(({ to, label, icone: I, end }) => (
+          <NavLink key={to} to={to} end={end} className={link} aria-label={label} title={label}>
+            <I size={24} className="shrink-0" />
+            <span className="hidden lg:inline">{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+      <section className="flex min-h-0 flex-1 flex-col rounded-lg bg-carbono py-2" aria-label="Sua Biblioteca">
+        <div className="flex items-center justify-between px-2 lg:px-3">
+          <NavLink to="/biblioteca" className={link} aria-label="Sua Biblioteca" title="Sua Biblioteca">
+            <Library size={24} className="shrink-0" />
+            <span className="hidden lg:inline">Sua Biblioteca</span>
+          </NavLink>
+          <button
+            aria-label="Criar playlist"
+            title="Criar playlist"
+            onClick={() => criar(`Minha playlist ${playlists.length + 1}`)}
+            className="alvo hidden items-center justify-center rounded-full text-texto-2 hover:bg-white/10 hover:text-texto lg:inline-flex"
+          >
+            <Plus size={20} />
+          </button>
+        </div>
+
+        {/* tablet (barra estreita): botão que abre a gaveta de pastas */}
+        <button
+          onClick={abrirPastas}
+          aria-label="Pastas"
+          title="Pastas"
+          className="mx-2 mt-1 flex h-12 items-center justify-center rounded-md text-texto-2 hover:bg-white/[0.06] hover:text-texto lg:hidden"
+        >
+          <FolderTree size={24} />
+        </button>
+
+        {/* desktop: abas Pastas | Playlists */}
+        <div className="mt-2 hidden gap-2 px-3 lg:flex" role="tablist" aria-label="Mostrar na biblioteca">
+          {(['pastas', 'playlists'] as const).map((a) => (
+            <button
+              key={a}
+              role="tab"
+              aria-selected={aba === a}
+              onClick={() => setAba(a)}
+              className={`h-8 rounded-full px-3 text-sm font-medium transition-colors ${aba === a ? 'bg-texto text-preto' : 'bg-white/[0.08] text-texto hover:bg-white/[0.14]'}`}
+            >
+              {a === 'pastas' ? 'Pastas' : 'Playlists'}
+            </button>
+          ))}
+        </div>
+
+        {aba === 'pastas' && (
+          <div className="mt-3 hidden min-h-0 flex-1 flex-col lg:flex">
+            <ArvorePastas />
+          </div>
+        )}
+        <div className={`rolagem mt-1 flex-1 px-2 ${aba === 'pastas' ? 'lg:hidden' : ''}`}>
+          <NavLink to="/biblioteca?aba=curtidas" className="flex h-16 items-center gap-3 rounded-md px-2 hover:bg-white/[0.06]" title="Músicas curtidas">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-gradient-to-br from-[#0A4F7A] to-ciano">
+              <Heart size={20} fill="currentColor" />
+            </span>
+            <span className="hidden min-w-0 lg:block">
+              <span className="block truncate text-[15px] font-medium">Músicas curtidas</span>
+              <span className="block truncate text-sm text-texto-2">Playlist · {favoritos.length} músicas</span>
+            </span>
+          </NavLink>
+          {playlists.map((p) => (
+            <NavLink key={p.id} to={`/playlist/${p.id}`} className="flex h-16 items-center gap-3 rounded-md px-2 hover:bg-white/[0.06]" title={p.name}>
+              <PlaylistCover tracks={p.tracks} className="h-12 w-12 shrink-0 rounded" />
+              <span className="hidden min-w-0 lg:block">
+                <span className="block truncate text-[15px] font-medium">{p.name}</span>
+                <span className="block truncate text-sm text-texto-2">Playlist · {p.tracks.length} músicas</span>
+              </span>
+            </NavLink>
+          ))}
+        </div>
+        <NavLink to="/config" className={(a) => `${link(a)} mx-2 lg:mx-3`} aria-label="Configurações" title="Configurações">
+          <Settings size={22} className="shrink-0" />
+          <span className="hidden lg:inline">Configurações</span>
+        </NavLink>
+      </section>
+    </aside>
+  );
+}
+
+function BottomNav() {
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="flex h-[var(--nav-h)] items-stretch bg-gradient-to-t from-black via-black/95 to-black/0 md:hidden"
+    >
+      {NAV.map(({ to, label, curto, icone: I, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className={({ isActive }) => `flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium ${isActive ? 'text-texto' : 'text-texto-2'}`}
+        >
+          {({ isActive }) => (
+            <>
+              <I size={24} strokeWidth={isActive ? 2.6 : 2} />
+              {curto ?? label}
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function PainelFila({ onFechar }: { onFechar: () => void }) {
+  return (
+    <aside className="hidden w-[320px] shrink-0 flex-col rounded-lg bg-carbono lg:flex xl:w-[360px]" aria-label="Fila">
+      <div className="flex h-14 items-center justify-between px-4">
+        <h2 className="flex items-center gap-2 font-bold">
+          <ListMusic size={18} className="text-ciano" /> Fila
+        </h2>
+        <button aria-label="Fechar fila" onClick={onFechar} className="alvo inline-flex items-center justify-center rounded-full text-texto-2 hover:text-texto">
+          <X size={18} />
+        </button>
+      </div>
+      <div className="rolagem flex-1 px-3 pb-4">
+        <QueueList />
+      </div>
+    </aside>
+  );
+}
+
+export function Shell() {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const loc = useLocation();
+  const temFaixa = usePlayer((s) => s.queue.length > 0);
+  const [painel, setPainel] = useState(false);
+  useAtalhos();
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [loc.pathname]);
+
+  return (
+    <ScrollContext.Provider value={scrollRef}>
+      <div className="flex h-[100dvh] flex-col overflow-hidden bg-black">
+        <Banners />
+        <div className="flex min-h-0 flex-1 gap-2 px-safe md:p-2 md:pb-0">
+          <Sidebar />
+          <main
+            ref={scrollRef}
+            id="conteudo"
+            className="rolagem relative min-w-0 flex-1 bg-preto pt-safe md:rounded-lg md:bg-carbono md:pt-0"
+            style={{ paddingBottom: temFaixa ? 'calc(var(--mini-h) + 24px)' : 24 }}
+          >
+            <Suspense fallback={<div className="pt-20"><SkeletonGrade /></div>}>
+              <Outlet />
+            </Suspense>
+          </main>
+          {temFaixa && painel && <PainelFila onFechar={() => setPainel(false)} />}
+        </div>
+        <div className="relative lg:hidden">
+          {temFaixa && (
+            <div className="absolute inset-x-0 bottom-full z-20 mb-1 md:mb-2">
+              <MiniPlayer />
+            </div>
+          )}
+        </div>
+        <div className="hidden pb-safe lg:block">
+          <PlayerBar filaAberta={painel} onFila={() => setPainel((p) => !p)} />
+        </div>
+        <div className="pb-safe md:h-2 md:pb-0">
+          <BottomNav />
+        </div>
+        <ExpandedPlayer />
+        <GavetaPastas />
+        <TrackMenu />
+        <AddToPlaylistSheet />
+        <PlayerToast />
+      </div>
+    </ScrollContext.Provider>
+  );
+}
+
+function PlayerToast() {
+  const aviso = usePlayer((s) => s.aviso);
+  return <ToastHost extra={aviso} />;
+}

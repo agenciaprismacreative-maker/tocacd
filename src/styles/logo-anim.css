@@ -1,0 +1,180 @@
+/*
+ * Animação da logo JR Design. Camadas recortadas do mesmo PNG (clip-path),
+ * na ordem: moldura (base), J, R, alto-falante, caneta, DESIGN, brilho.
+ * Duração total ~2,4 s. Usada na abertura do app e em logo-animada.html.
+ */
+.jr-logo {
+  --img: url('/brand/logo-jr-escuro.webp');
+  position: relative;
+  width: min(72vw, 360px);
+  aspect-ratio: 1;
+}
+.jr-logo .camada {
+  position: absolute;
+  inset: 0;
+  background: var(--img) center / contain no-repeat;
+  will-change: transform, opacity, clip-path;
+}
+
+/* 1. moldura de carbono + base: revelada da esquerda para a direita */
+.jr-logo .moldura {
+  clip-path: inset(0 100% 0 0);
+  animation: jr-wipe 0.55s cubic-bezier(0.6, 0, 0.2, 1) 1.05s forwards;
+}
+@keyframes jr-wipe {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* 2. J desce */
+.jr-logo .j {
+  clip-path: polygon(31.5% 15.5%, 46% 15.5%, 46.5% 71%, 3% 71%, 3% 61%, 13% 53%, 31.5% 53%);
+  opacity: 0;
+  transform: translateY(-38%);
+  animation: jr-entra 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.15) 0.35s forwards;
+}
+/* 3. R vem da direita */
+.jr-logo .r {
+  clip-path: polygon(47% 17%, 88% 17%, 88% 23%, 63% 31%, 61.5% 71%, 47.5% 71%);
+  opacity: 0;
+  transform: translateX(42%);
+  animation: jr-entra 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.15) 0.5s forwards;
+}
+@keyframes jr-entra {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 4. alto-falante: aparece com batida, depois bate o grave duas vezes */
+.jr-logo .falante {
+  clip-path: ellipse(19.5% 22.5% at 80% 49%);
+  transform-origin: 79% 49%;
+  opacity: 0;
+  transform: scale(0.4);
+  animation:
+    jr-falante 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.05s forwards,
+    jr-grave 0.32s ease-out 1.7s 2;
+}
+@keyframes jr-falante {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes jr-grave {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.jr-logo .onda {
+  position: absolute;
+  left: 79%;
+  top: 49%;
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #18b8f2;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+.jr-logo .onda.o1 {
+  animation: jr-onda 0.9s ease-out 0.25s forwards;
+}
+.jr-logo .onda.o2 {
+  animation: jr-onda 0.9s ease-out 1.7s forwards;
+}
+.jr-logo .onda.o3 {
+  animation: jr-onda 0.9s ease-out 2.02s forwards;
+}
+@keyframes jr-onda {
+  0% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+
+/* 5. caneta: entra girando como quem começa a escrever */
+.jr-logo .caneta {
+  clip-path: polygon(0% 21%, 24% 21%, 24% 45%, 0% 45%);
+  transform-origin: 11% 33%;
+  opacity: 0;
+  transform: rotate(-40deg) translate(-12%, -10%);
+  animation: jr-caneta 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.75s forwards;
+}
+@keyframes jr-caneta {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 6. DESIGN sobe */
+.jr-logo .design {
+  clip-path: inset(77.5% 30% 13% 19.5%);
+  opacity: 0;
+  transform: translateY(10%);
+  animation: jr-entra 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 0.95s forwards;
+}
+
+/* 7. brilho metálico atravessando a logo (mascarado pelo próprio PNG) */
+.jr-logo .brilho {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--img) center / contain no-repeat;
+  mask: var(--img) center / contain no-repeat;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.85) 48%, transparent 60%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: jr-brilho 0.75s ease-in-out 1.55s forwards;
+}
+@keyframes jr-brilho {
+  0% {
+    opacity: 1;
+    background-position: 150% 0;
+  }
+  100% {
+    opacity: 1;
+    background-position: -60% 0;
+  }
+}
+
+/* contorno luminoso sutil para a moldura preta não sumir no fundo escuro */
+.jr-logo .moldura,
+.jr-logo .falante {
+  filter: drop-shadow(0 0 1px rgba(233, 241, 246, 0.35)) drop-shadow(0 0 10px rgba(24, 184, 242, 0.25));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-logo .camada,
+  .jr-logo .brilho,
+  .jr-logo .onda {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+  .jr-logo .camada:not(.moldura),
+  .jr-logo .brilho,
+  .jr-logo .onda {
+    display: none;
+  }
+}

@@ -1,0 +1,208 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --preto: #07090b;
+  --carbono: #111519;
+  --carbono-2: #1a2026;
+  --grafite: #2a323a;
+  --ciano: #00a0d8;
+  --ciano-brilho: #18b8f2;
+  --ciano-glow: rgba(24, 184, 242, 0.35);
+  --texto: #e9f1f6;
+  --texto-2: #8b98a5; /* 6.4:1 sobre --carbono, 5.6:1 sobre --carbono-2 (AA) */
+  --led-apagado: #0e2a36;
+  --pico: #ff3b4a;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --nav-h: 60px;
+  --mini-h: 64px;
+
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--preto);
+  color: var(--texto);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button,
+[role='button'],
+[role='slider'],
+a {
+  touch-action: manipulation;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px; /* evita zoom automático no iOS */
+}
+
+:focus-visible {
+  outline: 2px solid var(--ciano-brilho);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@layer components {
+  /* Textura de fibra de carbono em CSS puro (sem imagem). */
+  .carbono {
+    background-color: var(--preto);
+    background-image:
+      linear-gradient(27deg, rgba(255, 255, 255, 0.018) 5px, transparent 5px) 0 5px,
+      linear-gradient(207deg, rgba(255, 255, 255, 0.018) 5px, transparent 5px) 10px 0,
+      linear-gradient(27deg, rgba(0, 0, 0, 0.35) 5px, transparent 5px) 0 10px,
+      linear-gradient(207deg, rgba(0, 0, 0, 0.35) 5px, transparent 5px) 10px 5px,
+      linear-gradient(90deg, rgba(255, 255, 255, 0.012) 10px, transparent 10px),
+      linear-gradient(
+        rgba(255, 255, 255, 0.015) 25%,
+        rgba(0, 0, 0, 0.1) 25%,
+        rgba(0, 0, 0, 0.1) 50%,
+        transparent 50%,
+        transparent 75%,
+        rgba(255, 255, 255, 0.012) 75%
+      );
+    background-size: 20px 20px;
+  }
+  .carbono-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.28;
+    background-image:
+      linear-gradient(27deg, rgba(255, 255, 255, 0.02) 5px, transparent 5px),
+      linear-gradient(207deg, rgba(255, 255, 255, 0.02) 5px, transparent 5px),
+      linear-gradient(27deg, rgba(0, 0, 0, 0.3) 5px, transparent 5px),
+      linear-gradient(207deg, rgba(0, 0, 0, 0.3) 5px, transparent 5px);
+    background-position: 0 5px, 10px 0, 0 10px, 10px 5px;
+    background-size: 20px 20px;
+  }
+  .botao-fisico {
+    @apply bg-carbono-2 shadow-fisico transition-transform duration-100;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .botao-fisico:active {
+    @apply shadow-afundado;
+    transform: translateY(1px) scale(0.98);
+  }
+  .alvo {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .rolagem {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sem-barra::-webkit-scrollbar {
+    display: none;
+  }
+  .sem-barra {
+    scrollbar-width: none;
+  }
+  .pt-safe {
+    padding-top: var(--safe-top);
+  }
+  .pb-safe {
+    padding-bottom: var(--safe-bottom);
+  }
+  .px-safe {
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+}
+
+/* Letreiro do display digital */
+@keyframes letreiro {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  88%,
+  100% {
+    transform: translateX(var(--desloc));
+  }
+}
+.letreiro {
+  animation: letreiro var(--dur, 8s) linear infinite alternate;
+}
+
+/* Mini equalizador da faixa tocando */
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.eq-barra {
+  transform-origin: bottom;
+  animation: eq 0.9s ease-in-out infinite;
+}
+.eq-pausado .eq-barra {
+  animation-play-state: paused;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--carbono-2);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.grade-pastas {
+  display: grid;
+  gap: clamp(12px, 2.5vw, 20px);
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+@media (min-width: 600px) {
+  .grade-pastas {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .grade-pastas {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}

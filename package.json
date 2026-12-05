@@ -1,0 +1,51 @@
+{
+  "name": "jr-player",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "icons": "node scripts/gen-icons.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agenciaprismacreative-maker/tocacd.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/agenciaprismacreative-maker/tocacd/issues"
+  },
+  "homepage": "https://github.com/agenciaprismacreative-maker/tocacd#readme",
+  "dependencies": {
+    "@tanstack/query-async-storage-persister": "^5.108.5",
+    "@tanstack/react-query": "^5.108.5",
+    "@tanstack/react-query-persist-client": "^5.108.5",
+    "@tanstack/react-virtual": "^3.14.32",
+    "dexie": "^4.4.7",
+    "framer-motion": "^11.18.2",
+    "lucide-react": "^1.88.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.7.1",
+    "fake-indexeddb": "^6.2.9",
+    "postcss": "^8.5.34",
+    "sharp": "^0.35.6",
+    "tailwindcss": "3.4",
+    "typescript": "5.6",
+    "vite": "^6.4.6",
+    "vite-plugin-pwa": "^0.21.2",
+    "vitest": "^3.2.7"
+  },
+  "private": true
+}

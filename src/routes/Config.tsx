@@ -1,0 +1,152 @@
+import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Download, LogOut, RefreshCw, Trash2, Upload, Smartphone, Layers } from 'lucide-react';
+import { useSettings } from '@/store/settings';
+import { useLibrary } from '@/store/library';
+import { usePlayer } from '@/store/player';
+import { useCatalogo } from '@/features/search/catalogo';
+import { useRootId } from '@/features/library/hooks';
+import { useInstall } from '@/app/install';
+import { db, kvDel } from '@/db/db';
+import { engine } from '@/audio/AudioEngine';
+import { toast } from '@/components/ui/Toast';
+import { config } from '@/lib/config';
+import { CabecalhoTela } from './comum';
+
+function Linha({ icone, titulo, texto, onClick, perigo, disabled }: { icone: React.ReactNode; titulo: string; texto?: string; onClick: () => void; perigo?: boolean; disabled?: boolean }) {
+  return (
+    <button disabled={disabled} onClick={onClick} className={`flex min-h-[64px] w-full items-center gap-4 rounded-xl px-4 text-left hover:bg-white/5 disabled:opacity-50 ${perigo ? 'text-pico' : ''}`}>
+      <span className={perigo ? '' : 'text-ciano'}>{icone}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{titulo}</span>
+        {texto && <span className="block text-sm text-texto-2">{texto}</span>}
+      </span>
+    </button>
+  );
+}
+
+export default function Config() {
+  const acesso = useSettings((s) => s.acesso);
+  const ativa = useSettings((s) => s.ativa);
+  const setAtiva = useSettings((s) => s.setAtiva);
+  const sair = useSettings((s) => s.sair);
+  const rootId = useRootId();
+  const qc = useQueryClient();
+  const iniciarIndice = useCatalogo((s) => s.iniciar);
+  const statusIndice = useCatalogo((s) => s.status);
+  const evento = useInstall((s) => s.evento);
+  const instalar = useInstall((s) => s.instalar);
+  const arquivo = useRef<HTMLInputElement>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  const atualizarCatalogo = async () => {
+    if (!rootId) return;
+    setOcupado(true);
+    await qc.invalidateQueries({ queryKey: ['pasta', rootId], refetchType: 'all' });
+    await db.catalogo.delete(rootId).catch(() => undefined);
+    iniciarIndice(rootId, true);
+    setOcupado(false);
+    toast('Catálogo atualizado');
+  };
+
+  const limparCache = async () => {
+    setOcupado(true);
+    qc.clear();
+    const chaves = await db.kv.toCollection().primaryKeys().catch(() => [] as string[]);
+    await Promise.all(chaves.filter((k) => String(k).startsWith('rq:')).map((k) => kvDel(String(k))));
+    await db.catalogo.clear().catch(() => undefined);
+    if ('caches' in window) {
+      const nomes = await caches.keys();
+      await Promise.all(nomes.filter((n) => n === 'capas').map((n) => caches.delete(n)));
+    }
+    if (rootId) iniciarIndice(rootId, true);
+    setOcupado(false);
+    toast('Cache limpo. Favoritos e playlists foram mantidos.');
+  };
+
+  const exportar = () => {
+    const blob = new Blob([useLibrary.getState().exportar()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `jr-player-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  const importar = async (f: File) => {
+    try {
+      const r = await useLibrary.getState().importar(await f.text());
+      toast(`Importados: ${r.favoritos} favoritas e ${r.playlists} playlists`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Arquivo inválido');
+    }
+  };
+
+  return (
+    <div className="pb-8">
+      <CabecalhoTela titulo="Configurações" />
+      <div className="mx-auto max-w-2xl space-y-6 px-2 md:px-4">
+        {acesso && (
+          <section className="rounded-2xl border border-grafite bg-carbono p-4">
+            <p className="text-xs uppercase tracking-widest text-texto-2">Acesso</p>
+            <p className="mt-1 font-semibold">{acesso.cliente}</p>
+            <p className="font-mono text-sm text-ciano-brilho">{acesso.codigo}</p>
+            {acesso.validade && <p className="mt-1 text-sm text-texto-2">Válido até {new Date(`${acesso.validade}T12:00:00`).toLocaleDateString('pt-BR')}</p>}
+            {acesso.atualizacoes.length > 1 && (
+              <label className="mt-4 block">
+                <span className="mb-1 flex items-center gap-2 text-sm text-texto-2">
+                  <Layers size={16} /> Trocar atualização
+                </span>
+                <select value={ativa} onChange={(e) => setAtiva(Number(e.target.value))} className="min-h-[48px] w-full rounded-lg border border-grafite bg-carbono-2 px-3 text-base">
+                  {acesso.atualizacoes.map((a, i) => (
+                    <option key={a.pastaId} value={i}>
+                      {a.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </section>
+        )}
+
+        <section>
+          <Linha icone={<RefreshCw size={22} className={statusIndice === 'indexando' ? 'animate-spin' : ''} />} titulo="Atualizar catálogo" texto="Lê de novo as pastas e músicas do Drive" onClick={atualizarCatalogo} disabled={ocupado} />
+          <Linha icone={<Trash2 size={22} />} titulo="Limpar cache" texto="Apaga capas e catálogo salvos. Favoritos e playlists continuam." onClick={limparCache} disabled={ocupado} />
+          <Linha icone={<Download size={22} />} titulo="Exportar favoritos e playlists" texto="Salva um arquivo de backup (.json)" onClick={exportar} />
+          <Linha icone={<Upload size={22} />} titulo="Importar backup" texto="Restaura favoritos e playlists de um arquivo" onClick={() => arquivo.current?.click()} />
+          <input
+            ref={arquivo}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) importar(f);
+              e.target.value = '';
+            }}
+          />
+          {evento && <Linha icone={<Smartphone size={22} />} titulo="Instalar app" texto="Adicionar o JR Player à tela inicial" onClick={() => instalar()} />}
+        </section>
+
+        <section className="border-t border-grafite pt-4">
+          <Linha
+            perigo
+            icone={<LogOut size={22} />}
+            titulo="Sair"
+            texto="Remove o código deste aparelho"
+            onClick={() => {
+              engine.stop();
+              usePlayer.setState({ queue: [], base: [], index: 0, expanded: false });
+              kvDel('sessao');
+              sair();
+            }}
+          />
+        </section>
+
+        <p className="px-4 text-center text-xs text-texto-2">
+          {config.appName} · versão {config.version}
+        </p>
+      </div>
+    </div>
+  );
+}
