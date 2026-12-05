@@ -11,6 +11,7 @@ import { db, kvDel } from '@/db/db';
 import { engine } from '@/audio/AudioEngine';
 import { toast } from '@/components/ui/Toast';
 import { config } from '@/lib/config';
+import { isIOS } from '@/lib/platform';
 import { CabecalhoTela } from './comum';
 import { CORES } from '@/features/paredao/Paredao';
 
@@ -25,6 +26,45 @@ function Linha({ icone, titulo, texto, onClick, perigo, disabled }: { icone: Rea
         {texto && <span className="block text-sm text-texto-2">{texto}</span>}
       </span>
     </button>
+  );
+}
+
+/** Reforço de volume (passa de 100% com limitador) e, no iPhone, volume pelo app. */
+function SecaoVolume() {
+  const reforco = useSettings((s) => s.reforco);
+  const setReforco = useSettings((s) => s.setReforco);
+  const volumeApp = useSettings((s) => s.volumeApp);
+  const setVolumeApp = useSettings((s) => s.setVolumeApp);
+  const reforcoAtivo = !isIOS || volumeApp;
+  return (
+    <div className="mt-5 border-t border-grafite pt-4">
+      <p className="text-sm font-semibold">Reforço de volume</p>
+      <p className="mb-2 text-xs text-texto-2">Deixa o som mais alto que o normal, com limitador para não distorcer.</p>
+      <div className="flex flex-wrap gap-2">
+        {[1, 1.5, 2].map((r) => (
+          <button
+            key={r}
+            disabled={!reforcoAtivo}
+            onClick={() => setReforco(r)}
+            aria-pressed={reforco === r}
+            className={`h-11 rounded-full border px-4 text-sm font-semibold disabled:opacity-40 ${reforco === r ? 'border-ciano bg-ciano/10' : 'border-grafite'}`}
+          >
+            {r === 1 ? 'Normal' : `${r * 100}%`}
+          </button>
+        ))}
+      </div>
+      {isIOS && (
+        <label className="mt-4 flex min-h-[48px] cursor-pointer items-start gap-3">
+          <input type="checkbox" checked={volumeApp} onChange={(e) => setVolumeApp(e.target.checked)} className="mt-1 h-5 w-5 accent-[#00A0D8]" />
+          <span>
+            <span className="block text-sm font-semibold">Controlar o volume pelo app (iPhone)</span>
+            <span className="block text-xs text-texto-2">
+              O iPhone não deixa sites mudarem o volume. Ligado, o volume e o reforço funcionam, mas a música pode parar ao bloquear a tela. Se acontecer, desligue aqui.
+            </span>
+          </span>
+        </label>
+      )}
+    </div>
   );
 }
 
@@ -52,6 +92,7 @@ function SecaoPlayer() {
           <span className="text-xs text-texto-2">Som automotivo retrô, display em pontos</span>
         </button>
       </div>
+      <SecaoVolume />
       {modo === 'paredao' && (
         <div className="mt-4">
           <p className="mb-2 text-sm text-texto-2">Cor da iluminação</p>

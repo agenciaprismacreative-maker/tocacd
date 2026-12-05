@@ -7,7 +7,7 @@ import { useBreadcrumb, useFolder, useRootId } from '@/features/library/hooks';
 import { useCatalogo } from '@/features/search/catalogo';
 import { nomePasta } from '@/lib/names';
 import { engine } from '@/audio/AudioEngine';
-import { prefersReducedMotion } from '@/lib/platform';
+import { isIOS, prefersReducedMotion } from '@/lib/platform';
 import { DisplayMatriz } from './DisplayMatriz';
 import { paraDisplay } from './fonte5x7';
 import type { Track } from '@/sources';
@@ -294,6 +294,7 @@ export function Paredao() {
   const setExpanded = usePlayer((s) => s.setExpanded);
   const volume = useSettings((s) => s.volume);
   const iluminacao = useSettings((s) => s.iluminacao);
+  const reforco = useSettings((s) => s.reforco);
   const setModo = useSettings((s) => s.setModo);
   const rootId = useRootId() ?? '';
   const corReal = CORES[iluminacao].cor;
@@ -363,6 +364,11 @@ export function Paredao() {
     const atual = Math.round(useSettings.getState().volume * PASSOS_VOL);
     const novo = Math.max(0, Math.min(PASSOS_VOL, atual + d));
     useSettings.getState().setVolume(novo / PASSOS_VOL);
+    if (isIOS && !useSettings.getState().volumeApp) {
+      // iPhone ignora o volume de sites: passa o som pelo app para o botão funcionar
+      useSettings.getState().setVolumeApp(true);
+      avisar('VOL PELO APP ON');
+    }
     avisar(`VOLUME      ${String(novo).padStart(2, '0')}`);
   };
   const att = () => {
@@ -611,6 +617,7 @@ export function Paredao() {
                   {ind('RDM', shuffle)}
                   {ind(repeat === 'one' ? 'RPT 1' : 'RPT', repeat !== 'off')}
                   {ind('MP3', !!t)}
+                  {reforco > 1 && ind(`BOOST ${Math.round(reforco * 100)}%`, true)}
                   {ind(`VOL ${String(passoVol).padStart(2, '0')}`, true)}
                 </div>
                 <div className="h-[clamp(110px,32vw,150px)] md:landscape:h-[clamp(70px,11vw,120px)]">

@@ -22,6 +22,12 @@ interface SettingsState {
   setModo: (m: ModoPlayer) => void;
   iluminacao: Iluminacao;
   setIluminacao: (i: Iluminacao) => void;
+  /** Reforço de volume: 1 (normal), 1.5 ou 2 (com limitador). */
+  reforco: number;
+  setReforco: (r: number) => void;
+  /** iPhone/iPad: volume controlado pelo app (som passa pelo Web Audio). */
+  volumeApp: boolean;
+  setVolumeApp: (v: boolean) => void;
   entrar: (a: Acesso) => void;
   sair: () => void;
   setAtiva: (i: number) => void;
@@ -62,6 +68,10 @@ export const useSettings = create<SettingsState>()(
       setModo: (modo) => set({ modo }),
       iluminacao: 'ambar',
       setIluminacao: (iluminacao) => set({ iluminacao }),
+      reforco: 1,
+      setReforco: (reforco) => set({ reforco }),
+      volumeApp: false,
+      setVolumeApp: (volumeApp) => set({ volumeApp }),
       entrar: (acesso) => set({ acesso, ativa: 0 }),
       sair: () => set({ acesso: null, ativa: 0 }),
       setAtiva: (ativa) => set({ ativa }),

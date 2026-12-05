@@ -269,6 +269,12 @@ export function iniciarPlayer() {
 
   engine.setVolume(useSettings.getState().volume);
   useSettings.subscribe((s, p) => s.volume !== p.volume && engine.setVolume(s.volume));
+  engine.setReforco(useSettings.getState().reforco);
+  engine.setVolumeApp(useSettings.getState().volumeApp);
+  useSettings.subscribe((s, p) => {
+    if (s.reforco !== p.reforco) engine.setReforco(s.reforco);
+    if (s.volumeApp !== p.volumeApp) engine.setVolumeApp(s.volumeApp);
+  });
 
   engine.on('play', () => {
     st.setState({ playing: true });

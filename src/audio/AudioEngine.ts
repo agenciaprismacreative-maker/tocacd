@@ -41,6 +41,13 @@ class AudioEngine {
   private cors = false;
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
+  /** Volume e reforço aplicados no Web Audio (permite volume no iPhone e passar de 100%). */
+  private ganho: GainNode | null = null;
+  private limitador: DynamicsCompressorNode | null = null;
+  private volume = 1;
+  private reforco = 1;
+  /** iPhone/iPad: usuário aceitou controlar o volume pelo app (o som passa pelo Web Audio). */
+  private volumeApp = false;
   /** O sinal do analisador já sai com o volume do elemento aplicado? (medido no navegador) */
   analiseIncluiVolume = false;
   private conectados = new WeakSet<HTMLAudioElement>();
@@ -58,6 +65,10 @@ class AudioEngine {
     };
     document.addEventListener('pointerdown', liberar, true);
     document.addEventListener('keydown', liberar, true);
+    // o iPhone suspende o áudio ao bloquear/trocar de app: retoma ao voltar
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => undefined);
+    });
   }
 
   /** Toca um silêncio curtíssimo num elemento vazio para ele poder tocar depois sem toque do usuário. */
@@ -271,9 +282,66 @@ class AudioEngine {
   }
 
   setVolume(v: number) {
-    const vol = Math.max(0, Math.min(1, v));
-    this.cur.volume = vol;
-    this.nxt.volume = vol;
+    this.volume = Math.max(0, Math.min(1, v));
+    this.aplicarVolume();
+  }
+
+  /** Reforço de volume (1 = normal, até 2 = dobro), com limitador para não distorcer. */
+  setReforco(r: number) {
+    this.reforco = Math.max(1, Math.min(2, r));
+    this.aplicarVolume();
+  }
+
+  /** O volume do app tem efeito agora? (no iPhone só com o volume pelo app ligado) */
+  get volumeFunciona() {
+    return !isIOS || (this.volumeApp && this.conectados.has(this.cur));
+  }
+
+  get volumeAppLigado() {
+    return this.volumeApp;
+  }
+
+  /**
+   * iPhone/iPad: o elemento de áudio ignora o volume definido por sites. Ligando isto, o som passa
+   * pelo Web Audio, onde o volume (e o reforço) funcionam. Deve ser chamado a partir de um toque.
+   */
+  setVolumeApp(on: boolean) {
+    if (on === this.volumeApp) return;
+    this.volumeApp = on;
+    if (on) {
+      if (!this.cors) {
+        this.cors = true;
+        this.religar();
+      }
+    } else if (isIOS) {
+      this.desativarCors();
+    }
+  }
+
+  private aplicarVolume() {
+    for (const el of [this.cur, this.nxt]) {
+      if (!el) continue;
+      // roteado pelo Web Audio: o elemento fica no máximo e quem controla é o ganho
+      el.volume = this.conectados.has(el) && this.ganho ? 1 : this.volume;
+    }
+    if (this.ganho && this.ctx) {
+      const alvo = this.volume * this.reforco;
+      this.ganho.gain.setTargetAtTime(alvo, this.ctx.currentTime, 0.03);
+      if (this.limitador) this.limitador.threshold.value = this.reforco > 1 ? -2 : 0;
+    }
+  }
+
+  /** Recarrega a faixa atual no mesmo ponto (para passar a usar o Web Audio). */
+  private religar() {
+    const src = this.cur.getAttribute('src');
+    const id = this.curId;
+    if (!src || !id) return;
+    const tocando = !this.cur.paused;
+    const t = this.cur.currentTime;
+    this.limpar(this.nxt);
+    this.nxtId = null;
+    this.curId = null;
+    this.load(src, id, { autoplay: tocando, startAt: t });
   }
 
   // ---------- Media Session ----------
@@ -337,7 +405,7 @@ class AudioEngine {
   // ---------- Visualizador real (Web Audio) ----------
   /** Visualizador real só fora do iOS. No iOS o Web Audio quebra o som em segundo plano. */
   get podeAnalisar() {
-    return !isIOS && typeof AudioContext !== 'undefined';
+    return (!isIOS || this.volumeApp) && typeof AudioContext !== 'undefined';
   }
 
   /**
@@ -357,7 +425,7 @@ class AudioEngine {
   desativarCors() {
     if (!this.cors) return;
     this.cors = false;
-    const vol = this.cur.volume;
+    const vol = this.volume;
     const tocando = !this.cur.paused;
     const src = this.cur.getAttribute('src');
     const t = this.cur.currentTime;
@@ -389,11 +457,22 @@ class AudioEngine {
         this.analyser = this.ctx.createAnalyser();
         this.analyser.fftSize = 256;
         this.analyser.smoothingTimeConstant = 0.75;
+        // faixa -> ganho (volume x reforço) -> limitador -> analisador -> saída
+        this.ganho = this.ctx.createGain();
+        this.limitador = this.ctx.createDynamicsCompressor();
+        this.limitador.knee.value = 0;
+        this.limitador.ratio.value = 20;
+        this.limitador.attack.value = 0.003;
+        this.limitador.release.value = 0.2;
+        this.ganho.connect(this.limitador);
+        this.limitador.connect(this.analyser);
         this.analyser.connect(this.ctx.destination);
+        this.analiseIncluiVolume = true;
       }
       const src = this.ctx.createMediaElementSource(el);
-      src.connect(this.analyser!);
+      src.connect(this.ganho!);
       this.conectados.add(el);
+      this.aplicarVolume();
     } catch {
       /* sem Web Audio: segue no modo simulado */
     }
