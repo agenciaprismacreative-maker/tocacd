@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { FolderTree, Home, Library, Search, Settings, Heart, Plus, ListMusic, X } from 'lucide-react';
 import { ArvorePastas, GavetaPastas, useGavetaPastas } from '@/components/library/PainelPastas';
+import { EditorPlaylist, useEditorPlaylist } from '@/components/library/EditorPlaylist';
 import { ScrollContext } from './scroll';
 import { MiniPlayer } from '@/components/player/MiniPlayer';
 import { PlayerBar } from '@/components/player/PlayerBar';
@@ -25,7 +26,7 @@ const NAV = [
 function Sidebar() {
   const playlists = useLibrary((s) => s.playlists);
   const favoritos = useLibrary((s) => s.favoritos);
-  const criar = useLibrary((s) => s.criarPlaylist);
+  const criar = useEditorPlaylist((s) => s.abrirCriar);
   const abrirPastas = useGavetaPastas((s) => s.abrir);
   const [aba, setAba] = useState<'pastas' | 'playlists'>('pastas');
   const link = ({ isActive }: { isActive: boolean }) =>
@@ -53,7 +54,7 @@ function Sidebar() {
           <button
             aria-label="Criar playlist"
             title="Criar playlist"
-            onClick={() => criar(`Minha playlist ${playlists.length + 1}`)}
+            onClick={() => criar()}
             className="alvo hidden items-center justify-center rounded-full text-texto-2 hover:bg-white/10 hover:text-texto lg:inline-flex"
           >
             <Plus size={20} />
@@ -208,6 +209,7 @@ export function Shell() {
         <GavetaPastas />
         <TrackMenu />
         <AddToPlaylistSheet />
+        <EditorPlaylist />
         <PlayerToast />
       </div>
     </ScrollContext.Provider>

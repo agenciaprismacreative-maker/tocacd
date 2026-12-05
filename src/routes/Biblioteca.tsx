@@ -4,6 +4,7 @@ import { useLibrary } from '@/store/library';
 import { usePlayer } from '@/store/player';
 import { TrackList } from '@/components/library/TrackList';
 import { PlaylistCover } from '@/components/library/PlaylistCover';
+import { useEditorPlaylist } from '@/components/library/EditorPlaylist';
 import { ArvorePastas } from '@/components/library/PainelPastas';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BotoesTocar, CabecalhoTela } from './comum';
@@ -24,7 +25,7 @@ export default function Biblioteca() {
   const favoritos = useLibrary((s) => s.favoritos);
   const playlists = useLibrary((s) => s.playlists);
   const historico = useLibrary((s) => s.historico);
-  const criar = useLibrary((s) => s.criarPlaylist);
+  const criar = useEditorPlaylist((s) => s.abrirCriar);
   const tocarLista = usePlayer((s) => s.tocarLista);
 
   return (
@@ -65,7 +66,7 @@ export default function Biblioteca() {
       {aba === 'playlists' && (
         <div className="px-2 pt-2 md:px-4">
           <button
-            onClick={() => criar(`Minha playlist ${playlists.length + 1}`)}
+            onClick={() => criar()}
             className="flex h-16 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-white/5"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-md border border-dashed border-grafite text-ciano">
@@ -78,7 +79,7 @@ export default function Biblioteca() {
               <PlaylistCover tracks={p.tracks} className="h-12 w-12 shrink-0 rounded-md" />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{p.name}</span>
-                <span className="block text-sm text-texto-2">{plural(p.tracks.length, 'faixa', 'faixas')}</span>
+                <span className="block truncate text-sm text-texto-2">{plural(p.tracks.length, 'faixa', 'faixas')}{p.descricao ? ` · ${p.descricao}` : ''}</span>
               </span>
             </Link>
           ))}

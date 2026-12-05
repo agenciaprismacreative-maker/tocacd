@@ -18,7 +18,8 @@ interface LibraryState {
   carregar: () => Promise<void>;
   toggleFavorito: (t: Track) => void;
   registrarTocada: (t: Track) => void;
-  criarPlaylist: (nome: string, tracks?: Track[]) => string;
+  criarPlaylist: (nome: string, tracks?: Track[], descricao?: string) => string;
+  editarPlaylist: (id: string, dados: { nome: string; descricao?: string }) => void;
   renomearPlaylist: (id: string, nome: string) => void;
   excluirPlaylist: (id: string) => void;
   adicionarNaPlaylist: (id: string, tracks: Track[]) => void;
@@ -145,12 +146,15 @@ export const useLibrary = create<LibraryState>()((set, get) => {
       );
     },
 
-    criarPlaylist: (nome, tracks = []) => {
-      const p: Playlist = { id: novoId(), name: nome.trim() || 'Nova playlist', tracks, createdAt: Date.now(), updatedAt: Date.now() };
+    criarPlaylist: (nome, tracks = [], descricao) => {
+      const d = descricao?.trim();
+      const p: Playlist = { id: novoId(), name: nome.trim() || 'Nova playlist', ...(d ? { descricao: d } : {}), tracks, createdAt: Date.now(), updatedAt: Date.now() };
       set((s) => ({ playlists: [p, ...s.playlists] }));
       salvarPlaylist(p);
       return p.id;
     },
+    editarPlaylist: (id, { nome, descricao }) =>
+      atualizarPlaylist(id, (p) => ({ ...p, name: nome.trim() || p.name, descricao: descricao?.trim() || undefined })),
     renomearPlaylist: (id, nome) => atualizarPlaylist(id, (p) => ({ ...p, name: nome.trim() || p.name })),
     excluirPlaylist: (id) => {
       set((s) => ({ playlists: s.playlists.filter((p) => p.id !== id) }));

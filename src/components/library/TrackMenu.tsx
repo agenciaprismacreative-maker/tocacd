@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom';
 import { Folder, Heart, ListEnd, ListPlus, ListStart, Plus, ThumbsDown, User, X } from 'lucide-react';
-import { useState } from 'react';
 import { Sheet, SheetItem } from '@/components/ui/Sheet';
 import { Cover } from '@/components/ui/Cover';
 import { useUi } from '@/store/ui';
@@ -8,6 +7,7 @@ import { usePlayer } from '@/store/player';
 import { useLibrary } from '@/store/library';
 import { toast } from '@/components/ui/Toast';
 import { PlaylistCover } from './PlaylistCover';
+import { useEditorPlaylist } from './EditorPlaylist';
 import { useRootId } from '@/features/library/hooks';
 
 export function TrackMenu() {
@@ -97,44 +97,30 @@ export function AddToPlaylistSheet() {
   const tracks = useUi((s) => s.playlistPara);
   const fechar = useUi((s) => s.fecharPlaylist);
   const playlists = useLibrary((s) => s.playlists);
-  const [nova, setNova] = useState('');
-  const lib = useLibrary.getState;
-
-  const criar = () => {
-    if (!tracks) return;
-    const nome = nova.trim() || `Minha playlist ${playlists.length + 1}`;
-    lib().criarPlaylist(nome, tracks);
-    toast(`Criada "${nome}"`);
-    setNova('');
-    fechar();
-  };
+  const abrirCriar = useEditorPlaylist((s) => s.abrirCriar);
 
   return (
     <Sheet aberto={!!tracks} onFechar={fechar} titulo="Adicionar à playlist">
-      <form
-        className="flex gap-2 px-5 pb-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          criar();
+      <button
+        onClick={() => {
+          if (!tracks) return;
+          const lista = tracks;
+          fechar();
+          abrirCriar(lista);
         }}
+        className="flex min-h-[56px] w-full items-center gap-3 px-5 text-left hover:bg-white/5"
       >
-        <input
-          value={nova}
-          onChange={(e) => setNova(e.target.value)}
-          placeholder="Nova playlist"
-          aria-label="Nome da nova playlist"
-          className="min-h-[44px] flex-1 rounded-lg border border-grafite bg-carbono px-3 text-base outline-none focus:border-ciano"
-        />
-        <button type="submit" aria-label="Criar playlist" className="alvo inline-flex items-center justify-center rounded-lg bg-ciano px-3 text-preto">
+        <span className="flex h-10 w-10 items-center justify-center rounded border border-dashed border-grafite text-ciano">
           <Plus size={20} />
-        </button>
-      </form>
+        </span>
+        <span className="font-medium">Nova playlist…</span>
+      </button>
       {playlists.map((p) => (
         <button
           key={p.id}
           onClick={() => {
             if (!tracks) return;
-            lib().adicionarNaPlaylist(p.id, tracks);
+            useLibrary.getState().adicionarNaPlaylist(p.id, tracks);
             toast(`Adicionada em "${p.name}"`);
             fechar();
           }}

@@ -13,6 +13,8 @@ export interface Favorito {
 export interface Playlist {
   id: string;
   name: string;
+  /** Texto livre opcional (ex.: "Pra tocar no paredão"). */
+  descricao?: string;
   tracks: Track[];
   createdAt: number;
   updatedAt: number;
