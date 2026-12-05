@@ -64,7 +64,9 @@ export default function Pasta() {
   const nomePai = trilha && trilha.length > 1 ? (paiEhRaiz ? 'Início' : nomePasta(trilha[trilha.length - 2].name)) : '';
 
   const ir = (fid: string) => navigate(`/pasta/${encodeURIComponent(fid)}`);
-  const voltar = () => (paiEhRaiz ? navigate('/') : ir(pai!));
+  // "voltar" marca a navegação para a tela anterior reabrir na mesma altura
+  const voltar = () =>
+    navigate(paiEhRaiz ? '/' : `/pasta/${encodeURIComponent(pai!)}`, { state: { voltar: true } });
 
   // deixa a pasta anterior pronta para o "voltar" ser instantâneo
   useEffect(() => {

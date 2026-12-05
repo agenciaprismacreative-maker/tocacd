@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { FolderTree, Home, Library, Search, Settings, Heart, Plus, ListMusic, X } from 'lucide-react';
 import { ArvorePastas, GavetaPastas, useGavetaPastas } from '@/components/library/PainelPastas';
 import { EditorPlaylist, useEditorPlaylist } from '@/components/library/EditorPlaylist';
@@ -163,6 +163,9 @@ function PainelFila({ onFechar }: { onFechar: () => void }) {
   );
 }
 
+/** Altura de rolagem de cada tela (por caminho), para restaurar ao voltar. */
+const posicoesRolagem = new Map<string, number>();
+
 export function Shell() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const loc = useLocation();
@@ -170,9 +173,44 @@ export function Shell() {
   const [painel, setPainel] = useState(false);
   useAtalhos();
 
+  // Rolagem: abrir uma pasta/tela começa do topo; voltar (botão "voltar" ou o do navegador)
+  // devolve a altura em que a tela estava, para não ter que procurar a pasta de novo.
+  const tipoNav = useNavigationType();
+  const chave = loc.pathname;
+  const chaveRef = useRef(chave);
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [loc.pathname]);
+    const el = scrollRef.current;
+    if (!el) return;
+    const salvar = () => posicoesRolagem.set(chaveRef.current, el.scrollTop);
+    el.addEventListener('scroll', salvar, { passive: true });
+    return () => el.removeEventListener('scroll', salvar);
+  }, []);
+  useLayoutEffect(() => {
+    chaveRef.current = chave;
+    const el = scrollRef.current;
+    if (!el) return;
+    const voltando = tipoNav === 'POP' || (loc.state as { voltar?: boolean } | null)?.voltar === true;
+    const alvo = voltando ? posicoesRolagem.get(chave) ?? 0 : 0;
+    el.scrollTo({ top: alvo });
+    if (!alvo) return;
+    // o conteúdo (lista virtualizada, dados do cache) pode levar alguns quadros para ganhar altura
+    let quadros = 0;
+    let raf = 0;
+    const tentar = () => {
+      el.scrollTo({ top: alvo });
+      if (Math.abs(el.scrollTop - alvo) > 2 && ++quadros < 60) raf = requestAnimationFrame(tentar);
+    };
+    raf = requestAnimationFrame(tentar);
+    const parar = () => cancelAnimationFrame(raf);
+    el.addEventListener('wheel', parar, { once: true, passive: true });
+    el.addEventListener('touchstart', parar, { once: true, passive: true });
+    return () => {
+      parar();
+      el.removeEventListener('wheel', parar);
+      el.removeEventListener('touchstart', parar);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc.key]);
 
   return (
     <ScrollContext.Provider value={scrollRef}>
