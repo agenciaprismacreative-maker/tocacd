@@ -14,7 +14,7 @@ const COR = {
  * Fonte de níveis: real (AnalyserNode) quando a faixa está roteada pelo Web Audio,
  * ou simulada (procedural, suave, com decaimento natural). A troca é invisível.
  */
-function criarFonteNiveis(barras: number) {
+export function criarFonteNiveis(barras: number) {
   const alvo = new Float32Array(barras);
   const atual = new Float32Array(barras);
   const fase = Float32Array.from({ length: barras }, () => Math.random() * Math.PI * 2);

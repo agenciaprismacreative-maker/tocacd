@@ -46,8 +46,8 @@ export default function Biblioteca() {
       </div>
 
       {aba === 'pastas' && (
-        <div className="flex h-[calc(100dvh-220px)] min-h-[360px] flex-col pt-2">
-          <ArvorePastas />
+        <div className="pt-1">
+          <ArvorePastas fluxo />
         </div>
       )}
 

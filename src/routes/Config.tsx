@@ -12,6 +12,9 @@ import { engine } from '@/audio/AudioEngine';
 import { toast } from '@/components/ui/Toast';
 import { config } from '@/lib/config';
 import { CabecalhoTela } from './comum';
+import { CORES } from '@/features/paredao/Paredao';
+
+const NOME_COR = { ambar: 'Âmbar', verde: 'Verde', vermelho: 'Vermelho', azul: 'Azul' } as const;
 
 function Linha({ icone, titulo, texto, onClick, perigo, disabled }: { icone: React.ReactNode; titulo: string; texto?: string; onClick: () => void; perigo?: boolean; disabled?: boolean }) {
   return (
@@ -22,6 +25,58 @@ function Linha({ icone, titulo, texto, onClick, perigo, disabled }: { icone: Rea
         {texto && <span className="block text-sm text-texto-2">{texto}</span>}
       </span>
     </button>
+  );
+}
+
+/** Escolha do visual do player: Normal ou Paredão (retrô), e a cor da iluminação do Paredão. */
+function SecaoPlayer() {
+  const modo = useSettings((s) => s.modo);
+  const setModo = useSettings((s) => s.setModo);
+  const iluminacao = useSettings((s) => s.iluminacao);
+  const setIluminacao = useSettings((s) => s.setIluminacao);
+  const temFaixa = usePlayer((s) => s.queue.length > 0);
+  const opcao = (ativo: boolean) =>
+    `flex min-h-[64px] flex-1 flex-col items-start justify-center rounded-xl border px-4 text-left transition-colors ${
+      ativo ? 'border-ciano bg-ciano/10' : 'border-grafite hover:bg-white/[0.04]'
+    }`;
+  return (
+    <section className="rounded-2xl border border-grafite bg-carbono p-4">
+      <p className="text-xs uppercase tracking-widest text-texto-2">Visual do player</p>
+      <div className="mt-3 flex gap-3" role="radiogroup" aria-label="Visual do player">
+        <button role="radio" aria-checked={modo === 'normal'} onClick={() => setModo('normal')} className={opcao(modo === 'normal')}>
+          <span className="font-semibold">Normal</span>
+          <span className="text-xs text-texto-2">Capa, espectro e vídeo de fundo</span>
+        </button>
+        <button role="radio" aria-checked={modo === 'paredao'} onClick={() => setModo('paredao')} className={opcao(modo === 'paredao')}>
+          <span className="font-semibold">Paredão</span>
+          <span className="text-xs text-texto-2">Som automotivo retrô, display em pontos</span>
+        </button>
+      </div>
+      {modo === 'paredao' && (
+        <div className="mt-4">
+          <p className="mb-2 text-sm text-texto-2">Cor da iluminação</p>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(CORES) as (keyof typeof CORES)[]).map((k) => (
+              <button
+                key={k}
+                onClick={() => setIluminacao(k)}
+                aria-pressed={iluminacao === k}
+                className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${iluminacao === k ? 'border-white/60' : 'border-grafite'}`}
+              >
+                <span className="h-3 w-3 rounded-full" style={{ background: CORES[k].cor, boxShadow: `0 0 8px ${CORES[k].cor}` }} />
+                {NOME_COR[k]}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => usePlayer.getState().setExpanded(true)}
+            className="mt-4 inline-flex h-11 items-center rounded-full bg-[#FFB020] px-5 text-sm font-bold text-black"
+          >
+            {temFaixa ? 'Abrir o Paredão' : 'Abrir o Paredão e escolher música'}
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -108,6 +163,8 @@ export default function Config() {
             )}
           </section>
         )}
+
+        <SecaoPlayer />
 
         <section>
           <Linha icone={<RefreshCw size={22} className={statusIndice === 'indexando' ? 'animate-spin' : ''} />} titulo="Atualizar catálogo" texto="Lê de novo as pastas e músicas do Drive" onClick={atualizarCatalogo} disabled={ocupado} />

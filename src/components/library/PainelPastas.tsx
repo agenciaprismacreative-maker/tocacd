@@ -95,7 +95,8 @@ const NoPasta = memo(function NoPasta({ pasta, nivel, atual, onIr }: { pasta: Pa
 });
 
 /** Árvore de pastas com filtro. Usado na barra lateral (desktop) e na gaveta (celular). */
-export function ArvorePastas({ onNavegar }: { onNavegar?: () => void }) {
+/** `fluxo`: a lista cresce junto com a página (sem rolagem interna), para telas cheias como a Biblioteca. */
+export function ArvorePastas({ onNavegar, fluxo }: { onNavegar?: () => void; fluxo?: boolean }) {
   const rootId = useRootId();
   const { data, isLoading } = useFolder(rootId ?? undefined);
   const entradas = useCatalogo((s) => s.entradas);
@@ -128,8 +129,8 @@ export function ArvorePastas({ onNavegar }: { onNavegar?: () => void }) {
   const filtradas = termos.length ? todas.filter((p) => termos.every((t) => p.busca.includes(t))).slice(0, 150) : [];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="px-3 pb-2">
+    <div className={fluxo ? 'flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
+      <div className={fluxo ? 'sticky top-14 z-[5] bg-preto/95 px-3 py-2 backdrop-blur md:bg-carbono/95' : 'px-3 pb-2'}>
         <label className="flex h-11 items-center gap-2 rounded-full bg-white/[0.08] px-3 focus-within:bg-white/[0.12] focus-within:ring-2 focus-within:ring-white/40">
           <Search size={18} className="shrink-0 text-texto-2" />
           <input
@@ -147,7 +148,7 @@ export function ArvorePastas({ onNavegar }: { onNavegar?: () => void }) {
         </label>
       </div>
 
-      <div className="rolagem flex-1 px-2 pb-3">
+      <div className={fluxo ? 'px-2 pb-3' : 'rolagem flex-1 px-2 pb-3'}>
         {termos.length ? (
           <>
             {filtradas.length === 0 && <p className="px-3 py-6 text-center text-sm text-texto-2">Nenhuma pasta com “{filtro}”.</p>}

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useDragControls, useMotionValue, useSpring } from 'framer-motion';
-import { ChevronDown, Clapperboard, FolderTree, Heart, ListMusic, MoreHorizontal, ThumbsDown } from 'lucide-react';
+import { Radio, ChevronDown, Clapperboard, FolderTree, Heart, ListMusic, MoreHorizontal, ThumbsDown } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePlayer } from '@/store/player';
 import { useLibrary } from '@/store/library';
@@ -21,6 +21,7 @@ import { Visualizer } from './Visualizer';
 import { QueueList } from './QueueList';
 import { Volume } from './Volume';
 import { NavegadorPastas } from './NavegadorPastas';
+import { Paredao } from '@/features/paredao/Paredao';
 import { FundoVideo } from './FundoVideo';
 import { useEngineTime } from './useEngineTime';
 
@@ -113,6 +114,8 @@ export function ExpandedPlayer() {
   const rejeitada = useLibrary((s) => (t ? s.dislikes.has(t.id) : false));
   const toggleFavorito = useLibrary((s) => s.toggleFavorito);
   const fundo = useSettings((s) => s.fundo);
+  const modo = useSettings((s) => s.modo);
+  const setModo = useSettings((s) => s.setModo);
   const setFundo = useSettings((s) => s.setFundo);
   const temFundos = useRender((s) => s.fundos.length > 0);
   const capas = useRender((s) => s.capas);
@@ -142,6 +145,7 @@ export function ExpandedPlayer() {
     return () => window.removeEventListener('popstate', voltar);
   }, [expanded, setExpanded]);
 
+  if (modo === 'paredao') return <AnimatePresence>{expanded && <Paredao key="paredao" />}</AnimatePresence>;
   if (!t) return null;
   const pasta = t.folderPath[t.folderPath.length - 1] ?? '';
   const imgFundo = coverUrl(t.coverFileId) ?? capaRender(pasta || t.title, capas) ?? capaGerada(pasta || t.title);
@@ -191,6 +195,15 @@ export function ExpandedPlayer() {
                   <FolderTree size={14} className="shrink-0 text-ciano" />
                   <span className="truncate">{nomePasta(pasta)}</span>
                 </p>
+              </button>
+              <button
+                onClick={() => setModo('paredao')}
+                onPointerDown={(e) => e.stopPropagation()}
+                aria-label="Ligar modo Paredão (player retrô)"
+                title="Modo Paredão"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-bold tracking-wider text-[#FFB020] hover:bg-white/10"
+              >
+                <Radio size={15} /> PAREDÃO
               </button>
               <button aria-label="Mais opções" onClick={() => abrirMenu(t)} className="alvo inline-flex shrink-0 items-center justify-center rounded-full text-texto hover:bg-white/10">
                 <MoreHorizontal size={24} />

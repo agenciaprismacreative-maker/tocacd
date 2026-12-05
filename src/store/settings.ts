@@ -4,6 +4,9 @@ import type { Acesso, Atualizacao } from '@/features/access/accessService';
 
 export type Ordenacao = 'original' | 'titulo' | 'artista';
 export type VistaPlayer = 'capa' | 'painel';
+/** "normal": player atual. "paredao": player retrô de som automotivo (display em pontos). */
+export type ModoPlayer = 'normal' | 'paredao';
+export type Iluminacao = 'ambar' | 'verde' | 'vermelho' | 'azul';
 
 interface SettingsState {
   acesso: Acesso | null;
@@ -15,6 +18,10 @@ interface SettingsState {
   /** Fundo do player: "auto" (gira entre os renders), "off" ou o id de um vídeo. */
   fundo: string;
   setFundo: (f: string) => void;
+  modo: ModoPlayer;
+  setModo: (m: ModoPlayer) => void;
+  iluminacao: Iluminacao;
+  setIluminacao: (i: Iluminacao) => void;
   entrar: (a: Acesso) => void;
   sair: () => void;
   setAtiva: (i: number) => void;
@@ -51,6 +58,10 @@ export const useSettings = create<SettingsState>()(
       volume: 1,
       fundo: 'auto',
       setFundo: (fundo) => set({ fundo }),
+      modo: 'normal',
+      setModo: (modo) => set({ modo }),
+      iluminacao: 'ambar',
+      setIluminacao: (iluminacao) => set({ iluminacao }),
       entrar: (acesso) => set({ acesso, ativa: 0 }),
       sair: () => set({ acesso: null, ativa: 0 }),
       setAtiva: (ativa) => set({ ativa }),
