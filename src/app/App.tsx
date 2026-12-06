@@ -60,6 +60,8 @@ function Inicializacao() {
     // R2 e demonstração enviam CORS: visualizador real (exceto iOS, que usa o simulado)
     if (atualizacao.pastaId.startsWith('r2d:') || atualizacao.pastaId.startsWith('demo:')) engine.ativarCors();
     useOffline.getState().iniciar();
+    // limpa caches da versão anterior que quebravam as capas
+    if (typeof caches !== 'undefined') void caches.delete('capas-r2');
     // indexação em segundo plano, depois que a primeira tela já apareceu
     const t = setTimeout(() => iniciarIndice(atualizacao.pastaId), 800);
     return () => clearTimeout(t);

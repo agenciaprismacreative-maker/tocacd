@@ -33,7 +33,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell no precache. Áudio só fica salvo quando o usuário toca em "Baixar" numa pasta.
+        // App shell no precache. Músicas e capas NÃO passam pelo service worker (no iPhone isso travava
+        // a música em segundo plano e quebrava capas). Músicas baixadas são lidas direto pelo app.
         globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icons/*.png'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
@@ -43,36 +44,10 @@ export default defineConfig({
         clientsClaim: true,
         runtimeCaching: [
           {
-            // Músicas baixadas para ouvir sem internet: o app grava em "musicas-offline" e aqui elas
-            // são entregues do aparelho (com suporte a pular trechos). As que não foram baixadas vão pela rede
-            // normalmente e não são guardadas (respostas parciais 206 não entram no cache).
-            urlPattern: ({ request, url }) =>
-              (request.destination === 'audio' || request.destination === 'video' || /\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(url.pathname)) &&
-              (url.hostname.endsWith('.r2.dev') || url.hostname.endsWith('prismacreative.com.br')),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'musicas-offline',
-              cacheableResponse: { statuses: [200] },
-              rangeRequests: true,
-              matchOptions: { ignoreVary: true },
-            },
-          },
-          {
             // Lista do acervo: rede primeiro; sem sinal usa a última cópia
             urlPattern: ({ url }) => url.pathname.endsWith('/manifest.json') && !url.pathname.endsWith('.webmanifest'),
             handler: 'NetworkFirst',
             options: { cacheName: 'acervo', networkTimeoutSeconds: 6, cacheableResponse: { statuses: [200] } },
-          },
-          {
-            // Capas do R2 (mesmo endereço das músicas): só imagens
-            urlPattern: ({ request, url }) =>
-              request.destination === 'image' && (url.hostname.endsWith('.r2.dev') || url.hostname.endsWith('prismacreative.com.br')),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'capas-r2',
-              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 60 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
           },
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com',

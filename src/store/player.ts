@@ -6,6 +6,7 @@ import { nomePasta } from '@/lib/names';
 import { useLibrary } from './library';
 import { useSettings } from './settings';
 import { faixasDaPastaVizinha, filaEhPasta } from '@/features/library/proximaPasta';
+import { estaSalva, urlTocavel } from '@/features/offline/offline';
 
 export type Repeat = 'off' | 'all' | 'one';
 
@@ -80,7 +81,14 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       return;
     }
     set({ duration: 0, buffering: autoplay, aviso: null });
-    engine.load(streamUrl(t), t.id, { autoplay, startAt });
+    if (estaSalva(t)) {
+      // baixada: toca do aparelho (lê o arquivo e só então carrega)
+      void urlTocavel(t).then((u) => {
+        if (get().atual()?.id === t.id) engine.load(u, t.id, { autoplay, startAt });
+      });
+    } else {
+      engine.load(streamUrl(t), t.id, { autoplay, startAt });
+    }
     engine.setMediaInfo({
       title: t.title,
       artist: t.artist,
@@ -280,10 +288,10 @@ export function iniciarPlayer() {
   engine.setVolume(useSettings.getState().volume);
   useSettings.subscribe((s, p) => s.volume !== p.volume && engine.setVolume(s.volume));
   engine.setReforco(useSettings.getState().reforco);
-  engine.setVolumeApp(useSettings.getState().volumeApp);
+  // iPhone: o "volume pelo app" (Web Audio) travava a música em segundo plano; desligado de vez
+  if (useSettings.getState().volumeApp) useSettings.getState().setVolumeApp(false);
   useSettings.subscribe((s, p) => {
     if (s.reforco !== p.reforco) engine.setReforco(s.reforco);
-    if (s.volumeApp !== p.volumeApp) engine.setVolumeApp(s.volumeApp);
   });
 
   engine.on('play', () => {
@@ -310,12 +318,12 @@ export function iniciarPlayer() {
     const prox = repeat === 'one' ? null : proximaPermitida(queue, index, repeat === 'all' && !s.shuffle);
     if (prox !== null) {
       const t = queue[prox];
-      engine.preload(streamUrl(t), t.id);
+      void urlTocavel(t).then((u) => engine.preload(u, t.id));
     } else if (repeat === 'off' && filaEhPasta(queue)) {
       // última música da pasta: já deixa a primeira da próxima pasta carregando
       const seguintes = faixasDaPastaVizinha(queue[0].folderId, 1);
       const t = s.shuffle ? null : seguintes[0];
-      if (t && t.folderId !== queue[0].folderId) engine.preload(streamUrl(t), t.id);
+      if (t && t.folderId !== queue[0].folderId) void urlTocavel(t).then((u) => engine.preload(u, t.id));
     }
   });
   engine.on('error', () => {
@@ -367,7 +375,7 @@ async function restaurarSessao() {
     const t = usePlayer.getState().atual();
     if (t) {
       // sem tocar automaticamente
-      engine.load(streamUrl(t), t.id, { autoplay: false, startAt: s.posicao });
+      void urlTocavel(t).then((u) => engine.load(u, t.id, { autoplay: false, startAt: s.posicao }));
       engine.setMediaInfo({
         title: t.title,
         artist: t.artist,

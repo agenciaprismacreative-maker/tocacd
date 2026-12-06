@@ -82,3 +82,32 @@ export function contarSalvas(salvas: Set<string>, tracks: Track[]): number {
   for (const t of tracks) if (salvas.has(streamUrl(t))) n++;
   return n;
 }
+
+// ---------- tocar do aparelho ----------
+const blobs: string[] = [];
+
+/** Esta música está salva no aparelho? */
+export function estaSalva(t: Track): boolean {
+  return useOffline.getState().salvas.has(streamUrl(t));
+}
+
+/**
+ * Endereço para tocar: música baixada vira um endereço local (blob), lido direto do aparelho,
+ * sem passar por service worker (no iPhone isso travava a música em segundo plano).
+ * Não baixada: o endereço normal da internet.
+ */
+export async function urlTocavel(t: Track): Promise<string> {
+  const url = streamUrl(t);
+  if (!useOffline.getState().salvas.has(url)) return url;
+  try {
+    const res = await (await caches.open(CACHE_OFFLINE)).match(url);
+    if (!res) return url;
+    const local = URL.createObjectURL(await res.blob());
+    blobs.push(local);
+    // guarda só os últimos (atual + pré-carregada), libera a memória das outras
+    while (blobs.length > 3) URL.revokeObjectURL(blobs.shift()!);
+    return local;
+  } catch {
+    return url;
+  }
+}

@@ -33,9 +33,7 @@ function Linha({ icone, titulo, texto, onClick, perigo, disabled }: { icone: Rea
 function SecaoVolume() {
   const reforco = useSettings((s) => s.reforco);
   const setReforco = useSettings((s) => s.setReforco);
-  const volumeApp = useSettings((s) => s.volumeApp);
-  const setVolumeApp = useSettings((s) => s.setVolumeApp);
-  const reforcoAtivo = !isIOS || volumeApp;
+  const reforcoAtivo = !isIOS;
   return (
     <div className="mt-5 border-t border-grafite pt-4">
       <p className="text-sm font-semibold">Reforço de volume</p>
@@ -53,17 +51,7 @@ function SecaoVolume() {
           </button>
         ))}
       </div>
-      {isIOS && (
-        <label className="mt-4 flex min-h-[48px] cursor-pointer items-start gap-3">
-          <input type="checkbox" checked={volumeApp} onChange={(e) => setVolumeApp(e.target.checked)} className="mt-1 h-5 w-5 accent-[#00A0D8]" />
-          <span>
-            <span className="block text-sm font-semibold">Controlar o volume pelo app (iPhone)</span>
-            <span className="block text-xs text-texto-2">
-              O iPhone não deixa sites mudarem o volume. Ligado, o volume e o reforço funcionam, mas a música pode parar ao bloquear a tela. Se acontecer, desligue aqui.
-            </span>
-          </span>
-        </label>
-      )}
+      {isIOS && <p className="mt-3 text-xs text-texto-2">No iPhone o volume e o reforço ficam pelos botões do próprio aparelho (limite do sistema).</p>}
     </div>
   );
 }

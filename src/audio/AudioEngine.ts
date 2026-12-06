@@ -60,6 +60,7 @@ class AudioEngine {
     // no primeiro toque, "libera" o segundo elemento (iOS/Android exigem gesto por elemento)
     const liberar = () => {
       this.desbloquear(this.nxt);
+      this.desbloquear(this.cur);
       document.removeEventListener('pointerdown', liberar, true);
       document.removeEventListener('keydown', liberar, true);
     };
@@ -96,6 +97,10 @@ class AudioEngine {
     el.preload = 'auto';
     el.setAttribute('playsinline', '');
     el.setAttribute('webkit-playsinline', '');
+    // dentro da página (escondido): o iPhone mantém o som em segundo plano com mais confiança
+    el.style.display = 'none';
+    el.setAttribute('aria-hidden', 'true');
+    (document.body ?? document.documentElement).appendChild(el);
     if (this.cors) el.crossOrigin = 'anonymous';
     const so = (fn: () => void) => () => {
       if (el === this.cur) fn();
@@ -432,6 +437,8 @@ class AudioEngine {
     const id = this.curId;
     this.limpar(this.cur);
     this.limpar(this.nxt);
+    this.cur.remove();
+    this.nxt.remove();
     this.cur = this.criarElemento();
     this.nxt = this.criarElemento();
     this.setVolume(vol);

@@ -363,10 +363,10 @@ export function Paredao() {
     const atual = Math.round(useSettings.getState().volume * PASSOS_VOL);
     const novo = Math.max(0, Math.min(PASSOS_VOL, atual + d));
     useSettings.getState().setVolume(novo / PASSOS_VOL);
-    if (isIOS && !useSettings.getState().volumeApp) {
-      // iPhone ignora o volume de sites: passa o som pelo app para o botão funcionar
-      useSettings.getState().setVolumeApp(true);
-      avisar('VOL PELO APP ON');
+    if (isIOS) {
+      // o iPhone não deixa apps web mudarem o volume: só os botões do aparelho
+      avisar('VOL: BOTOES DO CEL');
+      return;
     }
     avisar(`VOLUME      ${String(novo).padStart(2, '0')}`);
   };
