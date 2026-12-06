@@ -106,7 +106,7 @@ export function EditorPlaylist() {
             placeholder="Ex.: Paredão de sábado"
             className="min-h-[48px] w-full rounded-lg border border-grafite bg-carbono px-3 text-base outline-none focus:border-ciano"
           />
-          {repetido && <span className="mt-1 block text-xs text-amber-300">Já existe uma playlist com esse nome.</span>}
+          {repetido && <span className="mt-1 block text-xs text-[#FFB020]">Já existe uma playlist com esse nome.</span>}
         </label>
 
         {!editando && !limpo && (
@@ -116,7 +116,7 @@ export function EditorPlaylist() {
                 key={s}
                 type="button"
                 onClick={() => setNome(s)}
-                className="h-9 rounded-full bg-white/[0.08] px-3 text-sm hover:bg-white/[0.14]"
+                className="chanfro-sm h-11 bg-white/[0.08] px-3 text-sm hover:bg-white/[0.14]"
               >
                 {s}
               </button>

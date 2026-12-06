@@ -370,7 +370,17 @@ export function Paredao() {
     }
     avisar(`VOLUME      ${String(novo).padStart(2, '0')}`);
   };
+  const [mudoIos, setMudoIos] = useState(false);
+  const mudo = isIOS ? mudoIos : volume === 0;
   const att = () => {
+    if (isIOS) {
+      // iPhone ignora volume de app web, mas respeita o "mudo"
+      const m = !mudoIos;
+      engine.setMudo(m);
+      setMudoIos(m);
+      avisar(m ? 'ATT  ON' : 'ATT  OFF');
+      return;
+    }
     if (volume > 0) {
       volAntes.current = volume;
       useSettings.getState().setVolume(0);
@@ -612,11 +622,11 @@ export function Paredao() {
                 <div className="mb-1 flex flex-wrap items-center justify-end gap-1">
                   {ind('LIST', tela === 'lista')}
                   {ind('ABC', tela === 'abc')}
-                  {ind('ATT', volume === 0)}
+                  {ind('ATT', mudo)}
                   {ind('RDM', shuffle)}
                   {ind(repeat === 'one' ? 'RPT 1' : 'RPT', repeat !== 'off')}
                   {ind('MP3', !!t)}
-                  {reforco > 1 && ind(`BOOST ${Math.round(reforco * 100)}%`, true)}
+                  {reforco > 1 && engine.reforcoAtivo && ind(`BOOST ${Math.round(reforco * 100)}%`, true)}
                   {ind(`VOL ${String(passoVol).padStart(2, '0')}`, true)}
                 </div>
                 <div className="h-[clamp(110px,32vw,150px)] md:landscape:h-[clamp(70px,11vw,120px)]">
@@ -634,7 +644,7 @@ export function Paredao() {
                 <TeclaNum cor={cor} icone="RPT" num="3" onClick={rpt} aceso={repeat !== 'off'} aria="Repetir" />
                 <TeclaNum cor={cor} icone="►/❚❚" num="4" onClick={() => usePlayer.getState().alternar()} aceso={playing} aria={playing ? 'Pausar' : 'Tocar'} />
                 <TeclaNum cor={cor} icone="RDM" num="5" onClick={rdm} aceso={shuffle} aria="Aleatório" />
-                <TeclaNum cor={cor} icone="ATT" num="6" onClick={att} aceso={volume === 0} aria="Silenciar" />
+                <TeclaNum cor={cor} icone="ATT" num="6" onClick={att} aceso={mudo} aria="Silenciar" />
               </div>
               {/* filete de luz embaixo das teclas */}
               <div className="mx-1 mt-1.5 h-[2px] rounded-full" style={{ background: `linear-gradient(90deg, transparent, ${alfa(80)} 15%, ${alfa(80)} 85%, transparent)`, boxShadow: `0 0 8px ${alfa(60)}` }} />

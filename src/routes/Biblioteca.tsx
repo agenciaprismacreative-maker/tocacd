@@ -38,7 +38,7 @@ export default function Biblioteca() {
             role="tab"
             aria-selected={aba === a.id}
             onClick={() => setParams({ aba: a.id }, { replace: true })}
-            className={`chanfro-sm rotulo h-10 px-4 ${aba === a.id ? 'bg-ciano text-preto' : 'bg-white/[0.06] text-texto-2 hover:text-texto'}`}
+            className={`chanfro-sm rotulo h-11 px-4 ${aba === a.id ? 'bg-ciano text-preto' : 'bg-white/[0.06] text-texto-2 hover:text-texto'}`}
           >
             {a.rotulo}
           </button>

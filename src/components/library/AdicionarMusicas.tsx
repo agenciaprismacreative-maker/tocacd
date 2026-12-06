@@ -84,7 +84,7 @@ export function AdicionarMusicas({ playlistId, onFechar }: { playlistId: string;
                 }`}
               >
                 {dentro ? <Check size={16} /> : <Plus size={16} />}
-                <span className="hidden sm:inline">{dentro ? 'Adicionada' : 'Adicionar'}</span>
+                <span className="hidden md:inline">{dentro ? 'Adicionada' : 'Adicionar'}</span>
               </button>
             </li>
           );

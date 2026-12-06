@@ -99,6 +99,7 @@ class AudioEngine {
     el.setAttribute('webkit-playsinline', '');
     // dentro da página (escondido): o iPhone mantém o som em segundo plano com mais confiança
     el.style.display = 'none';
+    el.muted = this.mudo;
     el.setAttribute('aria-hidden', 'true');
     (document.body ?? document.documentElement).appendChild(el);
     if (this.cors) el.crossOrigin = 'anonymous';
@@ -130,9 +131,16 @@ class AudioEngine {
           this.pendingSeek = null;
         }
         this.emit('durationchange');
+        this.atualizarPosicao();
       }),
     );
-    el.addEventListener('durationchange', so(() => this.emit('durationchange')));
+    el.addEventListener(
+      'durationchange',
+      so(() => {
+        this.emit('durationchange');
+        this.atualizarPosicao();
+      }),
+    );
     el.addEventListener(
       'timeupdate',
       so(() => {
@@ -297,6 +305,19 @@ class AudioEngine {
     this.aplicarVolume();
   }
 
+  /** Mudo que funciona também no iPhone (lá o volume é ignorado, mas "muted" vale). */
+  setMudo(m: boolean) {
+    this.cur.muted = m;
+    this.nxt.muted = m;
+    this.mudo = m;
+  }
+  private mudo = false;
+
+  /** O reforço de volume está valendo na faixa atual? (só com o som passando pelo Web Audio) */
+  get reforcoAtivo() {
+    return !!this.ganho && this.conectados.has(this.cur);
+  }
+
   /** O volume do app tem efeito agora? (no iPhone só com o volume pelo app ligado) */
   get volumeFunciona() {
     return !isIOS || (this.volumeApp && this.conectados.has(this.cur));
@@ -332,7 +353,8 @@ class AudioEngine {
     if (this.ganho && this.ctx) {
       const alvo = this.volume * this.reforco;
       this.ganho.gain.setTargetAtTime(alvo, this.ctx.currentTime, 0.03);
-      if (this.limitador) this.limitador.threshold.value = this.reforco > 1 ? -2 : 0;
+      // com reforço o compressor soma ganho automático: limiar mais baixo para os picos não estourarem
+      if (this.limitador) this.limitador.threshold.value = this.reforco > 1 ? -6 : 0;
     }
   }
 
@@ -384,8 +406,9 @@ class AudioEngine {
     set('nexttrack', h.next);
     set('previoustrack', h.prev);
     set('seekto', (d) => d.seekTime != null && this.seek(d.seekTime));
-    set('seekforward', (d) => this.seek(this.currentTime + (d.seekOffset ?? 10)));
-    set('seekbackward', (d) => this.seek(this.currentTime - (d.seekOffset ?? 10)));
+    // sem "avançar/voltar 10 s": com eles o iPhone e centrais do carro trocam faixa anterior/próxima por ±10 s
+    set('seekforward', null);
+    set('seekbackward', null);
   }
 
   setPlaybackState(s: 'playing' | 'paused' | 'none') {

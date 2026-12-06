@@ -72,7 +72,7 @@ export default function Buscar() {
   return (
     <div className="pb-6">
       <div className="sticky top-0 z-10 bg-preto/95 px-4 pb-2 pt-3 backdrop-blur md:px-6">
-        <div className="flex h-12 items-center gap-3 rounded-xl border border-grafite bg-carbono px-4 focus-within:border-ciano">
+        <div className="flex h-12 items-center gap-3 chanfro-sm border border-grafite bg-carbono px-4 focus-within:border-ciano">
           <Search size={20} className="shrink-0 text-texto-2" />
           <input
             id="campo-busca"
@@ -98,7 +98,7 @@ export default function Buscar() {
               role="tab"
               aria-selected={filtro === c.id}
               onClick={() => setFiltro(c.id)}
-              className={`chanfro-sm rotulo h-9 shrink-0 px-4 transition-colors ${filtro === c.id ? 'bg-ciano text-preto' : 'bg-carbono-2 text-texto-2'}`}
+              className={`chanfro-sm rotulo h-11 shrink-0 px-4 transition-colors ${filtro === c.id ? 'bg-ciano text-preto' : 'bg-carbono-2 text-texto-2'}`}
             >
               {c.rotulo}
             </button>
@@ -113,7 +113,7 @@ export default function Buscar() {
 
       {!termo && filtro !== 'artistas' && (
         <section className="mt-4">
-          <h2 className="mb-3 px-4 font-display text-xl uppercase tracking-wide md:px-6">Navegar por gênero</h2>
+          <h2 className="mb-3 px-4 font-display text-xl uppercase tracking-wide md:px-6">Pastas do pendrive</h2>
           {raiz?.folders.length ? <FolderGrid folders={raiz.folders} herdada={raiz.coverFileId} /> : null}
         </section>
       )}
@@ -121,7 +121,7 @@ export default function Buscar() {
       {!termo && filtro === 'artistas' && (
         <ul className="mt-2 px-2 md:px-4">
           {todosArtistas.map(([a, n]) => (
-            <li key={a}>
+            <li key={a} className="[contain-intrinsic-size:auto_56px] [content-visibility:auto]">
               <Link to={`/artista/${encodeURIComponent(a)}`} className="flex h-14 items-center gap-3 rounded-lg px-2 hover:bg-white/5">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center chanfro-sm bg-carbono-2 font-display text-lg text-ciano-brilho">{a.trim()[0]?.toUpperCase()}</span>
                 <span className="min-w-0 flex-1 truncate">{a}</span>

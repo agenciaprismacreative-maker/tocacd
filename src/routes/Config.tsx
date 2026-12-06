@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Download, LogOut, RefreshCw, Trash2, Upload, Smartphone, Layers } from 'lucide-react';
+import { RotateCcw, Download, LogOut, RefreshCw, Upload, Smartphone, Layers } from 'lucide-react';
 import { useSettings } from '@/store/settings';
 import { useLibrary } from '@/store/library';
 import { usePlayer } from '@/store/player';
@@ -45,7 +45,7 @@ function SecaoVolume() {
             disabled={!reforcoAtivo}
             onClick={() => setReforco(r)}
             aria-pressed={reforco === r}
-            className={`h-11 rounded-full border px-4 text-sm font-semibold disabled:opacity-40 ${reforco === r ? 'border-ciano bg-ciano/10' : 'border-grafite'}`}
+            className={`chanfro-sm h-11 border px-4 text-sm font-semibold disabled:opacity-40 ${reforco === r ? 'border-ciano bg-ciano/10' : 'border-grafite'}`}
           >
             {r === 1 ? 'Normal' : `${r * 100}%`}
           </button>
@@ -64,11 +64,11 @@ function SecaoPlayer() {
   const setIluminacao = useSettings((s) => s.setIluminacao);
   const temFaixa = usePlayer((s) => s.queue.length > 0);
   const opcao = (ativo: boolean) =>
-    `flex min-h-[64px] flex-1 flex-col items-start justify-center rounded-xl border px-4 text-left transition-colors ${
+    `flex min-h-[64px] flex-1 flex-col items-start justify-center chanfro-sm border px-4 text-left transition-colors ${
       ativo ? 'border-ciano bg-ciano/10' : 'border-grafite hover:bg-white/[0.04]'
     }`;
   return (
-    <section className="rounded-2xl border border-grafite bg-carbono p-4">
+    <section className="chanfro carbono-trama border-t-2 border-ciano p-4">
       <p className="text-xs uppercase tracking-widest text-texto-2">Visual do player</p>
       <div className="mt-3 flex gap-3" role="radiogroup" aria-label="Visual do player">
         <button role="radio" aria-checked={modo === 'normal'} onClick={() => setModo('normal')} className={opcao(modo === 'normal')}>
@@ -90,7 +90,7 @@ function SecaoPlayer() {
                 key={k}
                 onClick={() => setIluminacao(k)}
                 aria-pressed={iluminacao === k}
-                className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${iluminacao === k ? 'border-white/60' : 'border-grafite'}`}
+                className={`inline-flex chanfro-sm h-11 items-center gap-2 border px-4 text-sm font-semibold ${iluminacao === k ? 'border-white/60' : 'border-grafite'}`}
               >
                 <span
                   className="h-3 w-3 rounded-full"
@@ -106,7 +106,7 @@ function SecaoPlayer() {
           </div>
           <button
             onClick={() => usePlayer.getState().setExpanded(true)}
-            className="mt-4 inline-flex h-11 items-center rounded-full bg-[#FFB020] px-5 text-sm font-bold text-black"
+            className="mt-4 chanfro-sm inline-flex h-11 items-center bg-[#FFB020] px-5 text-sm font-bold text-black"
           >
             {temFaixa ? 'Abrir o Paredão' : 'Abrir o Paredão e escolher música'}
           </button>
@@ -178,7 +178,7 @@ export default function Config() {
       <CabecalhoTela titulo="Configurações" />
       <div className="mx-auto max-w-2xl space-y-6 px-2 md:px-4">
         {acesso && (
-          <section className="rounded-2xl border border-grafite bg-carbono p-4">
+          <section className="chanfro carbono-trama border-t-2 border-ciano p-4">
             <p className="text-xs uppercase tracking-widest text-texto-2">Acesso</p>
             <p className="mt-1 font-semibold">{acesso.cliente}</p>
             <p className="font-mono text-sm text-ciano-brilho">{acesso.codigo}</p>
@@ -204,7 +204,7 @@ export default function Config() {
 
         <section>
           <Linha icone={<RefreshCw size={22} className={statusIndice === 'indexando' ? 'animate-spin' : ''} />} titulo="Atualizar catálogo" texto="Lê de novo as pastas e músicas do Drive" onClick={atualizarCatalogo} disabled={ocupado} />
-          <Linha icone={<Trash2 size={22} />} titulo="Limpar cache" texto="Apaga capas e catálogo salvos. Favoritos e playlists continuam." onClick={limparCache} disabled={ocupado} />
+          <Linha icone={<RotateCcw size={22} />} titulo="Recarregar capas e catálogo" texto="Busca de novo as capas e a lista do pendrive. Suas músicas, favoritos, playlists e downloads continuam." onClick={limparCache} disabled={ocupado} />
           <Linha icone={<Download size={22} />} titulo="Exportar favoritos e playlists" texto="Salva um arquivo de backup (.json)" onClick={exportar} />
           <Linha icone={<Upload size={22} />} titulo="Importar backup" texto="Restaura favoritos e playlists de um arquivo" onClick={() => arquivo.current?.click()} />
           <input

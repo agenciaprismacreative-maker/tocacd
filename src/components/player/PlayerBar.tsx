@@ -29,9 +29,9 @@ export function PlayerBar({ onFila, filaAberta }: { onFila?: () => void; filaAbe
   const repeat = usePlayer((s) => s.repeat);
   const rejeitada = useLibrary((s) => (t ? s.dislikes.has(t.id) : false));
   const { setExpanded, toggleShuffle, cycleRepeat, proxima, anterior, naoCurtir } = usePlayer.getState();
-  if (!t) return <div className="h-[76px]" />;
+  if (!t) return null;
   const pasta = t.folderPath[t.folderPath.length - 1] ?? t.title;
-  const sec = 'inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors';
+  const sec = 'inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors';
   return (
     <div className="grid h-[76px] grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-4 border-t border-grafite bg-[#07090b] px-3">
       <div className="flex min-w-0 items-center gap-3">
@@ -46,7 +46,7 @@ export function PlayerBar({ onFila, filaAberta }: { onFila?: () => void; filaAbe
         </button>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{t.title}</p>
-          <p className="rotulo truncate !text-[11px] !tracking-[0.08em] text-texto-2">{t.artist}</p>
+          <p className="truncate text-[13px] text-texto-2">{t.artist}</p>
         </div>
         <FavButton track={t} size={18} />
         <button
@@ -61,14 +61,14 @@ export function PlayerBar({ onFila, filaAberta }: { onFila?: () => void; filaAbe
 
       {/* "display" central: controles + tempo */}
       <div className="chanfro flex flex-col items-center gap-0.5 bg-black/70 px-4 py-1 shadow-afundado">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <button onClick={toggleShuffle} aria-label={shuffle ? 'Desligar aleatório' : 'Ligar aleatório'} aria-pressed={shuffle} className={`${sec} ${shuffle ? 'text-ciano-brilho' : 'text-texto-2 hover:text-texto'}`}>
             <Shuffle size={16} />
           </button>
           <button onClick={anterior} aria-label="Faixa anterior" className={`${sec} text-texto-2 hover:text-texto`}>
             <SkipBack size={18} fill="currentColor" />
           </button>
-          <PlayButton tamanho={34} variante="branco" />
+          <PlayButton tamanho={44} variante="branco" />
           <button onClick={() => proxima()} aria-label="Próxima faixa" className={`${sec} text-texto-2 hover:text-texto`}>
             <SkipForward size={18} fill="currentColor" />
           </button>

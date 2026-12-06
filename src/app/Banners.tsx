@@ -63,7 +63,7 @@ export function Banners() {
             )}
           </span>
           {mostrarAndroid && (
-            <button onClick={() => instalar()} className="min-h-[36px] rounded-full bg-ciano px-3 text-xs font-semibold text-preto">
+            <button onClick={() => instalar()} className="chanfro-sm min-h-[44px] bg-ciano px-4 text-sm font-semibold text-preto">
               Instalar
             </button>
           )}

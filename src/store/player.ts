@@ -6,7 +6,7 @@ import { nomePasta } from '@/lib/names';
 import { useLibrary } from './library';
 import { useSettings } from './settings';
 import { faixasDaPastaVizinha, filaEhPasta } from '@/features/library/proximaPasta';
-import { estaSalva, urlTocavel } from '@/features/offline/offline';
+import { estaSalva, localPronto, manterLocais, urlTocavel, useOffline } from '@/features/offline/offline';
 
 export type Repeat = 'off' | 'all' | 'one';
 
@@ -70,6 +70,10 @@ export function proximaPermitida(queue: Track[], index: number, circular: boolea
   return null;
 }
 let timerPular: ReturnType<typeof setTimeout> | null = null;
+/** Música baixada sendo lida do aparelho (enquanto isso, eventos da anterior são ignorados). */
+let carregandoLocal: string | null = null;
+/** Id da próxima música já preparada (endereço local pronto). */
+let proximaPreparada: string | undefined;
 
 export const usePlayer = create<PlayerState>()((set, get) => {
   const carregar = (autoplay: boolean, startAt?: number) => {
@@ -81,13 +85,27 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       return;
     }
     set({ duration: 0, buffering: autoplay, aviso: null });
-    if (estaSalva(t)) {
-      // baixada: toca do aparelho (lê o arquivo e só então carrega)
+    const local = localPronto(t);
+    if (local) {
+      // baixada e já preparada (no "quase no fim" da anterior): carrega na hora, sem intervalo
+      // — essencial com a tela bloqueada, senão o iPhone pode adormecer o app no meio do caminho
+      engine.load(local, t.id, { autoplay, startAt });
+      manterLocais([t.id, proximaPreparada]);
+    } else if (estaSalva(t)) {
+      // baixada: lê do aparelho primeiro. Para a anterior e marca o carregamento pendente
+      // (assim "fim da música" da anterior não pula uma faixa nem o "voltar" mexe na faixa errada)
+      engine.pause();
+      carregandoLocal = t.id;
       void urlTocavel(t).then((u) => {
-        if (get().atual()?.id === t.id) engine.load(u, t.id, { autoplay, startAt });
+        if (carregandoLocal === t.id) carregandoLocal = null;
+        if (get().atual()?.id !== t.id) return;
+        engine.load(u, t.id, { autoplay, startAt });
+        manterLocais([t.id, proximaPreparada]);
       });
     } else {
+      carregandoLocal = null;
       engine.load(streamUrl(t), t.id, { autoplay, startAt });
+      manterLocais([proximaPreparada]);
     }
     engine.setMediaInfo({
       title: t.title,
@@ -168,7 +186,8 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         if (filaEhPasta(fila)) {
           const seguintes = faixasDaPastaVizinha(fila[0].folderId, 1);
           if (seguintes.length && seguintes[0].folderId !== fila[0].folderId) {
-            get().tocarLista(seguintes, 0);
+            const inicio = get().shuffle ? Math.floor(Math.random() * seguintes.length) : 0;
+            get().tocarLista(seguintes, inicio);
             return;
           }
         }
@@ -183,14 +202,21 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         return;
       }
       if (prox === 0 && get().shuffle && get().queue.length > 2) {
-        set({ queue: embaralhar(get().queue) });
+        // nova volta no aleatório: embaralha de novo, sem começar pela que acabou nem por uma "não curti"
+        const ultima = get().atual()?.id;
+        let nova = embaralhar(get().queue);
+        if (nova[0]?.id === ultima) nova = [...nova.slice(1), nova[0]];
+        const inicio = proximaPermitida(nova, -1, false) ?? 0;
+        set({ queue: nova, index: inicio });
+        carregar(true);
+        return;
       }
       set({ index: prox });
       carregar(true);
     },
 
     anterior: () => {
-      if (engine.currentTime > 3 || get().index === 0) {
+      if ((!carregandoLocal && engine.currentTime > 3) || get().index === 0) {
         engine.seek(0);
         return;
       }
@@ -311,20 +337,27 @@ export function iniciarPlayer() {
     }
   });
   engine.on('durationchange', () => st.setState({ duration: engine.duration }));
-  engine.on('ended', () => st.getState().proxima(true));
+  engine.on('ended', () => {
+    if (carregandoLocal) return; // a próxima já está sendo lida do aparelho
+    st.getState().proxima(true);
+  });
   engine.on('nearend', () => {
     const s = st.getState();
     const { index, queue, repeat } = s;
     const prox = repeat === 'one' ? null : proximaPermitida(queue, index, repeat === 'all' && !s.shuffle);
-    if (prox !== null) {
-      const t = queue[prox];
-      void urlTocavel(t).then((u) => engine.preload(u, t.id));
-    } else if (repeat === 'off' && filaEhPasta(queue)) {
-      // última música da pasta: já deixa a primeira da próxima pasta carregando
-      const seguintes = faixasDaPastaVizinha(queue[0].folderId, 1);
-      const t = s.shuffle ? null : seguintes[0];
-      if (t && t.folderId !== queue[0].folderId) void urlTocavel(t).then((u) => engine.preload(u, t.id));
+    let t: Track | null = null;
+    if (prox !== null) t = queue[prox];
+    else if (repeat === 'off' && filaEhPasta(queue) && !s.shuffle) {
+      // última música da pasta: já deixa a primeira da próxima pasta pronta
+      const seguinte = faixasDaPastaVizinha(queue[0].folderId, 1)[0];
+      if (seguinte && seguinte.folderId !== queue[0].folderId) t = seguinte;
     }
+    if (!t) return;
+    const alvo = t;
+    proximaPreparada = alvo.id;
+    void urlTocavel(alvo).then((u) => {
+      if (proximaPreparada === alvo.id) engine.preload(u, alvo.id);
+    });
   });
   engine.on('error', () => {
     falhasSeguidas++;
@@ -334,8 +367,19 @@ export function iniciarPlayer() {
       st.setState({ playing: false, buffering: false, aviso: null, avisoConexao: true });
       return;
     }
+    const ia = st.getState().buffering || st.getState().playing;
+    if (!ia) {
+      // faixa carregada sem tocar (ex.: retomando a sessão sem internet): não sai pulando sozinho
+      st.setState({ aviso: 'Não foi possível carregar esta faixa.', buffering: false });
+      return;
+    }
     st.setState({ aviso: 'Não foi possível tocar esta faixa. Pulando…', buffering: false });
     if (timerPular) clearTimeout(timerPular);
+    // em segundo plano o temporizador pode nem rodar (app adormecido): pula na hora
+    if (document.visibilityState === 'hidden') {
+      st.getState().proxima(true);
+      return;
+    }
     timerPular = setTimeout(() => {
       if (engine.currentId === idErro) st.getState().proxima(true);
     }, 3000);
@@ -363,7 +407,12 @@ interface Sessao {
 }
 
 async function restaurarSessao() {
-  const s = await kvGet<Sessao>('sessao');
+  const [s] = await Promise.all([kvGet<Sessao>('sessao'), useOffline.getState().iniciar()]);
+  // o usuário já começou a tocar algo enquanto lia a sessão: não atropela
+  if (engine.currentId || usePlayer.getState().queue.length) {
+    usePlayer.setState({ restaurado: true });
+    return;
+  }
   if (s && Array.isArray(s.queue) && s.queue.length) {
     usePlayer.setState({
       queue: s.queue,

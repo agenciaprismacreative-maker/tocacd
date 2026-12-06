@@ -58,7 +58,15 @@ select {
 :focus-visible {
   outline: 2px solid var(--ciano-brilho);
   outline-offset: 2px;
-  border-radius: 6px;
+}
+/* canto cortado (clip-path) esconde o contorno de fora: desenha por dentro */
+.chanfro:focus-visible,
+.chanfro-sm:focus-visible,
+.btn-acao:focus-visible,
+.btn-sec:focus-visible,
+.chanfro:focus-within:has(:focus-visible) {
+  outline: 3px solid var(--ciano-brilho);
+  outline-offset: -3px;
 }
 
 @layer components {
@@ -236,7 +244,7 @@ select {
   /* placa numerada das pastas (F01, F02...) */
   .placa {
     font-family: 'Share Tech Mono', ui-monospace, monospace;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1;
     letter-spacing: 0.08em;
     padding: 3px 5px 2px;

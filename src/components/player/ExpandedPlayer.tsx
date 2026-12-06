@@ -201,7 +201,7 @@ export function ExpandedPlayer() {
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Ligar modo Paredão (player retrô)"
                 title="Modo Paredão"
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-bold tracking-wider text-[#FFB020] hover:bg-white/10"
+                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[11px] font-bold tracking-wider text-[#FFB020] hover:bg-white/10"
               >
                 <Radio size={15} /> PAREDÃO
               </button>

@@ -75,9 +75,10 @@ function BotaoBaixar({ chave, tracks }: { chave: string; tracks: Track[] }) {
   return (
     <button
       onClick={async () => {
-        await baixar(chave, tracks);
+        const r = await baixar(chave, tracks);
         const p = contarSalvas(useOffline.getState().salvas, tracks);
-        toast(p >= tracks.length ? 'Pasta salva no aparelho: toca sem internet' : `Salvas ${p} de ${tracks.length}. Toque em Baixar de novo para tentar o resto.`);
+        if (r.semEspaco) toast('Sem espaço no aparelho para baixar esta pasta. Libere espaço no celular e tente de novo.');
+        else toast(p >= tracks.length ? 'Pasta salva no aparelho: toca sem internet' : `Salvas ${p} de ${tracks.length}. Toque em Baixar de novo para tentar o resto.`);
       }}
       disabled={tudo}
       aria-label={tudo ? 'Pasta salva no aparelho' : 'Baixar para ouvir sem internet'}

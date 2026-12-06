@@ -70,7 +70,7 @@ export default function PlaylistTela() {
   return (
     <div className="pb-6">
       <header className="flex flex-col gap-4 px-4 pt-6 md:flex-row md:items-end md:px-6">
-        <PlaylistCover tracks={p.tracks} className="h-[clamp(140px,40vw,220px)] w-[clamp(140px,40vw,220px)] shrink-0 rounded-2xl shadow-2xl" />
+        <PlaylistCover tracks={p.tracks} className="h-[clamp(140px,40vw,220px)] w-[clamp(140px,40vw,220px)] shrink-0 chanfro shadow-2xl" />
         <div className="min-w-0 flex-1">
           <p className="text-xs uppercase tracking-widest text-texto-2">Playlist</p>
           <h1 className="mt-1 break-words font-display text-[clamp(28px,7vw,40px)] uppercase leading-none">{p.name}</h1>

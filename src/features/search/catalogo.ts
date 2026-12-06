@@ -79,7 +79,11 @@ export const useCatalogo = create<CatalogoState>()((set, get) => ({
       set({ status: 'pronto', entradas: preparar(tracks) });
       db.catalogo.put({ rootId, tracks, builtAt: Date.now(), v: VERSAO_INDICE } as never).catch(() => undefined);
     } catch {
-      if (minha === geracao) set({ status: 'erro' });
+      // sem internet: usa a última cópia salva do catálogo (qualquer fonte)
+      const salvo = await db.catalogo.get(rootId).catch(() => undefined);
+      if (minha !== geracao) return;
+      if (salvo?.tracks?.length) set({ status: 'pronto', entradas: preparar(salvo.tracks) });
+      else set({ status: 'erro' });
     }
   },
 

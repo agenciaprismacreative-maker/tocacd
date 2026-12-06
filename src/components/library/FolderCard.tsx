@@ -43,7 +43,7 @@ export const FolderCard = memo(function FolderCard({ folder, herdada }: { folder
               e.stopPropagation();
               tocarLista(data.tracks, 0);
             }}
-            className="chanfro-sm absolute bottom-2 right-2 hidden h-11 w-11 items-center justify-center bg-ciano text-preto opacity-0 transition-opacity duration-200 group-hover:opacity-100 md:flex"
+            className="chanfro-sm absolute bottom-2 right-2 hidden h-11 w-11 items-center justify-center bg-ciano text-preto opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus:opacity-100 [@media(hover:hover)]:flex"
           >
             <Play size={22} fill="currentColor" className="translate-x-[1px]" />
           </button>
@@ -62,19 +62,6 @@ export function FolderGrid({ folders, herdada }: { folders: Folder[]; herdada?: 
     <div className="grade-pastas px-2 md:px-3">
       {folders.map((f) => (
         <FolderCard key={f.id} folder={f} herdada={herdada} />
-      ))}
-    </div>
-  );
-}
-
-/** Prateleira horizontal (como as linhas da página inicial do Spotify). */
-export function FolderShelf({ folders, herdada }: { folders: Folder[]; herdada?: string }) {
-  return (
-    <div className="sem-barra flex snap-x gap-0 overflow-x-auto px-2 md:px-3">
-      {folders.map((f) => (
-        <div key={f.id} className="w-[clamp(150px,40vw,200px)] shrink-0 snap-start">
-          <FolderCard folder={f} herdada={herdada} />
-        </div>
       ))}
     </div>
   );

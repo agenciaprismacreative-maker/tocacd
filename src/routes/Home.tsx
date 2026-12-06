@@ -29,7 +29,7 @@ function Prateleira({ titulo, sub, acao, children }: { titulo: string; sub?: str
             <span className="h-4 w-1 shrink-0 bg-ciano" aria-hidden />
             {titulo}
           </h2>
-          {sub && <p className="rotulo mt-1 !text-[11px] text-texto-2">{sub}</p>}
+          {sub && <p className="rotulo mt-1 text-texto-2">{sub}</p>}
         </div>
         <span className="h-px flex-1 bg-gradient-to-r from-grafite to-transparent" aria-hidden />
         {acao}
@@ -51,7 +51,7 @@ function CardFaixa({ t, onPlay }: { t: Track; onPlay: () => void }) {
       <div className="chanfro relative">
         <Cover fileId={t.coverFileId} nome={pasta} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.04]" />
         <span className="absolute inset-x-0 bottom-0 h-1 bg-ciano opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
-        <span className="chanfro-sm absolute bottom-2 right-2 hidden h-10 w-10 items-center justify-center bg-ciano text-preto opacity-0 transition-opacity group-hover:opacity-100 md:flex">
+        <span className="chanfro-sm absolute bottom-2 right-2 hidden h-10 w-10 items-center justify-center bg-ciano text-preto opacity-0 transition-opacity group-hover:opacity-100 [@media(hover:hover)]:flex">
           <Play size={20} fill="currentColor" className="translate-x-[1px]" />
         </span>
       </div>
@@ -71,7 +71,7 @@ function Atalho({ to, capa, titulo, num, onPrefetch }: { to: string; capa: React
     >
       <span className="h-14 w-14 shrink-0 md:h-16 md:w-16">{capa}</span>
       <span className="min-w-0 flex-1">
-        {num && <span className="rotulo block !text-[10px] !leading-3 text-ciano-brilho">{num}</span>}
+        {num && <span className="rotulo block !text-[11px] !leading-3 text-ciano-brilho">{num}</span>}
         <span className="line-clamp-2">{titulo}</span>
       </span>
     </Link>
@@ -198,7 +198,7 @@ export default function Home() {
       </Prateleira>
 
       {paraVoce.length > 0 && (
-        <Prateleira titulo="Feito pra você" sub="Pelo que você curte e mais escuta">
+        <Prateleira titulo="Na sua pegada" sub="Pelo que você curte e mais escuta">
           <Fileira>
             {paraVoce.map((t, i) => (
               <CardFaixa key={t.id} t={t} onPlay={() => tocarLista(paraVoce, i)} />
@@ -244,7 +244,7 @@ export default function Home() {
       )}
 
       {artistas.length > 0 && (
-        <Prateleira titulo="Artistas" acao={<Link to="/buscar?filtro=artistas" className="text-sm font-bold text-texto-2 hover:text-texto hover:underline">Mostrar tudo</Link>}>
+        <Prateleira titulo="Artistas" acao={<Link to="/buscar?filtro=artistas" className="rotulo inline-flex min-h-[44px] items-center text-texto-2 hover:text-ciano-brilho">Ver todos</Link>}>
           <Fileira>
             {artistas.map(([a, n]) => (
               <Link key={a} to={`/artista/${encodeURIComponent(a)}`} className="group w-[clamp(128px,34vw,170px)] shrink-0 snap-start p-2 md:p-2.5">
@@ -265,7 +265,7 @@ export default function Home() {
 
       {favoritos.length === 0 && historico.length === 0 && (
         <p className="chanfro-sm mx-4 mt-8 border-l-2 border-ciano bg-white/[0.04] p-4 text-sm text-texto-2 md:mx-6">
-          Dica: toque no <Heart size={14} className="inline" /> das músicas que você curte. O app aprende e monta o “Feito pra você”.
+          Dica: toque no <Heart size={14} className="inline" /> das músicas que você curte. O app aprende e monta o “Na sua pegada”.
         </p>
       )}
 

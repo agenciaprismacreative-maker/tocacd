@@ -85,7 +85,7 @@ function Sidebar() {
               role="tab"
               aria-selected={aba === a}
               onClick={() => setAba(a)}
-              className={`chanfro-sm rotulo h-8 flex-1 px-3 transition-colors ${aba === a ? 'bg-ciano text-preto' : 'bg-white/[0.06] text-texto-2 hover:text-texto'}`}
+              className={`chanfro-sm rotulo h-11 flex-1 px-3 transition-colors ${aba === a ? 'bg-ciano text-preto' : 'bg-white/[0.06] text-texto-2 hover:text-texto'}`}
             >
               {a === 'pastas' ? 'Pastas' : 'Playlists'}
             </button>
@@ -104,7 +104,7 @@ function Sidebar() {
             </span>
             <span className="hidden min-w-0 lg:block">
               <span className="block truncate text-[15px] font-medium">Músicas curtidas</span>
-              <span className="block truncate text-sm text-texto-2">Playlist · {favoritos.length} músicas</span>
+              <span className="block truncate text-sm text-texto-2">{favoritos.length} favoritas</span>
             </span>
           </NavLink>
           {playlists.map((p) => (
@@ -173,17 +173,31 @@ function PainelFila({ onFechar }: { onFechar: () => void }) {
 /** Altura de rolagem de cada tela (por caminho), para restaurar ao voltar. */
 const posicoesRolagem = new Map<string, number>();
 
+/** lg (>= 1024px): barra do player fixa embaixo, sem mini player. */
+function useTelaLarga() {
+  const [larga, setLarga] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches);
+  useEffect(() => {
+    const m = matchMedia('(min-width: 1024px)');
+    const f = () => setLarga(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return larga;
+}
+
 export function Shell() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const loc = useLocation();
   const temFaixa = usePlayer((s) => s.queue.length > 0);
   const [painel, setPainel] = useState(false);
+  const telaLarga = useTelaLarga();
   useAtalhos();
 
   // Rolagem: abrir uma pasta/tela começa do topo; voltar (botão "voltar" ou o do navegador)
   // devolve a altura em que a tela estava, para não ter que procurar a pasta de novo.
   const tipoNav = useNavigationType();
-  const chave = loc.pathname;
+  // abas e filtros (?aba=, ?filtro=) guardam a própria altura
+  const chave = loc.pathname + loc.search;
   const chaveRef = useRef(chave);
   useEffect(() => {
     const el = scrollRef.current;
@@ -221,15 +235,15 @@ export function Shell() {
 
   return (
     <ScrollContext.Provider value={scrollRef}>
-      <div className="flex h-[100dvh] flex-col overflow-hidden bg-black">
+      <div className="flex h-full flex-col overflow-hidden bg-black pt-safe">
         <Banners />
         <div className="flex min-h-0 flex-1 gap-2 px-safe md:p-2 md:pb-0">
           <Sidebar />
           <main
             ref={scrollRef}
             id="conteudo"
-            className="rolagem relative min-w-0 flex-1 bg-preto pt-safe md:bg-[#0c0f12] md:pt-0"
-            style={{ paddingBottom: temFaixa ? 'calc(var(--mini-h) + 24px)' : 24 }}
+            className="rolagem relative min-w-0 flex-1 bg-preto md:bg-[#0c0f12]"
+            style={{ paddingBottom: temFaixa && !telaLarga ? 'calc(var(--mini-h) + 24px)' : 24 }}
           >
             <Suspense fallback={<div className="pt-20"><SkeletonGrade /></div>}>
               <motion.div
@@ -246,7 +260,7 @@ export function Shell() {
         </div>
         <div className="relative lg:hidden">
           {temFaixa && (
-            <div className="absolute inset-x-0 bottom-full z-20 mb-1 md:mb-2">
+            <div className="absolute inset-x-0 bottom-full z-20 mb-1 md:left-[84px] md:mb-2">
               <MiniPlayer />
             </div>
           )}

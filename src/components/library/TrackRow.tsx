@@ -33,7 +33,13 @@ export const TrackRow = memo(function TrackRow({ track, numero, onPlay, mostrarC
       role="button"
       tabIndex={0}
       onClick={onPlay}
-      onKeyDown={(e) => e.key === 'Enter' && onPlay()}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onPlay();
+        }
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         abrirMenu(track, extra);
@@ -73,14 +79,14 @@ export const TrackRow = memo(function TrackRow({ track, numero, onPlay, mostrarC
       {mostrarPasta && <p className="hidden truncate text-sm text-texto-2 md:block">{nomePasta(pasta)}</p>}
 
       <div className="flex items-center">
-        <FavButton track={track} size={18} className="hidden md:inline-flex md:opacity-0 md:group-hover:opacity-100 md:aria-pressed:opacity-100" />
+        <FavButton track={track} size={18} className="hidden md:inline-flex [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:aria-pressed:opacity-100" />
         <button
           aria-label={`Mais opções de ${track.title}`}
           onClick={(e) => {
             e.stopPropagation();
             abrirMenu(track, extra);
           }}
-          className="alvo inline-flex items-center justify-center rounded-full text-texto-2 hover:text-texto md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100"
+          className="alvo inline-flex items-center justify-center rounded-full text-texto-2 hover:text-texto [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus:opacity-100"
         >
           <MoreHorizontal size={20} />
         </button>
