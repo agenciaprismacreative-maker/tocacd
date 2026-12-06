@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { streamUrl, type Track } from '@/sources';
 import { config } from '@/lib/config';
+import { chaveLicenca, cifrar, decifrar } from './cifra';
 
 /** Cache onde ficam as músicas baixadas (lidas direto pelo app). */
 export const CACHE_OFFLINE = 'musicas-offline';
@@ -83,6 +84,11 @@ export const useOffline = create<OfflineState>()((set, get) => ({
     } catch {
       /* sem estimativa: tenta mesmo assim */
     }
+    if (config.contas) {
+      // pede os links em lote antes (uma ida ao servidor a cada 60 músicas)
+      const { garantirLinks } = await import('@/features/conta/links');
+      await garantirLinks(faltam).catch(() => undefined);
+    }
     const c = await caches.open(CACHE_OFFLINE);
     const prog: Progresso = { feitas: tracks.length - faltam.length, total: tracks.length, erros: 0 };
     const publicar = () => set((s) => ({ baixando: { ...s.baixando, [chave]: { ...prog } } }));
@@ -95,9 +101,9 @@ export const useOffline = create<OfflineState>()((set, get) => ({
         // tenta de novo uma vez se a conexão oscilar
         for (let tentativa = 0; tentativa < 2; tentativa++) {
           try {
-            const res = await fetch(streamUrl(t), { mode: 'cors' });
+            const res = await fetch(await urlRede(t), { mode: 'cors' });
             if (!res.ok) throw new Error(String(res.status));
-            await c.put(chaveLocal(t.id), res);
+            await c.put(chaveLocal(t.id), await paraGuardar(res));
             set((s) => ({ salvas: new Set(s.salvas).add(t.id) }));
             prog.feitas++;
             break;
@@ -155,24 +161,80 @@ export function localPronto(t: Track): string | null {
   return locais.get(t.id) ?? null;
 }
 
+/** Endereço da música na internet (link assinado quando há contas). */
+export async function urlRede(t: Track): Promise<string> {
+  if (!config.contas) return streamUrl(t);
+  const { linkDe } = await import('@/features/conta/links');
+  return (await linkDe(t)) ?? streamUrl(t);
+}
+
+/** Endereço que dá para tocar já, sem esperar nada (ou null se precisa ler/pedir antes). */
+export function urlSincrona(t: Track, linkPronto: (t: Track) => string | null): string | null {
+  const local = locais.get(t.id);
+  if (local) return local;
+  if (useOffline.getState().salvas.has(t.id)) return null;
+  return config.contas ? linkPronto(t) : streamUrl(t);
+}
+
+/** Com contas, o arquivo é guardado cifrado (só toca neste app). */
+async function paraGuardar(res: Response): Promise<Response> {
+  if (!config.contas) return res;
+  const tipo = res.headers.get('Content-Type') ?? 'audio/mpeg';
+  const cifrado = await cifrar(await res.arrayBuffer());
+  if (!cifrado) throw new Error('sem licença');
+  return new Response(cifrado, { headers: { 'Content-Type': 'application/octet-stream', 'x-jr-cifra': '1', 'x-jr-tipo': tipo } });
+}
+
+/** Áudio pronto para tocar a partir do que está guardado (decifra se preciso). */
+async function lerGuardado(res: Response): Promise<Blob | null> {
+  if (res.headers.get('x-jr-cifra') !== '1') return res.blob(); // baixado antes das contas
+  if (!licencaOk()) return null;
+  const claro = await decifrar(await res.arrayBuffer());
+  return claro ? new Blob([claro], { type: res.headers.get('x-jr-tipo') ?? 'audio/mpeg' }) : null;
+}
+
+let licencaOk: () => boolean = () => true;
+/** O módulo de conta informa se a licença offline ainda vale. */
+export function definirLicenca(f: () => boolean) {
+  licencaOk = f;
+}
+
+/** Cifra os downloads feitos antes das contas (roda uma vez depois do login). */
+export async function cifrarAntigos() {
+  if (!config.contas || !(await chaveLicenca())) return;
+  try {
+    const c = await caches.open(CACHE_OFFLINE);
+    for (const req of await c.keys()) {
+      const res = await c.match(req);
+      if (!res || res.headers.get('x-jr-cifra') === '1') continue;
+      await c.put(req, await paraGuardar(res));
+    }
+  } catch {
+    /* tenta de novo na próxima abertura */
+  }
+}
+
 /**
  * Lê a música baixada do aparelho e devolve um endereço local (blob), sem passar por service worker.
- * Não baixada: o endereço normal da internet.
+ * Não baixada (ou licença offline vencida): o endereço da internet.
  */
 export async function urlTocavel(t: Track): Promise<string> {
-  const url = streamUrl(t);
   const pronto = locais.get(t.id);
   if (pronto) return pronto;
-  if (!useOffline.getState().salvas.has(t.id)) return url;
-  try {
-    const res = await (await caches.open(CACHE_OFFLINE)).match(chaveLocal(t.id));
-    if (!res) return url;
-    const local = URL.createObjectURL(await res.blob());
-    locais.set(t.id, local);
-    return local;
-  } catch {
-    return url;
+  if (useOffline.getState().salvas.has(t.id)) {
+    try {
+      const res = await (await caches.open(CACHE_OFFLINE)).match(chaveLocal(t.id));
+      const blob = res ? await lerGuardado(res) : null;
+      if (blob) {
+        const local = URL.createObjectURL(blob);
+        locais.set(t.id, local);
+        return local;
+      }
+    } catch {
+      /* cai para a internet */
+    }
   }
+  return urlRede(t);
 }
 
 /**

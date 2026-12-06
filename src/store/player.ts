@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 import { engine } from '@/audio/AudioEngine';
-import { coverUrl, streamUrl, type Track } from '@/sources';
+import { coverUrl, type Track } from '@/sources';
 import { kvGet, kvSet } from '@/db/db';
 import { nomePasta } from '@/lib/names';
 import { useLibrary } from './library';
 import { useSettings } from './settings';
 import { faixasDaPastaVizinha, filaEhPasta } from '@/features/library/proximaPasta';
-import { estaSalva, localPronto, manterLocais, urlTocavel, useOffline } from '@/features/offline/offline';
+import { estaSalva, manterLocais, urlSincrona, urlTocavel, useOffline } from '@/features/offline/offline';
+import { garantirLinks, linkPronto } from '@/features/conta/links';
+import { config } from '@/lib/config';
 
 export type Repeat = 'off' | 'all' | 'one';
 
@@ -85,27 +87,29 @@ export const usePlayer = create<PlayerState>()((set, get) => {
       return;
     }
     set({ duration: 0, buffering: autoplay, aviso: null });
-    const local = localPronto(t);
-    if (local) {
-      // baixada e já preparada (no "quase no fim" da anterior): carrega na hora, sem intervalo
-      // — essencial com a tela bloqueada, senão o iPhone pode adormecer o app no meio do caminho
-      engine.load(local, t.id, { autoplay, startAt });
+    const pronta = urlSincrona(t, linkPronto);
+    if (pronta) {
+      // endereço já pronto (internet, link já assinado, ou baixada já preparada no "quase no fim"):
+      // carrega na hora, sem intervalo — essencial com a tela bloqueada, senão o iPhone adormece o app
+      carregandoLocal = null;
+      engine.load(pronta, t.id, { autoplay, startAt });
       manterLocais([t.id, proximaPreparada]);
-    } else if (estaSalva(t)) {
-      // baixada: lê do aparelho primeiro. Para a anterior e marca o carregamento pendente
-      // (assim "fim da música" da anterior não pula uma faixa nem o "voltar" mexe na faixa errada)
+    } else {
+      // baixada (lê do aparelho) ou link ainda não assinado. Para a anterior e marca o carregamento
+      // pendente (assim o "fim" da anterior não pula uma faixa nem o "voltar" mexe na faixa errada)
       engine.pause();
       carregandoLocal = t.id;
-      void urlTocavel(t).then((u) => {
-        if (carregandoLocal === t.id) carregandoLocal = null;
-        if (get().atual()?.id !== t.id) return;
-        engine.load(u, t.id, { autoplay, startAt });
-        manterLocais([t.id, proximaPreparada]);
-      });
-    } else {
-      carregandoLocal = null;
-      engine.load(streamUrl(t), t.id, { autoplay, startAt });
-      manterLocais([proximaPreparada]);
+      urlTocavel(t)
+        .then((u) => {
+          if (carregandoLocal === t.id) carregandoLocal = null;
+          if (get().atual()?.id !== t.id) return;
+          engine.load(u, t.id, { autoplay, startAt });
+          manterLocais([t.id, proximaPreparada]);
+        })
+        .catch(() => {
+          if (carregandoLocal === t.id) carregandoLocal = null;
+          set({ buffering: false, aviso: 'Sem conexão para tocar esta música.' });
+        });
     }
     engine.setMediaInfo({
       title: t.title,
@@ -313,6 +317,18 @@ export function iniciarPlayer() {
 
   engine.setVolume(useSettings.getState().volume);
   useSettings.subscribe((s, p) => s.volume !== p.volume && engine.setVolume(s.volume));
+
+  // contas: já pede os links das próximas músicas da fila (a troca fica instantânea, mesmo bloqueado)
+  if (config.contas) {
+    let ultimo = '';
+    st.subscribe((s) => {
+      const proximas = s.queue.slice(s.index, s.index + 25).filter((t) => !estaSalva(t));
+      const marca = proximas.map((t) => t.id).join('|');
+      if (!proximas.length || marca === ultimo) return;
+      ultimo = marca;
+      void garantirLinks(proximas).catch(() => undefined);
+    });
+  }
   engine.setReforco(useSettings.getState().reforco);
   // iPhone: o "volume pelo app" (Web Audio) travava a música em segundo plano; desligado de vez
   if (useSettings.getState().volumeApp) useSettings.getState().setVolumeApp(false);

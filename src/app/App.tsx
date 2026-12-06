@@ -10,7 +10,11 @@ import { useAtualizacaoAtiva, useSettings } from '@/store/settings';
 import { useLibrary } from '@/store/library';
 import { iniciarPlayer, usePlayer } from '@/store/player';
 import { useCatalogo } from '@/features/search/catalogo';
-import { getSource } from '@/sources';
+import { getSource, reiniciarAcervo } from '@/sources';
+import { toast } from '@/components/ui/Toast';
+import { ContaScreen } from '@/features/conta/ContaScreen';
+import { ErroServidor, entrarNoServidor, erroDeConta, lerLinkDeLogin, licencaValida, useConta } from '@/features/conta/conta';
+import { cifrarAntigos, definirLicenca } from '@/features/offline/offline';
 import { acessoPadrao, vencido } from '@/features/access/accessService';
 import { config } from '@/lib/config';
 import { Splash } from './Splash';
@@ -27,6 +31,7 @@ const Playlist = lazy(() => import('@/routes/Playlist'));
 const Artista = lazy(() => import('@/routes/Artista'));
 const Fila = lazy(() => import('@/routes/Fila'));
 const Config = lazy(() => import('@/routes/Config'));
+const Admin = lazy(() => import('@/routes/Admin'));
 
 function Inicializacao() {
   const atualizacao = useAtualizacaoAtiva();
@@ -60,13 +65,61 @@ function Inicializacao() {
     // R2 e demonstração enviam CORS: visualizador real (exceto iOS, que usa o simulado)
     if (atualizacao.pastaId.startsWith('r2d:') || atualizacao.pastaId.startsWith('demo:')) engine.ativarCors();
     useOffline.getState().iniciar();
-    // limpa caches da versão anterior que quebravam as capas
-    if (typeof caches !== 'undefined') void caches.delete('capas-r2');
     // indexação em segundo plano, depois que a primeira tela já apareceu
     const t = setTimeout(() => iniciarIndice(atualizacao.pastaId), 800);
     return () => clearTimeout(t);
   }, [atualizacao, iniciarIndice]);
+
+  // contas: saiu atualização nova no servidor? confere ao voltar para o app e a cada 30 min
+  useEffect(() => {
+    if (!config.contas || !atualizacao?.pastaId.startsWith('r2d:')) return;
+    let ultima = 0;
+    const conferir = async () => {
+      if (document.visibilityState !== 'visible' || Date.now() - ultima < 5 * 60_000) return;
+      ultima = Date.now();
+      const fonte = getSource(atualizacao.pastaId) as { versao?: string };
+      if (!fonte.versao) return;
+      const { temNovidade } = await import('@/features/conta/acervo');
+      if (await temNovidade(fonte.versao)) {
+        reiniciarAcervo();
+        await queryClient.invalidateQueries();
+        iniciarIndice(atualizacao.pastaId, true);
+        toast('Chegou atualização nova do pendrive!');
+      }
+    };
+    document.addEventListener('visibilitychange', conferir);
+    const timer = setInterval(conferir, 30 * 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', conferir);
+      clearInterval(timer);
+    };
+  }, [atualizacao, iniciarIndice]);
   return null;
+}
+
+if (config.contas) lerLinkDeLogin();
+
+/** Contas: confere a conta no servidor ao abrir (sem internet, segue com a licença guardada). */
+function useContaConferida() {
+  const sessao = useConta((s) => s.sessao);
+  const email = useConta((s) => s.email);
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => {
+    if (!config.contas) return;
+    definirLicenca(licencaValida);
+    if (!sessao || !email) return;
+    entrarNoServidor()
+      .then(() => cifrarAntigos())
+      .catch((e) => {
+        if (!erroDeConta(e)) return; // sem internet ou servidor fora: segue offline
+        setAviso((e as Error).message);
+        if ((e as ErroServidor).codigo === 'limite_aparelhos' || (e as ErroServidor).codigo === 'aparelho_removido') useConta.setState({ email: null });
+        else useConta.getState().limpar();
+      });
+    // só ao abrir o app (ou ao trocar de conta)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email]);
+  return { precisaEntrar: config.contas && (!sessao || !email), aviso };
 }
 
 // Sem tela de acesso: entra direto na atualização padrão (fase de validação)
@@ -79,6 +132,7 @@ if (!config.accessEnabled) {
 }
 
 export function App() {
+  const conta = useContaConferida();
   const acesso = useSettings((s) => s.acesso);
   const sair = useSettings((s) => s.sair);
   const [abertura, setAbertura] = useState(true);
@@ -89,7 +143,9 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: DIA, buster: 'v3' }}>
-        {!acesso ? (
+        {conta.precisaEntrar ? (
+          <ContaScreen aviso={conta.aviso} />
+        ) : !acesso ? (
           <AccessScreen />
         ) : (
           <BrowserRouter>
@@ -104,6 +160,7 @@ export function App() {
                 <Route path="artista/:nome" element={<Artista />} />
                 <Route path="fila" element={<Fila />} />
                 <Route path="config" element={<Config />} />
+                <Route path="admin" element={<Admin />} />
                 <Route path="*" element={<Home />} />
               </Route>
             </Routes>

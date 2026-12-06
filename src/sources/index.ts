@@ -10,7 +10,7 @@ const cache = new Map<string, MusicSource>();
 
 function criar(rootId: string, rootName?: string): MusicSource {
   if (rootId === DEMO_ROOT || rootId.startsWith('demo:')) return new DemoSource();
-  if (rootId.startsWith(R2_ROOT)) return new R2Source(config.r2ManifestUrl);
+  if (rootId.startsWith(R2_ROOT)) return new R2Source(config.r2ManifestUrl, config.contas);
   return new GoogleDriveSource(config.driveApiKey, rootId, rootName);
 }
 
@@ -39,5 +39,10 @@ export function streamUrl(track: Track): string {
 export function coverUrl(fileId: string | undefined): string | undefined {
   if (!fileId) return undefined;
   if (fileId.startsWith('data:')) return fileId;
-  return sourceForTrack({ id: fileId }).getCoverUrl(fileId);
+  return sourceForTrack({ id: fileId }).getCoverUrl(fileId) || undefined;
+}
+
+/** Esquece a fonte do acervo (nova atualização publicada): a próxima leitura carrega a nova. */
+export function reiniciarAcervo() {
+  cache.delete(R2_ROOT);
 }

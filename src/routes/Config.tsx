@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { sairDaConta, useConta } from '@/features/conta/conta';
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, Download, LogOut, RefreshCw, Upload, Smartphone, Layers } from 'lucide-react';
@@ -116,6 +118,26 @@ function SecaoPlayer() {
   );
 }
 
+function SecaoConta() {
+  const email = useConta((s) => s.email);
+  const validoAte = useConta((s) => s.validoAte);
+  const licenca = useConta((s) => s.licencaExpira);
+  const admin = useConta((s) => s.admin);
+  return (
+    <section className="chanfro carbono-trama border-t-2 border-ciano p-4">
+      <p className="rotulo text-texto-2">Sua conta</p>
+      <p className="mt-1 truncate font-semibold">{email}</p>
+      {validoAte && <p className="mt-1 text-sm text-texto-2">Acesso válido até {new Date(validoAte).toLocaleDateString('pt-BR')}</p>}
+      {licenca && <p className="text-sm text-texto-2">Downloads tocam sem internet até {new Date(licenca).toLocaleDateString('pt-BR')} (renova sozinho ao conectar)</p>}
+      {admin && (
+        <Link to="/admin" className="btn-acao mt-4 inline-flex h-11 items-center px-5">
+          Painel do dono
+        </Link>
+      )}
+    </section>
+  );
+}
+
 export default function Config() {
   const acesso = useSettings((s) => s.acesso);
   const ativa = useSettings((s) => s.ativa);
@@ -177,7 +199,8 @@ export default function Config() {
     <div className="pb-8">
       <CabecalhoTela titulo="Configurações" />
       <div className="mx-auto max-w-2xl space-y-6 px-2 md:px-4">
-        {acesso && (
+        {config.contas && <SecaoConta />}
+        {!config.contas && acesso && (
           <section className="chanfro carbono-trama border-t-2 border-ciano p-4">
             <p className="text-xs uppercase tracking-widest text-texto-2">Acesso</p>
             <p className="mt-1 font-semibold">{acesso.cliente}</p>
@@ -203,7 +226,7 @@ export default function Config() {
         <SecaoPlayer />
 
         <section>
-          <Linha icone={<RefreshCw size={22} className={statusIndice === 'indexando' ? 'animate-spin' : ''} />} titulo="Atualizar catálogo" texto="Lê de novo as pastas e músicas do Drive" onClick={atualizarCatalogo} disabled={ocupado} />
+          <Linha icone={<RefreshCw size={22} className={statusIndice === 'indexando' ? 'animate-spin' : ''} />} titulo="Atualizar catálogo" texto="Lê de novo as pastas e músicas do pendrive" onClick={atualizarCatalogo} disabled={ocupado} />
           <Linha icone={<RotateCcw size={22} />} titulo="Recarregar capas e catálogo" texto="Busca de novo as capas e a lista do pendrive. Suas músicas, favoritos, playlists e downloads continuam." onClick={limparCache} disabled={ocupado} />
           <Linha icone={<Download size={22} />} titulo="Exportar favoritos e playlists" texto="Salva um arquivo de backup (.json)" onClick={exportar} />
           <Linha icone={<Upload size={22} />} titulo="Importar backup" texto="Restaura favoritos e playlists de um arquivo" onClick={() => arquivo.current?.click()} />
@@ -226,12 +249,13 @@ export default function Config() {
             perigo
             icone={<LogOut size={22} />}
             titulo="Sair"
-            texto="Remove o código deste aparelho"
-            onClick={() => {
+            texto={config.contas ? 'Sai da conta e libera a vaga deste aparelho. Os downloads continuam guardados.' : 'Remove o código deste aparelho'}
+            onClick={async () => {
               engine.stop();
               usePlayer.setState({ queue: [], base: [], index: 0, expanded: false });
               kvDel('sessao');
-              sair();
+              if (config.contas) await sairDaConta();
+              else sair();
             }}
           />
         </section>

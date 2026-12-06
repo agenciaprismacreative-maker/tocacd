@@ -1,0 +1,242 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { config } from '@/lib/config';
+
+/**
+ * Conta do cliente (Supabase Auth por código no e-mail) + servidor do JR Player (função "jr").
+ * Sem biblioteca do Supabase: só as 3 chamadas de login e a função, para o app continuar leve.
+ */
+
+interface Sessao {
+  access: string;
+  refresh: string;
+  expira: number; // ms
+}
+
+export interface Licenca {
+  /** Chave AES dos downloads (base64), só enquanto não foi guardada como chave não exportável. */
+  chave?: string;
+  expira: string; // ISO: até quando toca sem internet
+}
+
+interface ContaState {
+  sessao: Sessao | null;
+  email: string | null;
+  nome: string | null;
+  validoAte: string | null;
+  admin: boolean;
+  licencaExpira: string | null;
+  /** Conta conferida pelo servidor (nesta abertura do app). */
+  conferida: boolean;
+  setSessao: (s: Sessao | null) => void;
+  aplicarEntrada: (r: RespostaEntrar) => void;
+  limpar: () => void;
+}
+
+export interface RespostaEntrar {
+  email: string;
+  nome: string | null;
+  validoAte: string;
+  admin: boolean;
+  licenca: Licenca;
+}
+
+export const useConta = create<ContaState>()(
+  persist(
+    (set) => ({
+      sessao: null,
+      email: null,
+      nome: null,
+      validoAte: null,
+      admin: false,
+      licencaExpira: null,
+      conferida: false,
+      setSessao: (sessao) => set({ sessao }),
+      aplicarEntrada: (r) =>
+        set({ email: r.email, nome: r.nome, validoAte: r.validoAte, admin: r.admin, licencaExpira: r.licenca.expira, conferida: true }),
+      limpar: () => set({ sessao: null, email: null, nome: null, validoAte: null, admin: false, licencaExpira: null, conferida: false }),
+    }),
+    {
+      name: 'jr-conta',
+      partialize: (s) => ({
+        sessao: s.sessao,
+        email: s.email,
+        nome: s.nome,
+        validoAte: s.validoAte,
+        admin: s.admin,
+        licencaExpira: s.licencaExpira,
+      }),
+    },
+  ),
+);
+
+// ---------- aparelho ----------
+const CHAVE_APARELHO = 'jr-aparelho';
+export function idAparelho(): string {
+  let id = localStorage.getItem(CHAVE_APARELHO);
+  if (!id) {
+    id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(CHAVE_APARELHO, id);
+  }
+  return id;
+}
+
+export function nomeAparelho(): string {
+  const ua = navigator.userAgent;
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'iPad';
+  const android = ua.match(/Android [\d.]+; ([^;)]+)/);
+  if (android) return android[1].replace(/ Build.*/, '').trim() || 'Android';
+  if (/Windows/.test(ua)) return 'Computador (Windows)';
+  if (/Mac/.test(ua)) return 'Computador (Mac)';
+  return 'Aparelho';
+}
+
+// ---------- login por código ----------
+const auth = (caminho: string, corpo: unknown, token?: string) =>
+  fetch(`${config.supabaseUrl}/auth/v1/${caminho}`, {
+    method: 'POST',
+    headers: {
+      apikey: config.supabaseKey,
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(corpo),
+  });
+
+const msgAuth = async (res: Response, padrao: string) => {
+  const j = await res.json().catch(() => ({}));
+  const m = String(j.msg ?? j.error_description ?? j.message ?? '');
+  if (res.status === 429 || /rate limit|security purposes/i.test(m)) return 'Muitas tentativas. Espere um minuto e tente de novo.';
+  if (/expired|invalid/i.test(m)) return 'Código errado ou vencido. Confira ou peça outro.';
+  return padrao;
+};
+
+/** Envia o código de acesso para o e-mail. */
+export async function pedirCodigo(email: string): Promise<string | null> {
+  try {
+    const res = await auth(`otp?redirect_to=${encodeURIComponent(location.origin + '/')}`, { email: email.trim().toLowerCase(), create_user: true });
+    return res.ok ? null : await msgAuth(res, 'Não foi possível enviar o código. Confira o e-mail.');
+  } catch {
+    return 'Sem conexão. Conecte à internet para entrar.';
+  }
+}
+
+function guardarSessao(j: { access_token: string; refresh_token: string; expires_in: number }) {
+  useConta.getState().setSessao({ access: j.access_token, refresh: j.refresh_token, expira: Date.now() + j.expires_in * 1000 });
+}
+
+/** Confere o código digitado e abre a sessão. */
+export async function confirmarCodigo(email: string, codigo: string): Promise<string | null> {
+  try {
+    const res = await auth('verify', { type: 'email', email: email.trim().toLowerCase(), token: codigo.replace(/\D/g, '') });
+    if (!res.ok) return await msgAuth(res, 'Código errado ou vencido. Confira ou peça outro.');
+    guardarSessao(await res.json());
+    return null;
+  } catch {
+    return 'Sem conexão. Conecte à internet para entrar.';
+  }
+}
+
+/** Entrada pelo link do e-mail: o Supabase volta com os tokens no endereço (#access_token=...). */
+export function lerLinkDeLogin(): boolean {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const access = h.get('access_token');
+  const refresh = h.get('refresh_token');
+  if (!access || !refresh) return false;
+  guardarSessao({ access_token: access, refresh_token: refresh, expires_in: Number(h.get('expires_in')) || 3600 });
+  history.replaceState(null, '', location.pathname + location.search);
+  return true;
+}
+
+let renovando: Promise<string | null> | null = null;
+/** Token válido (renova sozinho quando está para vencer). null = precisa entrar de novo. */
+export async function token(): Promise<string | null> {
+  const s = useConta.getState().sessao;
+  if (!s) return null;
+  if (s.expira - Date.now() > 120_000) return s.access;
+  renovando ??= (async () => {
+    try {
+      const res = await fetch(`${config.supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { apikey: config.supabaseKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: s.refresh }),
+      });
+      if (res.status >= 400 && res.status < 500) {
+        useConta.getState().setSessao(null);
+        return null;
+      }
+      if (!res.ok) return s.access;
+      const j = await res.json();
+      guardarSessao(j);
+      return j.access_token as string;
+    } catch {
+      return s.access; // sem internet: segue com o que tem
+    } finally {
+      renovando = null;
+    }
+  })();
+  return renovando;
+}
+
+// ---------- servidor ----------
+export class ErroServidor extends Error {
+  constructor(
+    public codigo: string,
+    mensagem: string,
+    public status: number,
+    public extra: Record<string, unknown> = {},
+  ) {
+    super(mensagem);
+  }
+}
+
+/** Chama a função do servidor. Erros de conta (sem acesso, aparelho removido) vêm como ErroServidor. */
+export async function servidor<T>(acao: string, dados: Record<string, unknown> = {}): Promise<T> {
+  const t = await token();
+  if (!t) throw new ErroServidor('sem_login', 'Entre com seu e-mail.', 401);
+  const res = await fetch(`${config.supabaseUrl}/functions/v1/jr`, {
+    method: 'POST',
+    headers: { apikey: config.supabaseKey, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ acao, aparelho: idAparelho(), ...dados }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const { erro, mensagem, ...extra } = j as { erro?: string; mensagem?: string };
+    throw new ErroServidor(erro ?? 'falha', mensagem ?? 'Falha ao falar com o servidor.', res.status, extra);
+  }
+  return j as T;
+}
+
+/** Erros que significam "esta conta/aparelho não pode mais usar" (volta para a tela de entrada). */
+export const erroDeConta = (e: unknown) =>
+  e instanceof ErroServidor && ['sem_login', 'sem_acesso', 'vencido', 'aparelho_removido', 'limite_aparelhos'].includes(e.codigo);
+
+/** Registra este aparelho e recebe validade + licença dos downloads. */
+export async function entrarNoServidor(): Promise<RespostaEntrar> {
+  const r = await servidor<RespostaEntrar>('entrar', { nome: nomeAparelho() });
+  if (r.licenca.chave) {
+    const { guardarChaveLicenca } = await import('@/features/offline/cifra');
+    await guardarChaveLicenca(r.licenca.chave);
+  }
+  useConta.getState().aplicarEntrada(r);
+  return r;
+}
+
+/** Sai da conta e libera a vaga deste aparelho. Downloads ficam guardados (cifrados) para quando entrar de novo. */
+export async function sairDaConta() {
+  try {
+    await servidor('sair');
+  } catch {
+    /* sem internet: a vaga é liberada pelo dono no painel */
+  }
+  const t = useConta.getState().sessao?.access;
+  if (t) void auth('logout', {}, t).catch(() => undefined);
+  useConta.getState().limpar();
+}
+
+/** Pode tocar sem internet? (licença dos downloads dentro do prazo) */
+export function licencaValida(agora = Date.now()) {
+  const exp = useConta.getState().licencaExpira;
+  return !!exp && new Date(exp).getTime() > agora;
+}

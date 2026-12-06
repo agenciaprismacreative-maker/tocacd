@@ -37,13 +37,29 @@ export class R2Source implements MusicSource {
   private faixas = new Map<string, Track[]>();
   private capaPropria = new Map<string, string>();
 
-  constructor(private manifestUrl: string) {
+  /** Links assinados das capas (modo contas). */
+  private capasAssinadas = new Map<string, string>();
+  /** Versão do acervo carregada (modo contas): "prefixo|geradoEm". */
+  versao = '';
+
+  constructor(
+    private manifestUrl: string,
+    private modoConta = false,
+  ) {
     this.base = manifestUrl.slice(0, manifestUrl.lastIndexOf('/') + 1);
   }
 
   private carregar(): Promise<void> {
     if (!this.carregando) {
       this.carregando = (async () => {
+        if (this.modoConta) {
+          const { carregarAcervo } = await import('@/features/conta/acervo');
+          const a = await carregarAcervo();
+          this.versao = a.versao;
+          this.capasAssinadas = new Map(Object.entries(a.capas));
+          this.montar(a.manifest as Manifest);
+          return;
+        }
         const res = await fetch(this.manifestUrl, { cache: 'no-cache' });
         if (!res.ok) throw new Error(`Manifest indisponível (${res.status})`);
         this.montar((await res.json()) as Manifest);
@@ -134,10 +150,13 @@ export class R2Source implements MusicSource {
   }
 
   getStreamUrl(track: Track): string {
+    // modo contas: o link vem assinado do servidor (ver features/conta/links); sem link, nada
+    if (this.modoConta) return '';
     return this.base + codificar(track.id.slice(TRACK_PREFIX.length));
   }
 
   getCoverUrl(fileId: string): string {
+    if (this.modoConta) return this.capasAssinadas.get(fileId.slice(TRACK_PREFIX.length)) ?? '';
     return this.base + codificar(fileId.slice(TRACK_PREFIX.length));
   }
 
