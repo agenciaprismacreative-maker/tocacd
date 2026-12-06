@@ -13,6 +13,7 @@ import { useCatalogo } from '@/features/search/catalogo';
 import { getSource, reiniciarAcervo } from '@/sources';
 import { toast } from '@/components/ui/Toast';
 import { ContaScreen } from '@/features/conta/ContaScreen';
+import { PlanosModal } from '@/features/conta/Planos';
 import { ErroServidor, entrarNoServidor, erroDeConta, lerLinkDeLogin, licencaValida, useConta } from '@/features/conta/conta';
 import { cifrarAntigos, definirLicenca } from '@/features/offline/offline';
 import { acessoPadrao, vencido } from '@/features/access/accessService';
@@ -113,7 +114,7 @@ function useContaConferida() {
       .catch((e) => {
         if (!erroDeConta(e)) return; // sem internet ou servidor fora: segue offline
         setAviso((e as Error).message);
-        if ((e as ErroServidor).codigo === 'limite_aparelhos' || (e as ErroServidor).codigo === 'aparelho_removido') useConta.setState({ email: null });
+        if (['limite_aparelhos', 'aparelho_removido', 'vencido'].includes((e as ErroServidor).codigo)) useConta.setState({ email: null });
         else useConta.getState().limpar();
       });
     // só ao abrir o app (ou ao trocar de conta)
@@ -167,6 +168,7 @@ export function App() {
           </BrowserRouter>
         )}
       </PersistQueryClientProvider>
+      {config.contas && <PlanosModal />}
       {abertura && <Splash onFim={() => setAbertura(false)} />}
     </MotionConfig>
   );

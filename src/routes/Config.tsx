@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { sairDaConta, useConta } from '@/features/conta/conta';
-import { useRef, useState } from 'react';
+import { entrarNoServidor, pagamento, sairDaConta, useConta } from '@/features/conta/conta';
+import { pedirAssinatura } from '@/features/conta/bloqueio';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Download, LogOut, RefreshCw, Upload, Smartphone, Layers } from 'lucide-react';
+import { RotateCcw, LogOut, RefreshCw, Smartphone, Layers } from 'lucide-react';
 import { useSettings } from '@/store/settings';
-import { useLibrary } from '@/store/library';
 import { usePlayer } from '@/store/player';
 import { useCatalogo } from '@/features/search/catalogo';
 import { useRootId } from '@/features/library/hooks';
@@ -123,12 +123,51 @@ function SecaoConta() {
   const validoAte = useConta((s) => s.validoAte);
   const licenca = useConta((s) => s.licencaExpira);
   const admin = useConta((s) => s.admin);
+  const plano = useConta((s) => s.plano);
+  const testeAte = useConta((s) => s.testeAte);
+  const assinatura = useConta((s) => s.assinatura);
+  const [cancelando, setCancelando] = useState(false);
+  const cancelar = async () => {
+    if (!confirmar) return setConfirmar(true);
+    setCancelando(true);
+    try {
+      await pagamento('cancelar');
+      await entrarNoServidor().catch(() => undefined);
+      toast('Assinatura cancelada. Você continua ouvindo até o fim do mês já pago.');
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setCancelando(false);
+      setConfirmar(false);
+    }
+  };
+  const [confirmar, setConfirmar] = useState(false);
   return (
     <section className="chanfro carbono-trama border-t-2 border-ciano p-4">
       <p className="rotulo text-texto-2">Sua conta</p>
       <p className="mt-1 truncate font-semibold">{email}</p>
-      {validoAte && <p className="mt-1 text-sm text-texto-2">Acesso válido até {new Date(validoAte).toLocaleDateString('pt-BR')}</p>}
+      {plano === 'teste' && testeAte && <p className="mt-1 text-sm text-texto-2">Teste grátis até {new Date(testeAte).toLocaleDateString('pt-BR')}</p>}
+      {plano === 'pago' && validoAte && (
+        <p className="mt-1 text-sm text-texto-2">
+          {assinatura === 'authorized' ? 'Assinatura no cartão ativa · próxima renovação perto de ' : 'Acesso pago até '}
+          {new Date(validoAte).toLocaleDateString('pt-BR')}
+        </p>
+      )}
       {licenca && <p className="text-sm text-texto-2">Downloads tocam sem internet até {new Date(licenca).toLocaleDateString('pt-BR')} (renova sozinho ao conectar)</p>}
+      {!admin && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(plano === 'teste' || assinatura !== 'authorized') && (
+            <button onClick={pedirAssinatura} className="btn-acao inline-flex h-11 items-center px-5">
+              {plano === 'teste' ? 'Assinar' : 'Renovar'}
+            </button>
+          )}
+          {assinatura === 'authorized' && (
+            <button disabled={cancelando} onClick={cancelar} className="btn-sec inline-flex h-11 items-center px-4">
+              {confirmar ? 'Toque de novo para cancelar' : 'Cancelar assinatura'}
+            </button>
+          )}
+        </div>
+      )}
       {admin && (
         <Link to="/admin" className="btn-acao mt-4 inline-flex h-11 items-center px-5">
           Painel do dono
@@ -149,7 +188,6 @@ export default function Config() {
   const statusIndice = useCatalogo((s) => s.status);
   const evento = useInstall((s) => s.evento);
   const instalar = useInstall((s) => s.instalar);
-  const arquivo = useRef<HTMLInputElement>(null);
   const [ocupado, setOcupado] = useState(false);
 
   const atualizarCatalogo = async () => {
@@ -175,24 +213,6 @@ export default function Config() {
     if (rootId) iniciarIndice(rootId, true);
     setOcupado(false);
     toast('Cache limpo. Favoritos e playlists foram mantidos.');
-  };
-
-  const exportar = () => {
-    const blob = new Blob([useLibrary.getState().exportar()], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `jr-player-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
-
-  const importar = async (f: File) => {
-    try {
-      const r = await useLibrary.getState().importar(await f.text());
-      toast(`Importados: ${r.favoritos} favoritas e ${r.playlists} playlists`);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Arquivo inválido');
-    }
   };
 
   return (
@@ -228,19 +248,6 @@ export default function Config() {
         <section>
           <Linha icone={<RefreshCw size={22} className={statusIndice === 'indexando' ? 'animate-spin' : ''} />} titulo="Atualizar catálogo" texto="Lê de novo as pastas e músicas do pendrive" onClick={atualizarCatalogo} disabled={ocupado} />
           <Linha icone={<RotateCcw size={22} />} titulo="Recarregar capas e catálogo" texto="Busca de novo as capas e a lista do pendrive. Suas músicas, favoritos, playlists e downloads continuam." onClick={limparCache} disabled={ocupado} />
-          <Linha icone={<Download size={22} />} titulo="Exportar favoritos e playlists" texto="Salva um arquivo de backup (.json)" onClick={exportar} />
-          <Linha icone={<Upload size={22} />} titulo="Importar backup" texto="Restaura favoritos e playlists de um arquivo" onClick={() => arquivo.current?.click()} />
-          <input
-            ref={arquivo}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) importar(f);
-              e.target.value = '';
-            }}
-          />
           {evento && <Linha icone={<Smartphone size={22} />} titulo="Instalar app" texto="Adicionar o JR Player à tela inicial" onClick={() => instalar()} />}
         </section>
 

@@ -36,6 +36,8 @@ export class R2Source implements MusicSource {
   private filhos = new Map<string, Folder[]>();
   private faixas = new Map<string, Track[]>();
   private capaPropria = new Map<string, string>();
+  /** Lugar de cada música dentro da pasta (0, 1, 2...), na ordem do manifest. */
+  readonly posicoes = new Map<string, number>();
 
   /** Links assinados das capas (modo contas). */
   private capasAssinadas = new Map<string, string>();
@@ -130,6 +132,7 @@ export class R2Source implements MusicSource {
         coverFileId: this.pastas.get(pasta)?.coverFileId,
       };
       const l = this.faixas.get(pasta) ?? [];
+      this.posicoes.set(track.id, l.length);
       l.push(track);
       this.faixas.set(pasta, l);
     }

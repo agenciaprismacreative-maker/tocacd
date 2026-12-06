@@ -46,3 +46,9 @@ export function coverUrl(fileId: string | undefined): string | undefined {
 export function reiniciarAcervo() {
   cache.delete(R2_ROOT);
 }
+
+/** Lugar da música dentro da pasta (para o teste grátis). */
+export function posicaoNaPasta(id: string): number | undefined {
+  const r = cache.get(R2_ROOT) as { posicoes?: Map<string, number> } | undefined;
+  return r?.posicoes?.get(id);
+}

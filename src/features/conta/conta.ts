@@ -26,6 +26,14 @@ interface ContaState {
   validoAte: string | null;
   admin: boolean;
   licencaExpira: string | null;
+  /** 'pago' (assinante ou liberado) ou 'teste' (grátis, só as primeiras músicas de cada pasta). */
+  plano: 'pago' | 'teste' | null;
+  testeAte: string | null;
+  porPasta: number;
+  /** Status da assinatura no cartão (authorized, cancelled...). */
+  assinatura: string | null;
+  /** Abre a tela de planos (de qualquer lugar do app). */
+  mostrarPlanos: boolean;
   /** Conta conferida pelo servidor (nesta abertura do app). */
   conferida: boolean;
   setSessao: (s: Sessao | null) => void;
@@ -38,7 +46,11 @@ export interface RespostaEntrar {
   nome: string | null;
   validoAte: string;
   admin: boolean;
-  licenca: Licenca;
+  licenca: { chave?: string; expira: string | null };
+  plano: 'pago' | 'teste';
+  testeAte: string | null;
+  porPasta: number;
+  assinatura: string | null;
 }
 
 export const useConta = create<ContaState>()(
@@ -50,11 +62,28 @@ export const useConta = create<ContaState>()(
       validoAte: null,
       admin: false,
       licencaExpira: null,
+      plano: null,
+      testeAte: null,
+      porPasta: 3,
+      assinatura: null,
+      mostrarPlanos: false,
       conferida: false,
       setSessao: (sessao) => set({ sessao }),
       aplicarEntrada: (r) =>
-        set({ email: r.email, nome: r.nome, validoAte: r.validoAte, admin: r.admin, licencaExpira: r.licenca.expira, conferida: true }),
-      limpar: () => set({ sessao: null, email: null, nome: null, validoAte: null, admin: false, licencaExpira: null, conferida: false }),
+        set({
+          email: r.email,
+          nome: r.nome,
+          validoAte: r.validoAte,
+          admin: r.admin,
+          licencaExpira: r.licenca.expira,
+          plano: r.plano,
+          testeAte: r.testeAte,
+          porPasta: r.porPasta,
+          assinatura: r.assinatura,
+          conferida: true,
+        }),
+      limpar: () =>
+        set({ sessao: null, email: null, nome: null, validoAte: null, admin: false, licencaExpira: null, plano: null, testeAte: null, assinatura: null, conferida: false }),
     }),
     {
       name: 'jr-conta',
@@ -65,6 +94,10 @@ export const useConta = create<ContaState>()(
         validoAte: s.validoAte,
         admin: s.admin,
         licencaExpira: s.licencaExpira,
+        plano: s.plano,
+        testeAte: s.testeAte,
+        porPasta: s.porPasta,
+        assinatura: s.assinatura,
       }),
     },
   ),
@@ -192,10 +225,19 @@ export class ErroServidor extends Error {
 }
 
 /** Chama a função do servidor. Erros de conta (sem acesso, aparelho removido) vêm como ErroServidor. */
-export async function servidor<T>(acao: string, dados: Record<string, unknown> = {}): Promise<T> {
+export function servidor<T>(acao: string, dados: Record<string, unknown> = {}): Promise<T> {
+  return chamarFuncao<T>('jr', acao, dados);
+}
+
+/** Pagamentos (Mercado Pago). */
+export function pagamento<T>(acao: string, dados: Record<string, unknown> = {}): Promise<T> {
+  return chamarFuncao<T>('pagamento', acao, dados);
+}
+
+async function chamarFuncao<T>(funcao: string, acao: string, dados: Record<string, unknown>): Promise<T> {
   const t = await token();
   if (!t) throw new ErroServidor('sem_login', 'Entre com seu e-mail.', 401);
-  const res = await fetch(`${config.supabaseUrl}/functions/v1/jr`, {
+  const res = await fetch(`${config.supabaseUrl}/functions/v1/${funcao}`, {
     method: 'POST',
     headers: { apikey: config.supabaseKey, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ acao, aparelho: idAparelho(), ...dados }),
@@ -239,4 +281,15 @@ export async function sairDaConta() {
 export function licencaValida(agora = Date.now()) {
   const exp = useConta.getState().licencaExpira;
   return !!exp && new Date(exp).getTime() > agora;
+}
+
+/**
+ * Música bloqueada no teste grátis? (liberadas: as primeiras de cada pasta, a mesma regra do servidor)
+ * posicao = lugar da música dentro da pasta, contando de 0.
+ */
+export function bloqueadaNoTeste(t: { id: string }, posicao: (id: string) => number | undefined): boolean {
+  const s = useConta.getState();
+  if (!config.contas || s.plano !== 'teste' || !t.id.startsWith('r2:')) return false;
+  const p = posicao(t.id);
+  return p === undefined || p >= s.porPasta;
 }

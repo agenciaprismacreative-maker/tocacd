@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, Smartphone } from 'lucide-react';
 import { config } from '@/lib/config';
+import { Planos } from './Planos';
 import { ErroServidor, confirmarCodigo, entrarNoServidor, pedirCodigo, token, useConta } from './conta';
 
 interface AparelhoConta {
@@ -12,7 +13,7 @@ interface AparelhoConta {
 
 /** Entrada por e-mail: recebe um código de 6 dígitos e confirma. */
 export function ContaScreen({ aviso }: { aviso?: string | null }) {
-  const [etapa, setEtapa] = useState<'email' | 'codigo' | 'aparelhos'>(useConta.getState().sessao ? 'aparelhos' : 'email');
+  const [etapa, setEtapa] = useState<'email' | 'codigo' | 'aparelhos' | 'plano'>(useConta.getState().sessao ? 'aparelhos' : 'email');
   const [email, setEmail] = useState(useConta.getState().email ?? '');
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState<string | null>(aviso ?? null);
@@ -23,6 +24,12 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
     try {
       await entrarNoServidor();
     } catch (e) {
+      if (e instanceof ErroServidor && e.codigo === 'vencido') {
+        // conta existe, mas sem assinatura (teste acabou ou nunca assinou)
+        setErro(e.message);
+        setEtapa('plano');
+        return;
+      }
       if (e instanceof ErroServidor && e.codigo === 'limite_aparelhos') {
         setAparelhos((e.extra.aparelhos as AparelhoConta[]) ?? []);
         setEtapa('aparelhos');
@@ -37,7 +44,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
 
   // voltou do link do e-mail (ou reabriu com sessão): confere a conta sozinho
   useEffect(() => {
-    if (!useConta.getState().sessao || aviso) return;
+    if (!useConta.getState().sessao) return;
     setOcupado(true);
     void registrar().finally(() => setOcupado(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,6 +155,16 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
               Trocar e-mail ou pedir outro código
             </button>
           </form>
+        )}
+
+        {etapa === 'plano' && (
+          <div className="space-y-4">
+            {erro && <p className="text-center text-sm text-texto-2">{erro}</p>}
+            <Planos onPago={() => setErro(null)} />
+            <button onClick={() => { useConta.getState().limpar(); setEtapa('email'); setErro(null); }} className="btn-sec h-12 w-full">
+              Entrar com outro e-mail
+            </button>
+          </div>
         )}
 
         {etapa === 'aparelhos' && (

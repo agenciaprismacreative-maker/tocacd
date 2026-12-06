@@ -3,6 +3,9 @@ import { SeloTocando, useTocandoPasta } from '@/features/library/tocando';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownUp, CheckCircle2, ChevronLeft, ChevronRight, Download, FolderTree, Play, Shuffle } from 'lucide-react';
 import { contarSalvas, useOffline } from '@/features/offline/offline';
+import { config } from '@/lib/config';
+import { useConta } from '@/features/conta/conta';
+import { pedirAssinatura } from '@/features/conta/bloqueio';
 import { toast } from '@/components/ui/Toast';
 import { useBreadcrumb, useFolder, useFolderMeta, usePrefetchFolder, useRootId } from '@/features/library/hooks';
 import { useSettings, type Ordenacao } from '@/store/settings';
@@ -75,6 +78,8 @@ function BotaoBaixar({ chave, tracks }: { chave: string; tracks: Track[] }) {
   return (
     <button
       onClick={async () => {
+        // teste grátis: download é só para assinantes
+        if (config.contas && useConta.getState().plano === 'teste') return pedirAssinatura();
         const r = await baixar(chave, tracks);
         const p = contarSalvas(useOffline.getState().salvas, tracks);
         if (r.semEspaco) toast('Sem espaço no aparelho para baixar esta pasta. Libere espaço no celular e tente de novo.');

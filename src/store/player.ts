@@ -8,6 +8,7 @@ import { useSettings } from './settings';
 import { faixasDaPastaVizinha, filaEhPasta } from '@/features/library/proximaPasta';
 import { estaSalva, manterLocais, urlSincrona, urlTocavel, useOffline } from '@/features/offline/offline';
 import { garantirLinks, linkPronto } from '@/features/conta/links';
+import { bloqueada, pedirAssinatura } from '@/features/conta/bloqueio';
 import { config } from '@/lib/config';
 
 export type Repeat = 'off' | 'all' | 'one';
@@ -67,7 +68,7 @@ export function proximaPermitida(queue: Track[], index: number, circular: boolea
     if (i >= n && !circular) return null;
     const k = i % n;
     if (k === index) return null;
-    if (!dl.has(queue[k].id)) return k;
+    if (!dl.has(queue[k].id) && !bloqueada(queue[k])) return k;
   }
   return null;
 }
@@ -144,13 +145,20 @@ export const usePlayer = create<PlayerState>()((set, get) => {
 
     tocarLista: (tracks, inicio = 0, opts) => {
       if (!tracks.length) return;
+      // teste grátis: música bloqueada -> convida a assinar; toca a primeira liberada da lista
+      if (bloqueada(tracks[Math.max(0, Math.min(inicio, tracks.length - 1))])) {
+        pedirAssinatura();
+        const livre = tracks.findIndex((t) => !bloqueada(t));
+        if (livre < 0 || !opts?.shuffle) return;
+        inicio = livre;
+      }
       const shuffle = opts?.shuffle ?? get().shuffle;
       const i = Math.max(0, Math.min(inicio, tracks.length - 1));
       falhasSeguidas = 0;
       if (shuffle) {
         // aleatório a partir da faixa tocada; "Aleatório" sem faixa escolhida sorteia a primeira
         const dl = useLibrary.getState().dislikes;
-        const permitidas = tracks.map((_, k) => k).filter((k) => !dl.has(tracks[k].id));
+        const permitidas = tracks.map((_, k) => k).filter((k) => !dl.has(tracks[k].id) && !bloqueada(tracks[k]));
         const primeira =
           opts?.shuffle && inicio === 0
             ? (permitidas.length ? permitidas[Math.floor(Math.random() * permitidas.length)] : 0)
@@ -165,6 +173,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
 
     irPara: (i) => {
       if (i < 0 || i >= get().queue.length) return;
+      if (bloqueada(get().queue[i])) return pedirAssinatura();
       falhasSeguidas = 0;
       set({ index: i, avisoConexao: false });
       carregar(true);

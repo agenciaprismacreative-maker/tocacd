@@ -47,6 +47,8 @@ export default function Admin() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [aparelhos, setAparelhos] = useState<Aparelho[]>([]);
   const [prefixo, setPrefixo] = useState('');
+  const [ajustes, setAjustes] = useState({ preco_mensal: '', dias_teste: '', teste_por_pasta: '' });
+  const [pagamentos, setPagamentos] = useState<{ id: string; email: string; tipo: string; valor: number; aprovado_em: string | null; status: string }[]>([]);
   const [busca, setBusca] = useState('');
   const [aberto, setAberto] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -55,11 +57,15 @@ export default function Admin() {
   const recarregar = async () => {
     setCarregando(true);
     try {
-      const [c, a, cfg] = await Promise.all([
+      const [c, a, cfg, pg] = await Promise.all([
         rest<Cliente[]>('clientes?select=*&order=criado_em.desc'),
         rest<Aparelho[]>('aparelhos?select=id,email,nome,aparelho_id,ultimo_acesso&order=ultimo_acesso.desc'),
         rest<{ chave: string; valor: string }[]>('config?select=*'),
+        rest<typeof pagamentos>('pagamentos?select=id,email,tipo,valor,aprovado_em,status&order=criado_em.desc&limit=100'),
       ]);
+      setPagamentos(pg);
+      const v = (k: string) => cfg.find((x) => x.chave === k)?.valor ?? '';
+      setAjustes({ preco_mensal: v('preco_mensal'), dias_teste: v('dias_teste'), teste_por_pasta: v('teste_por_pasta') });
       setClientes(c);
       setAparelhos(a);
       setPrefixo(cfg.find((x) => x.chave === 'acervo_prefixo')?.valor ?? '');
@@ -131,6 +137,24 @@ export default function Admin() {
     }
   };
 
+  const salvarAjustes = async () => {
+    const preco = Number(ajustes.preco_mensal.replace(',', '.'));
+    if (!(preco > 0)) return toast('Preço inválido');
+    try {
+      for (const [chave, valor] of Object.entries({ ...ajustes, preco_mensal: preco.toFixed(2) })) {
+        await rest(`config?chave=eq.${chave}`, { method: 'PATCH', body: JSON.stringify({ valor: String(valor).trim() }) });
+      }
+      toast('Ajustes salvos');
+    } catch (e) {
+      toast(`Erro: ${(e as Error).message}`);
+    }
+  };
+
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  const aprovados = pagamentos.filter((p) => p.status === 'approved');
+  const noMes = aprovados.filter((p) => (p.aprovado_em ?? '').startsWith(mesAtual));
+  const totalMes = noMes.reduce((s, p) => s + Number(p.valor), 0);
+
   const campo = 'chanfro-sm h-11 w-full border border-grafite bg-carbono-2 px-3 text-base outline-none focus:border-ciano';
   const ativos = clientes.filter((c) => c.ativo && new Date(c.valido_ate) > new Date()).length;
 
@@ -153,6 +177,45 @@ export default function Admin() {
               Publicar
             </button>
           </div>
+        </section>
+
+        <section className="chanfro bg-carbono p-4">
+          <p className="rotulo text-texto-2">Assinatura</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <label className="text-sm text-texto-2">
+              Preço/mês (R$)
+              <input inputMode="decimal" value={ajustes.preco_mensal} onChange={(e) => setAjustes({ ...ajustes, preco_mensal: e.target.value })} className={`${campo} mt-1`} />
+            </label>
+            <label className="text-sm text-texto-2">
+              Dias de teste
+              <input inputMode="numeric" value={ajustes.dias_teste} onChange={(e) => setAjustes({ ...ajustes, dias_teste: e.target.value.replace(/\D/g, '') })} className={`${campo} mt-1`} />
+            </label>
+            <label className="text-sm text-texto-2">
+              Músicas/pasta no teste
+              <input inputMode="numeric" value={ajustes.teste_por_pasta} onChange={(e) => setAjustes({ ...ajustes, teste_por_pasta: e.target.value.replace(/\D/g, '') })} className={`${campo} mt-1`} />
+            </label>
+          </div>
+          <button onClick={salvarAjustes} className="btn-acao mt-3 h-11 px-5">
+            Salvar
+          </button>
+        </section>
+
+        <section className="chanfro bg-carbono p-4">
+          <div className="flex items-baseline justify-between">
+            <p className="rotulo text-texto-2">Recebido este mês</p>
+            <p className="font-display text-2xl text-ciano-brilho">{totalMes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+          </div>
+          <p className="text-xs text-texto-2">{noMes.length} pagamentos aprovados (valor bruto, antes da taxa do Mercado Pago)</p>
+          <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto">
+            {pagamentos.map((p) => (
+              <li key={p.id} className="flex items-center gap-2 text-sm">
+                <span className={`rotulo w-14 shrink-0 ${p.tipo === 'pix' ? 'text-[#3ddc84]' : 'text-ciano-brilho'}`}>{p.tipo}</span>
+                <span className="min-w-0 flex-1 truncate">{p.email}</span>
+                <span className="shrink-0 text-texto-2">{p.status === 'approved' ? Number(p.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'pendente'}</span>
+              </li>
+            ))}
+            {!pagamentos.length && <li className="text-sm text-texto-2">Nenhum pagamento ainda.</li>}
+          </ul>
         </section>
 
         <form onSubmit={adicionar} className="chanfro bg-carbono p-4">

@@ -14,6 +14,7 @@ import { PlaylistCover } from '@/components/library/PlaylistCover';
 import { ToastHost } from '@/components/ui/Toast';
 import { SkeletonGrade } from '@/components/ui/Skeleton';
 import { Banners } from './Banners';
+import { TarjaConta } from '@/features/conta/TarjaConta';
 import { usePlayer } from '@/store/player';
 import { useLibrary } from '@/store/library';
 import { useAtalhos } from './useAtalhos';
@@ -236,6 +237,7 @@ export function Shell() {
   return (
     <ScrollContext.Provider value={scrollRef}>
       <div className="flex h-full flex-col overflow-hidden bg-black pt-safe">
+        <TarjaConta />
         <Banners />
         <div className="flex min-h-0 flex-1 gap-2 px-safe md:p-2 md:pb-0">
           <Sidebar />
