@@ -13,46 +13,120 @@ async function chamar(corpo) {
   if (!r.ok) throw new Error(j.mensagem || 'Falha de conexão. Tente de novo.');
   return j;
 }
+
+const cadeado = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const escudo = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+const check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
+// Selo discreto de rodapé: ícone + texto, sem caixa e sem cara de botão.
+const seloSeguro = `<footer class="selo">
+  <p>${escudo} Pagamento seguro via Mercado Pago</p>
+  <span>${cadeado} Seus dados são processados pelo Mercado Pago, em ambiente protegido.</span>
+</footer>`;
+const suporte = `<p class="suporte">Precisa de ajuda? <a href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a></p>`;
+
 function modal(html) {
   document.getElementById('jr-checkout')?.remove();
   const d = document.createElement('div');
   d.id = 'jr-checkout';
   d.innerHTML = `<style>
-    #jr-checkout{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
-    #jr-checkout .cx{background:#10151c;color:#f2f5f8;border:1px solid #2a3442;border-radius:16px;max-width:420px;width:100%;padding:24px;font-family:Inter,system-ui,sans-serif;max-height:92vh;overflow:auto}
-    #jr-checkout h3{margin:0 0 8px;font-size:22px} #jr-checkout p{color:#b9c4d0;line-height:1.5}
-    #jr-checkout label{display:block;margin:14px 0 6px;font-size:14px;color:#b9c4d0}
-    #jr-checkout input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2a3442;background:#0b0f14;color:#fff;font-size:16px}
-    #jr-checkout button{width:100%;padding:14px;border:0;border-radius:12px;background:#22c55e;color:#04120a;font-weight:700;font-size:16px;margin-top:18px;cursor:pointer}
-    #jr-checkout .sec{background:transparent;color:#b9c4d0;border:1px solid #2a3442}
-    #jr-checkout img.qr{display:block;margin:16px auto;width:220px;height:220px;background:#fff;border-radius:12px}
-    #jr-checkout textarea{width:100%;box-sizing:border-box;min-height:64px;border-radius:10px;border:1px solid #2a3442;background:#0b0f14;color:#fff;padding:10px}
-    #jr-checkout a.dl{display:block;text-align:center;padding:14px;border-radius:12px;background:#22c55e;color:#04120a;font-weight:700;text-decoration:none;margin-top:18px}
-    #jr-checkout .selo{margin-top:16px;border:1px solid #2a3442;background:rgba(255,255,255,.04);border-radius:12px;padding:12px;text-align:center}
-    #jr-checkout .selo b{display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;color:#f2f5f8}
-    #jr-checkout .selo span{display:block;margin-top:5px;font-size:13px;color:#b9c4d0;line-height:1.45}
-    #jr-checkout .selo svg{flex:0 0 auto;color:#22c55e}
-  </style><div class="cx" role="dialog" aria-modal="true">${html}</div>`;
+    #jr-checkout{position:fixed;inset:0;background:rgba(2,10,18,.78);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,-apple-system,sans-serif}
+    #jr-checkout .cx{position:relative;background:linear-gradient(180deg,#0b2136,#081826);color:#f2f7fb;border:1px solid #1c4258;border-radius:20px;max-width:440px;width:100%;padding:26px 24px 20px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.5);box-sizing:border-box}
+    #jr-checkout .fechar-x{position:absolute;top:10px;right:10px;width:38px;height:38px;padding:0;margin:0;background:none;border:0;color:#9db8cc;font-size:24px;line-height:1;cursor:pointer;border-radius:50%}
+    #jr-checkout .fechar-x:hover{color:#fff;background:rgba(255,255,255,.07)}
+    #jr-checkout .rotulo{margin:0;color:#00c2ff;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+    #jr-checkout h3{margin:6px 0 0;font-size:25px;line-height:1.2;font-weight:800}
+    #jr-checkout .preco{display:flex;align-items:baseline;gap:8px;margin-top:8px}
+    #jr-checkout .preco b{font-size:34px;line-height:1}
+    #jr-checkout .preco span{color:#b6c6d9;font-size:14px}
+    #jr-checkout p{color:#c3d4e4;line-height:1.55;margin:10px 0 0;font-size:15px}
+    #jr-checkout .resumo{list-style:none;margin:16px 0 0;padding:14px 16px;border:1px solid #17384d;border-radius:14px;background:rgba(0,174,255,.05);display:grid;gap:9px}
+    #jr-checkout .resumo li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;line-height:1.45;color:#e4eef7}
+    #jr-checkout .resumo svg{flex:0 0 auto;margin-top:2px;color:#00c2ff}
+    #jr-checkout label{display:block;margin:16px 0 6px;font-size:14px;font-weight:600;color:#d7e6f2}
+    #jr-checkout label small{font-weight:400;color:#8fa9bd}
+    #jr-checkout input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #21475f;background:#06141f;color:#fff;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+    #jr-checkout input::placeholder{color:#5f7c91}
+    #jr-checkout input:focus{border-color:#00aeff;box-shadow:0 0 0 3px rgba(0,174,255,.22)}
+    #jr-checkout input.invalido{border-color:#ff5c7a;box-shadow:0 0 0 3px rgba(255,92,122,.18)}
+    #jr-checkout .dica{margin-top:6px;font-size:13px;color:#8fa9bd}
+    #jr-checkout .erro-campo{display:none;margin-top:6px;font-size:13.5px;color:#ff8fa3}
+    #jr-checkout .erro-campo.on{display:block}
+    #jr-checkout button.principal{width:100%;padding:15px;border:0;border-radius:14px;background:#22c55e;color:#04120a;font-weight:800;font-size:16.5px;margin-top:20px;cursor:pointer;transition:filter .15s}
+    #jr-checkout button.principal:hover{filter:brightness(1.07)}
+    #jr-checkout button.principal:disabled{opacity:.55;cursor:wait}
+    #jr-checkout .ja-pagou{display:block;width:100%;margin-top:14px;padding:10px;background:none;border:0;color:#7fd4ff;font:inherit;font-size:15.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:center}
+    #jr-checkout .ja-pagou:hover{color:#b8e8ff}
+    #jr-checkout .suporte{margin-top:12px;text-align:center;font-size:14px;color:#8fa9bd}
+    #jr-checkout .suporte a{color:#c3d4e4;font-weight:600}
+    #jr-checkout .selo{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.09);text-align:center}
+    #jr-checkout .selo p{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-size:13.5px;font-weight:600;color:#b6c6d9}
+    #jr-checkout .selo p svg{color:#00c2ff;flex:0 0 auto}
+    #jr-checkout .selo span{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:4px;font-size:12.5px;line-height:1.45;color:#7e99ad}
+    #jr-checkout .selo span svg{flex:0 0 auto}
+    #jr-checkout img.qr{display:block;margin:18px auto 6px;width:228px;height:228px;background:#fff;padding:8px;box-sizing:border-box;border-radius:16px}
+    #jr-checkout textarea{width:100%;box-sizing:border-box;min-height:62px;border-radius:12px;border:1px solid #21475f;background:#06141f;color:#d7e6f2;padding:11px;font-size:13px;margin-top:14px;resize:none}
+    #jr-checkout a.dl{display:block;text-align:center;padding:15px;border-radius:14px;background:#22c55e;color:#04120a;font-weight:800;font-size:16.5px;text-decoration:none;margin-top:20px}
+    #jr-checkout .aguardando{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;color:#b6c6d9;font-size:14.5px}
+    #jr-checkout .girando{width:16px;height:16px;border:2px solid rgba(0,194,255,.3);border-top-color:#00c2ff;border-radius:50%;animation:jr-girar .8s linear infinite;flex:0 0 auto}
+    @keyframes jr-girar{to{transform:rotate(360deg)}}
+    @media(max-width:480px){#jr-checkout{padding:10px;align-items:flex-end}#jr-checkout .cx{padding:22px 18px 16px;border-radius:18px 18px 14px 14px}}
+    @media(prefers-reduced-motion:reduce){#jr-checkout .girando{animation:none}}
+  </style><div class="cx" role="dialog" aria-modal="true" aria-label="Checkout da atualização">
+    <button type="button" class="fechar-x" aria-label="Fechar" onclick="document.getElementById('jr-checkout').remove()">&times;</button>
+    ${html}
+  </div>`;
   d.addEventListener('click', (e) => { if (e.target === d) d.remove(); });
   document.body.appendChild(d);
   return d;
 }
-const fechar = `<button class="sec" onclick="document.getElementById('jr-checkout').remove()">Fechar</button>`;
-const cadeado = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const seloSeguro = `<div class="selo"><b>${cadeado} Pagamento seguro via Mercado Pago</b><span>Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido. Pix e cartão de crédito.</span></div>`;
+
+// Máscara (99) 99999-9999, aceitando colar com +55.
+function mascaraWhats(valor) {
+  let n = String(valor || '').replace(/\D/g, '');
+  if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+  n = n.slice(0, 11);
+  if (n.length <= 2) return n ? `(${n}` : '';
+  if (n.length <= 6) return `(${n.slice(0, 2)}) ${n.slice(2)}`;
+  if (n.length <= 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
+  return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
+}
+function whatsValido(valor) {
+  let n = String(valor || '').replace(/\D/g, '');
+  if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+  return n.length === 10 || n.length === 11;
+}
+function ligarMascaraWhats(input) {
+  input.value = mascaraWhats(input.value);
+  input.addEventListener('input', () => {
+    input.value = mascaraWhats(input.value);
+    input.classList.remove('invalido');
+  });
+}
+function marcarErro(input, erroEl, mensagem) {
+  input.classList.add('invalido');
+  erroEl.textContent = mensagem;
+  erroEl.classList.add('on');
+  input.focus();
+}
 
 async function telaDownload(pedido, token, jaLiberado = false) {
   const titulo = jaLiberado ? 'Você já tem essa atualização liberada ✅' : 'Pagamento aprovado ✅';
   const texto = jaLiberado
     ? 'Encontramos seu pagamento dentro do prazo de 7 dias, então não geramos uma nova cobrança. Seu download continua liberado, em até 2 dispositivos.'
     : 'Sua atualização de dezembro está liberada. Você tem até 7 dias para baixar, em até 2 dispositivos.';
-  modal(`<h3>${titulo}</h3><p>${texto}</p><button id="jr-baixar">Prossiga para a tela de download</button>${fechar}`);
-  document.getElementById('jr-baixar').onclick = async () => {
+  const d = modal(`<p class="rotulo">Atualização via link</p><h3>${titulo}</h3><p>${texto}</p>
+    <button class="principal" id="jr-baixar">Prossiga para a tela de download</button>${suporte}`);
+  d.querySelector('#jr-baixar').onclick = async (ev) => {
+    ev.currentTarget.disabled = true;
+    ev.currentTarget.textContent = 'Preparando seu download…';
     try {
       const r = await chamar({ acao: 'baixar', pedido, token, dispositivo: dispositivoId(), nomeAparelho: navigator.platform });
-      modal(`<h3>Download liberado</h3><p>Baixe o arquivo e passe as pastas para o pendrive. Este link de download vale por 2 horas; seu acesso continua válido por 7 dias em até 2 dispositivos.</p><a class="dl" href="${r.link}">Baixar atualização (.zip)</a>${fechar}`);
+      modal(`<p class="rotulo">Atualização via link</p><h3>Download liberado</h3>
+        <p>Baixe o arquivo e passe as pastas para o pendrive. Este link de download vale por 2 horas; seu acesso continua válido por 7 dias, em até 2 dispositivos.</p>
+        <a class="dl" href="${r.link}">Baixar atualização (.zip)</a>${suporte}`);
     } catch (e) {
-      modal(`<h3>Quase lá</h3><p>${e.message}</p><a class="dl" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar no WhatsApp</a>${fechar}`);
+      modal(`<p class="rotulo">Atualização via link</p><h3>Quase lá</h3><p>${e.message}</p>${suporte}`);
     }
   };
 }
@@ -65,7 +139,12 @@ async function aguardarPagamento(pedido, token) {
       const e = await chamar({ acao: 'estado', pedido, token });
       if (e.status === 'pago') return telaDownload(pedido, token);
       if (['expirado', 'cancelado'].includes(e.status)) {
-        modal(`<h3>Pix expirado</h3><p>O prazo do Pix terminou. Gere um novo para concluir a compra.</p>${fechar}`);
+        const d = modal(`<p class="rotulo">Atualização via link</p><h3>Pix expirado</h3>
+          <p>O prazo desse Pix terminou e nada foi cobrado. Gere um novo para concluir a compra.</p>
+          <button class="principal" id="jr-novo-pix">Gerar novo Pix de R$ 11,90</button>
+          <button class="ja-pagou" id="jr-ja-pagou-exp">Já realizou um pagamento? Faça seu download</button>${seloSeguro}`);
+        d.querySelector('#jr-novo-pix').onclick = () => abrirCheckout();
+        d.querySelector('#jr-ja-pagou-exp').onclick = () => abrirJaPagou();
         return;
       }
     } catch { /* tenta de novo no próximo ciclo */ }
@@ -73,49 +152,111 @@ async function aguardarPagamento(pedido, token) {
 }
 
 function abrirCheckout(whatsappPreenchido = '') {
-  const d = modal(`<h3>Atualização via link — R$ 11,90</h3>
-    <p>Pagamento único desta atualização. Depois de pagar o Pix, o download libera aqui na tela. Você tem 7 dias para baixar, em até 2 dispositivos.</p>
-    <label>Seu nome</label><input id="jr-nome" autocomplete="name">
-    <label>Seu WhatsApp (com DDD)</label><input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="84 99999-0000" value="${whatsappPreenchido.replace(/[^0-9+() -]/g, '')}">
-    <label>E-mail (opcional, para o comprovante)</label><input id="jr-email" type="email" autocomplete="email">
-    <button id="jr-pagar">Gerar Pix de R$ 11,90</button>${seloSeguro}${fechar}`);
+  const d = modal(`
+    <p class="rotulo">Atualização via link</p>
+    <h3>Baixe a atualização de dezembro</h3>
+    <div class="preco"><b>R$ 11,90</b><span>pagamento único desta atualização</span></div>
+    <ul class="resumo">
+      <li>${check}<span>Pagou o Pix, o <strong>download libera aqui na tela</strong>, na hora.</span></li>
+      <li>${check}<span>O link de download também vai para o seu <strong>WhatsApp</strong>.</span></li>
+      <li>${check}<span>Você tem <strong>7 dias</strong> para baixar, em até <strong>2 dispositivos</strong>.</span></li>
+      <li>${check}<span>Atualização nova, pagamento novo: sem mensalidade escondida.</span></li>
+    </ul>
+    <label for="jr-nome">Seu nome</label>
+    <input id="jr-nome" autocomplete="name" placeholder="Como podemos te chamar?">
+    <p class="erro-campo" id="jr-erro-nome" role="alert"></p>
+    <label for="jr-whats">Seu WhatsApp <small>(com DDD — é para onde vai o link)</small></label>
+    <input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="(84) 99999-0000" value="${String(whatsappPreenchido).replace(/[^0-9+() -]/g, '')}">
+    <p class="erro-campo" id="jr-erro-whats" role="alert"></p>
+    <label for="jr-email">E-mail <small>(opcional, para o comprovante)</small></label>
+    <input id="jr-email" type="email" autocomplete="email" placeholder="voce@email.com">
+    <p class="erro-campo" id="jr-erro-email" role="alert"></p>
+    <button class="principal" id="jr-pagar">Pagar com Pix — R$ 11,90</button>
+    <button class="ja-pagou" id="jr-ja-pagou">Já realizou um pagamento? Faça seu download</button>
+    ${suporte}${seloSeguro}`);
+  const nomeEl = d.querySelector('#jr-nome');
+  const whatsEl = d.querySelector('#jr-whats');
+  const emailEl = d.querySelector('#jr-email');
+  ligarMascaraWhats(whatsEl);
+  [nomeEl, emailEl].forEach((el) => el.addEventListener('input', () => el.classList.remove('invalido')));
+  d.querySelector('#jr-ja-pagou').onclick = () => abrirJaPagou(whatsEl.value);
   d.querySelector('#jr-pagar').onclick = async () => {
-    const nome = d.querySelector('#jr-nome').value;
-    const whatsapp = d.querySelector('#jr-whats').value;
-    const email = d.querySelector('#jr-email').value;
-    modal('<h3>Conferindo seus dados…</h3><p>Um instante. Se você já pagou esta atualização e ainda está no prazo, não cobramos de novo.</p>');
+    const nome = nomeEl.value.trim();
+    const whatsapp = whatsEl.value;
+    const email = emailEl.value.trim();
+    if (nome.length < 2) return marcarErro(nomeEl, d.querySelector('#jr-erro-nome'), 'Informe seu nome para continuar.');
+    if (!whatsValido(whatsapp)) return marcarErro(whatsEl, d.querySelector('#jr-erro-whats'), 'Confira o WhatsApp: precisa ter DDD + número, ex.: (84) 99999-0000.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return marcarErro(emailEl, d.querySelector('#jr-erro-email'), 'Confira o e-mail ou deixe o campo vazio.');
+    modal(`<p class="rotulo">Atualização via link</p><h3>Conferindo seus dados…</h3>
+      <p>Um instante. Se você já pagou esta atualização e ainda está no prazo, não cobramos de novo.</p>
+      <p class="aguardando"><span class="girando" aria-hidden="true"></span> Conferindo…</p>`);
     try {
       const r = await chamar({ acao: 'criar', nome, whatsapp, email, origem: 'lp-atualizacao' });
       if (r.jaLiberado) return telaDownload(r.pedido, r.token, true);
-      modal(`<h3>Pague com Pix — R$ 11,90</h3><p>Escaneie o QR Code ou use o copia e cola. Assim que o pagamento aprovar, esta tela libera o download automaticamente.</p>
+      const d2 = modal(`
+        <p class="rotulo">Atualização via link</p>
+        <h3>Pague com Pix — R$ 11,90</h3>
+        <p>Escaneie o QR Code com o app do seu banco ou use o copia e cola. Assim que o pagamento aprovar, <strong>esta tela libera o download automaticamente</strong> — não feche esta janela.</p>
         ${r.qrBase64 ? `<img class="qr" alt="QR Code Pix" src="data:image/png;base64,${r.qrBase64}">` : ''}
-        <textarea readonly id="jr-copia">${r.copiaECola || ''}</textarea>
-        <button id="jr-copiar">Copiar código Pix</button><p>Aguardando pagamento…</p>${seloSeguro}${fechar}`);
-      document.getElementById('jr-copiar').onclick = () => navigator.clipboard?.writeText(r.copiaECola || '');
+        <textarea readonly id="jr-copia" aria-label="Código Pix copia e cola">${r.copiaECola || ''}</textarea>
+        <button class="principal" id="jr-copiar">Copiar código Pix</button>
+        <p class="aguardando"><span class="girando" aria-hidden="true"></span> Aguardando pagamento… libera na hora.</p>
+        <button class="ja-pagou" id="jr-ja-pagou-pix">Já realizou um pagamento? Faça seu download</button>
+        ${suporte}${seloSeguro}`);
+      d2.querySelector('#jr-copiar').onclick = async (ev) => {
+        try {
+          await navigator.clipboard.writeText(r.copiaECola || '');
+          ev.currentTarget.textContent = 'Código copiado ✅';
+          setTimeout(() => { ev.currentTarget.textContent = 'Copiar código Pix'; }, 2500);
+        } catch { d2.querySelector('#jr-copia').select(); }
+      };
+      d2.querySelector('#jr-ja-pagou-pix').onclick = () => abrirJaPagou(whatsapp);
       aguardarPagamento(r.pedido, r.token);
     } catch (e) {
-      modal(`<h3>Pagamento indisponível no momento</h3><p>O Pix não pôde ser gerado agora e você não foi cobrado. Tente de novo em instantes.</p><button onclick="document.getElementById('jr-checkout').remove()">Tentar de novo</button><a class="dl sec" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Precisa de ajuda? Suporte no WhatsApp</a>${fechar}`);
+      const d3 = modal(`<p class="rotulo">Atualização via link</p><h3>Pagamento indisponível no momento</h3>
+        <p>O Pix não pôde ser gerado agora e <strong>você não foi cobrado</strong>. Tente de novo em instantes.</p>
+        <button class="principal" id="jr-tentar">Tentar de novo</button>
+        <button class="ja-pagou" id="jr-ja-pagou-erro">Já realizou um pagamento? Faça seu download</button>
+        ${suporte}${seloSeguro}`);
+      d3.querySelector('#jr-tentar').onclick = () => abrirCheckout(whatsapp);
+      d3.querySelector('#jr-ja-pagou-erro').onclick = () => abrirJaPagou(whatsapp);
     }
   };
 }
 
-function abrirJaPagou() {
-  const d = modal(`<h3>Já pagou? Faça seu download</h3>
-    <p>Informe o WhatsApp usado na compra para confirmar. Se o pagamento estiver dentro do prazo de 7 dias, liberamos o download aqui, em até 2 dispositivos.</p>
-    <label>Seu WhatsApp (com DDD)</label><input id="jr-whats-pago" inputmode="tel" autocomplete="tel" placeholder="84 99999-0000">
-    <button id="jr-confirmar-pago">Confirmar e baixar</button>${fechar}`);
+function abrirJaPagou(whatsappPreenchido = '') {
+  const d = modal(`
+    <p class="rotulo">Atualização via link</p>
+    <h3>Já realizou um pagamento?</h3>
+    <p>Informe o WhatsApp usado na compra. Se o pagamento estiver dentro do prazo de 7 dias, liberamos seu download aqui, em até 2 dispositivos — sem cobrar de novo.</p>
+    <label for="jr-whats-pago">Seu WhatsApp <small>(com DDD)</small></label>
+    <input id="jr-whats-pago" inputmode="tel" autocomplete="tel" placeholder="(84) 99999-0000" value="${String(whatsappPreenchido).replace(/[^0-9+() -]/g, '')}">
+    <p class="erro-campo" id="jr-erro-whats-pago" role="alert"></p>
+    <button class="principal" id="jr-confirmar-pago">Confirmar e baixar</button>
+    <button class="ja-pagou" id="jr-ainda-nao">Ainda não paguei — quero comprar por R$ 11,90</button>
+    ${suporte}${seloSeguro}`);
+  const whatsEl = d.querySelector('#jr-whats-pago');
+  ligarMascaraWhats(whatsEl);
+  d.querySelector('#jr-ainda-nao').onclick = () => abrirCheckout(whatsEl.value);
   d.querySelector('#jr-confirmar-pago').onclick = async () => {
-    const whatsapp = d.querySelector('#jr-whats-pago').value;
-    modal('<h3>Conferindo seu pagamento…</h3><p>Um instante.</p>');
+    const whatsapp = whatsEl.value;
+    if (!whatsValido(whatsapp)) return marcarErro(whatsEl, d.querySelector('#jr-erro-whats-pago'), 'Confira o WhatsApp: precisa ter DDD + número, ex.: (84) 99999-0000.');
+    modal(`<p class="rotulo">Atualização via link</p><h3>Conferindo seu pagamento…</h3>
+      <p class="aguardando"><span class="girando" aria-hidden="true"></span> Um instante.</p>`);
     try {
       const r = await chamar({ acao: 'consultar', whatsapp });
       if (r.jaLiberado) return telaDownload(r.pedido, r.token, true);
       const titulo = r.situacao === 'vencido' ? 'Prazo de download vencido' : 'Pagamento não localizado';
-      modal(`<h3>${titulo}</h3><p>${r.mensagem}</p><button id="jr-gerar-pagamento">Gerar pagamento de R$ 11,90</button>${fechar}`);
-      document.getElementById('jr-gerar-pagamento').onclick = () => abrirCheckout(whatsapp);
+      const d2 = modal(`<p class="rotulo">Atualização via link</p><h3>${titulo}</h3><p>${r.mensagem}</p>
+        <button class="principal" id="jr-gerar-pagamento">Gerar pagamento de R$ 11,90</button>
+        <button class="ja-pagou" id="jr-tentar-outro">Tentar com outro WhatsApp</button>
+        ${suporte}${seloSeguro}`);
+      d2.querySelector('#jr-gerar-pagamento').onclick = () => abrirCheckout(whatsapp);
+      d2.querySelector('#jr-tentar-outro').onclick = () => abrirJaPagou();
     } catch (e) {
-      modal(`<h3>Não foi possível conferir</h3><p>${e.message}</p><button id="jr-tentar-pago">Tentar de novo</button>${fechar}`);
-      document.getElementById('jr-tentar-pago').onclick = abrirJaPagou;
+      const d2 = modal(`<p class="rotulo">Atualização via link</p><h3>Não foi possível conferir</h3><p>${e.message}</p>
+        <button class="principal" id="jr-tentar-pago">Tentar de novo</button>${suporte}`);
+      d2.querySelector('#jr-tentar-pago').onclick = () => abrirJaPagou(whatsapp);
     }
   };
 }
@@ -128,7 +269,7 @@ function inserirSelo() {
     const selo = document.createElement('p');
     selo.innerHTML = `${cadeado} <strong>Pagamento seguro via Mercado Pago</strong> · Pix e cartão`;
     selo.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:7px;margin:12px auto 0;color:#b9c4d0;font:inherit;font-size:14px;text-align:center';
-    selo.querySelector('svg').style.color = '#22c55e';
+    selo.querySelector('svg').style.color = '#00c2ff';
     b.insertAdjacentElement('afterend', selo);
   });
 }
@@ -141,7 +282,7 @@ function inserirJaPagou() {
     b.dataset.jrJaPagou = '1';
     const link = document.createElement('button');
     link.type = 'button';
-    link.textContent = 'Já pagou? Clique aqui e faça seu download';
+    link.textContent = 'Já realizou um pagamento? Faça seu download';
     link.style.cssText = 'display:block;margin:10px auto 0;background:none;border:0;color:#7fd4ff;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px';
     link.onclick = (e) => { e.preventDefault(); e.stopPropagation(); abrirJaPagou(); };
     b.insertAdjacentElement('afterend', link);
