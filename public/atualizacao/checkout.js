@@ -96,7 +96,24 @@ function modal(html, larga = false) {
     #jr-checkout .mp-marca{color:#38c8ff;font-weight:800;letter-spacing:-.01em}
     #jr-checkout .pix-titulo{display:inline-flex;align-items:center;gap:9px;flex-wrap:nowrap;white-space:nowrap;vertical-align:middle}
     #jr-checkout .pix-titulo b{color:#fff;line-height:1}
-    #jr-checkout .resumo-pedido{padding-bottom:22px}
+    #jr-checkout .resumo-pedido{padding-bottom:22px;background:#fff;border-color:#fff;color:#0f2233;box-shadow:0 18px 45px rgba(0,0,0,.35)}
+    #jr-checkout .resumo-pedido h4{color:#0b1f33}
+    #jr-checkout .resumo-pedido .linha{color:#334155}
+    #jr-checkout .resumo-pedido .linha small{color:#64748b!important}
+    #jr-checkout .resumo-pedido .linha.total{border-top-color:#e2e8f0;color:#0b1f33}
+    #jr-checkout .resumo-pedido .aceite{color:#334155}
+    #jr-checkout .resumo-pedido .aceite a{color:#0369a1;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+    #jr-checkout .resumo-pedido .erro-campo{color:#dc2626}
+    #jr-checkout .resumo-pedido button.principal{background:#16a34a;color:#fff;box-shadow:0 8px 20px rgba(22,163,74,.25)}
+    #jr-checkout .resumo-pedido .ja-pagou{color:#0369a1}
+    #jr-checkout .resumo-pedido .ja-pagou:hover{color:#075985}
+    #jr-checkout .resumo-pedido .selo{border-color:#bae6fd;background:#f0f9ff}
+    #jr-checkout .resumo-pedido .selo-icone{background:#e0f2fe;color:#0284c7}
+    #jr-checkout .resumo-pedido .selo-textos strong{color:#0f2233}
+    #jr-checkout .resumo-pedido .selo-textos span{color:#475569}
+    #jr-checkout .resumo-pedido .mp-marca{color:#0284c7}
+    #jr-checkout .resumo-pedido .duvida{display:block;width:100%;box-sizing:border-box;padding:13px;border:1px solid #cbd5e1;border-radius:13px;background:#f8fafc;color:#0f2233;font-size:14.5px;font-weight:600;text-align:center;text-decoration:none}
+    #jr-checkout .resumo-pedido .duvida:hover{border-color:#94a3b8;background:#f1f5f9}
     #jr-checkout .resumo-pedido .duvida{margin-top:16px;margin-bottom:4px;padding-bottom:2px}
     #jr-checkout .pix-titulo .tag{display:inline-flex;align-items:center}
     #jr-checkout .resumo-pedido .linha{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;text-align:left}

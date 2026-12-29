@@ -17,15 +17,15 @@ const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', curr
  * Selo de confiança do pagamento: rodapé informativo discreto,
  * sem caixa nem cara de botão (texto limpo, sem certificação inventada).
  */
-function SeloPagamentoSeguro() {
+function SeloPagamentoSeguro({ claro = false }: { claro?: boolean }) {
   return (
-    <footer className="mt-4 flex items-center gap-2.5 rounded-2xl border border-ciano-brilho/30 bg-ciano-brilho/[0.07] p-3.5 text-left">
-      <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ciano-brilho/15 text-ciano-brilho">
+    <footer className={`mt-4 flex items-center gap-2.5 rounded-2xl border p-3.5 text-left ${claro ? 'border-sky-200 bg-sky-50' : 'border-ciano-brilho/30 bg-ciano-brilho/[0.07]'}`}>
+      <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${claro ? 'bg-sky-100 text-sky-600' : 'bg-ciano-brilho/15 text-ciano-brilho'}`}>
         <ShieldCheck size={20} />
       </span>
       <span className="min-w-0">
-        <strong className="block whitespace-nowrap text-[13.5px] font-bold leading-snug text-white max-[380px]:whitespace-normal max-[380px]:text-balance">Pagamento seguro via Mercado Pago</strong>
-        <span className="mt-0.5 block text-[12.5px] leading-normal text-texto-2">Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido.</span>
+        <strong className={`block whitespace-nowrap text-[13.5px] font-bold leading-snug max-[380px]:whitespace-normal max-[380px]:text-balance ${claro ? 'text-slate-900' : 'text-white'}`}>Pagamento seguro via Mercado Pago</strong>
+        <span className={`mt-0.5 block text-[12.5px] leading-normal ${claro ? 'text-slate-600' : 'text-texto-2'}`}>Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido.</span>
       </span>
     </footer>
   );
@@ -272,21 +272,21 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             )}
           </section>
 
-          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/12 bg-white/[0.04] p-5 md:sticky md:top-0">
-            <h4 className="text-[17px] font-extrabold tracking-tight text-white">Resumo do pedido</h4>
-            <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-texto-2">
+          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white bg-white p-5 text-slate-900 shadow-[0_18px_45px_rgba(0,0,0,0.35)] md:sticky md:top-0">
+            <h4 className="text-[17px] font-extrabold tracking-tight text-slate-950">Resumo do pedido</h4>
+            <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-slate-600">
               <span>
                 Assinatura JR Player
-                <span className="block text-xs">{metodo === 'cartao' ? 'Cartão · renova todo mês' : 'Pix · vale por 1 mês'}</span>
+                <span className="block text-xs text-slate-500">{metodo === 'cartao' ? 'Cartão · renova todo mês' : 'Pix · vale por 1 mês'}</span>
               </span>
               <span>{preco ? reais(preco) : '—'}</span>
             </div>
-            <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/12 pt-4 text-base font-extrabold text-white">
+            <div className="mt-4 flex items-center justify-between gap-4 border-t border-slate-200 pt-4 text-base font-extrabold text-slate-950">
               <span>Total hoje</span>
               <span>{preco ? reais(preco) : '—'}</span>
             </div>
 
-            <label className="mt-5 flex cursor-pointer items-start gap-2.5 text-[13.5px] leading-relaxed text-texto-2">
+            <label className="mt-5 flex cursor-pointer items-start gap-2.5 text-[13.5px] leading-relaxed text-slate-600">
               <input
                 type="checkbox"
                 checked={aceite}
@@ -295,13 +295,13 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               />
               <span>
                 Li e aceito os{' '}
-                <a href="/termos/" target="_blank" rel="noopener" className="text-ciano-brilho underline-offset-2 hover:underline">Termos de Uso</a>{' '}
+                <a href="/termos/" target="_blank" rel="noopener" className="font-semibold text-sky-700 underline underline-offset-2 hover:text-sky-800">Termos de Uso</a>{' '}
                 e a{' '}
-                <a href="/privacidade/" target="_blank" rel="noopener" className="text-ciano-brilho underline-offset-2 hover:underline">Política de Privacidade</a>.
+                <a href="/privacidade/" target="_blank" rel="noopener" className="font-semibold text-sky-700 underline underline-offset-2 hover:text-sky-800">Política de Privacidade</a>.
               </span>
             </label>
             {erroAceite && (
-              <p role="alert" className="mt-2 text-[13px] text-pico">Aceite os Termos de Uso e a Política de Privacidade para continuar.</p>
+              <p role="alert" className="mt-2 text-[13px] font-medium text-red-600">Aceite os Termos de Uso e a Política de Privacidade para continuar.</p>
             )}
 
             <button
@@ -324,13 +324,13 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               {!logado ? 'Criar conta grátis e assinar' : metodo === 'cartao' ? 'Continuar com cartão' : `Gerar Pix${preco ? ` de ${reais(preco)}` : ''}`}
             </button>
 
-            <p className="mt-3 text-center text-sm text-texto-2">Cancele quando quiser, sem multa.</p>
-            <SeloPagamentoSeguro />
+            <p className="mt-3 text-center text-sm text-slate-500">Cancele quando quiser, sem multa.</p>
+            <SeloPagamentoSeguro claro />
             <a
               href="https://wa.me/5584999250865"
               target="_blank"
               rel="noopener"
-              className="mt-4 flex h-12 w-full items-center justify-center rounded-xl border border-white/15 text-sm font-semibold text-texto-2 transition-colors hover:border-ciano-brilho hover:text-white"
+              className="mt-4 flex h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-100"
             >
               Dúvida? Falar no WhatsApp
             </a>
