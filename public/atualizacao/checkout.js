@@ -25,13 +25,38 @@ const seloSeguro = `<footer class="selo">
 </footer>`;
 const suporte = `<p class="suporte">Precisa de ajuda? <a href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a></p>`;
 
-function modal(html) {
+function modal(html, larga = false) {
   document.getElementById('jr-checkout')?.remove();
   const d = document.createElement('div');
   d.id = 'jr-checkout';
   d.innerHTML = `<style>
     #jr-checkout{position:fixed;inset:0;background:rgba(2,10,18,.78);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,-apple-system,sans-serif}
     #jr-checkout .cx{position:relative;background:linear-gradient(180deg,#0b2136,#081826);color:#f2f7fb;border:1px solid #1c4258;border-radius:20px;max-width:440px;width:100%;padding:26px 24px 20px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.5);box-sizing:border-box}
+    #jr-checkout .cx.larga{max-width:880px;padding:28px}
+    #jr-checkout .pedido{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.09)}
+    #jr-checkout .pedido h3{margin:0}
+    #jr-checkout .pedido .produto{color:#b6c6d9;font-size:15px}
+    #jr-checkout .pedido .valor{margin-left:auto;font-size:22px;font-weight:800}
+    #jr-checkout .colunas{display:grid;grid-template-columns:1fr 300px;gap:28px;margin-top:6px}
+    #jr-checkout .etapa{margin-top:22px}
+    #jr-checkout .etapa-titulo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800}
+    #jr-checkout .etapa-num{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#00aeff;color:#041527;font-size:14px;font-weight:800;flex:0 0 auto}
+    #jr-checkout .metodo{display:flex;gap:12px;align-items:flex-start;width:100%;box-sizing:border-box;margin-top:14px;padding:16px;border:1.5px solid #00aeff;border-radius:14px;background:rgba(0,174,255,.08);color:#f2f7fb;text-align:left;cursor:pointer;font:inherit}
+    #jr-checkout .metodo .radio{width:20px;height:20px;border:2px solid #00aeff;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;margin-top:2px}
+    #jr-checkout .metodo .radio::after{content:'';width:10px;height:10px;border-radius:50%;background:#00aeff}
+    #jr-checkout .metodo b{font-size:16px}
+    #jr-checkout .metodo span{display:block;margin-top:3px;color:#b6c6d9;font-size:14px;line-height:1.45}
+    #jr-checkout .metodo .tag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(34,197,94,.16);color:#4ade80;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;vertical-align:2px}
+    #jr-checkout .resumo-pedido{align-self:start;position:sticky;top:0;margin-top:22px;padding:18px;border:1px solid #17384d;border-radius:16px;background:rgba(255,255,255,.03)}
+    #jr-checkout .resumo-pedido h4{margin:0 0 12px;font-size:16px}
+    #jr-checkout .linha{display:flex;justify-content:space-between;gap:14px;padding:7px 0;font-size:14.5px;color:#c3d4e4}
+    #jr-checkout .linha.total{border-top:1px solid rgba(255,255,255,.1);margin-top:6px;padding-top:12px;font-size:16px;font-weight:800;color:#fff}
+    #jr-checkout .aceite{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:13.5px;line-height:1.5;color:#b6c6d9;cursor:pointer}
+    #jr-checkout .aceite input{width:18px;height:18px;margin:1px 0 0;flex:0 0 auto;accent-color:#00aeff}
+    #jr-checkout .aceite a{color:#7fd4ff}
+    #jr-checkout button.duvida{display:block;width:100%;margin-top:12px;padding:12px;border:1px solid #21475f;border-radius:12px;background:transparent;color:#d7e6f2;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
+    #jr-checkout button.duvida:hover{border-color:#00aeff}
+    @media(max-width:760px){#jr-checkout .colunas{grid-template-columns:1fr;gap:4px}#jr-checkout .resumo-pedido{position:static;margin-top:24px}#jr-checkout .cx.larga{padding:22px 18px 16px}}
     #jr-checkout .fechar-x{position:absolute;top:10px;right:10px;width:38px;height:38px;padding:0;margin:0;background:none;border:0;color:#9db8cc;font-size:24px;line-height:1;cursor:pointer;border-radius:50%}
     #jr-checkout .fechar-x:hover{color:#fff;background:rgba(255,255,255,.07)}
     #jr-checkout .rotulo{margin:0;color:#00c2ff;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
@@ -72,7 +97,7 @@ function modal(html) {
     @keyframes jr-girar{to{transform:rotate(360deg)}}
     @media(max-width:480px){#jr-checkout{padding:10px;align-items:flex-end}#jr-checkout .cx{padding:22px 18px 16px;border-radius:18px 18px 14px 14px}}
     @media(prefers-reduced-motion:reduce){#jr-checkout .girando{animation:none}}
-  </style><div class="cx" role="dialog" aria-modal="true" aria-label="Checkout da atualização">
+  </style><div class="cx${larga ? ' larga' : ''}" role="dialog" aria-modal="true" aria-label="Checkout da atualização">
     <button type="button" class="fechar-x" aria-label="Fechar" onclick="document.getElementById('jr-checkout').remove()">&times;</button>
     ${html}
   </div>`;
@@ -153,27 +178,52 @@ async function aguardarPagamento(pedido, token) {
 
 function abrirCheckout(whatsappPreenchido = '') {
   const d = modal(`
-    <p class="rotulo">Atualização via link</p>
-    <h3>Baixe a atualização de dezembro</h3>
-    <div class="preco"><b>R$ 11,90</b><span>pagamento único desta atualização</span></div>
-    <ul class="resumo">
-      <li>${check}<span>Pagou o Pix, o <strong>download libera aqui na tela</strong>, na hora.</span></li>
-      <li>${check}<span>O link de download também vai para o seu <strong>WhatsApp</strong>.</span></li>
-      <li>${check}<span>Você tem <strong>7 dias</strong> para baixar, em até <strong>2 dispositivos</strong>.</span></li>
-      <li>${check}<span>Atualização nova, pagamento novo: sem mensalidade escondida.</span></li>
-    </ul>
-    <label for="jr-nome">Seu nome</label>
-    <input id="jr-nome" autocomplete="name" placeholder="Como podemos te chamar?">
-    <p class="erro-campo" id="jr-erro-nome" role="alert"></p>
-    <label for="jr-whats">Seu WhatsApp <small>(com DDD — é para onde vai o link)</small></label>
-    <input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="(84) 99999-0000" value="${String(whatsappPreenchido).replace(/[^0-9+() -]/g, '')}">
-    <p class="erro-campo" id="jr-erro-whats" role="alert"></p>
-    <label for="jr-email">E-mail <small>(opcional, para o comprovante)</small></label>
-    <input id="jr-email" type="email" autocomplete="email" placeholder="voce@email.com">
-    <p class="erro-campo" id="jr-erro-email" role="alert"></p>
-    <button class="principal" id="jr-pagar">Pagar com Pix — R$ 11,90</button>
-    <button class="ja-pagou" id="jr-ja-pagou">Já realizou um pagamento? Faça seu download</button>
-    ${suporte}${seloSeguro}`);
+    <div class="pedido">
+      <div>
+        <p class="rotulo">Seu pedido</p>
+        <h3>Atualização via link</h3>
+        <span class="produto">Repertório de dezembro de 2026 · download em arquivo .zip</span>
+      </div>
+      <span class="valor">R$ 11,90</span>
+    </div>
+    <div class="colunas">
+      <div>
+        <section class="etapa" aria-label="Seus dados">
+          <div class="etapa-titulo"><span class="etapa-num">1</span> Seus dados</div>
+          <label for="jr-nome">Seu nome</label>
+          <input id="jr-nome" autocomplete="name" placeholder="Como podemos te chamar?">
+          <p class="erro-campo" id="jr-erro-nome" role="alert"></p>
+          <label for="jr-whats">Seu WhatsApp <small>(com DDD — é para onde vai o link)</small></label>
+          <input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="(84) 99999-0000" value="${String(whatsappPreenchido).replace(/[^0-9+() -]/g, '')}">
+          <p class="erro-campo" id="jr-erro-whats" role="alert"></p>
+          <label for="jr-email">E-mail <small>(opcional, para o comprovante)</small></label>
+          <input id="jr-email" type="email" autocomplete="email" placeholder="voce@email.com">
+          <p class="erro-campo" id="jr-erro-email" role="alert"></p>
+        </section>
+        <section class="etapa" aria-label="Pagamento">
+          <div class="etapa-titulo"><span class="etapa-num">2</span> Pagamento</div>
+          <button type="button" class="metodo" aria-pressed="true">
+            <span class="radio" aria-hidden="true"></span>
+            <span><b>Pix</b><span class="tag">Aprovação na hora</span>
+            <span>Pagou, o download libera aqui na tela. O link também vai para o seu WhatsApp: 7 dias para baixar, em até 2 dispositivos.</span></span>
+          </button>
+          <p class="dica">Pagamento único desta atualização — sem mensalidade. Atualização nova, pagamento novo.</p>
+        </section>
+      </div>
+      <aside class="resumo-pedido" aria-label="Resumo do pedido">
+        <h4>Resumo do pedido</h4>
+        <div class="linha"><span>Atualização via link<br><small style="color:#8fa9bd">dezembro de 2026</small></span><span>R$ 11,90</span></div>
+        <div class="linha total"><span>Total</span><span>R$ 11,90</span></div>
+        <label class="aceite"><input type="checkbox" id="jr-aceite">
+          <span>Li e aceito os <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
+        </label>
+        <p class="erro-campo" id="jr-erro-aceite" role="alert"></p>
+        <button class="principal" id="jr-pagar" style="margin-top:16px">Pagar com Pix — R$ 11,90</button>
+        <button class="ja-pagou" id="jr-ja-pagou">Já realizou um pagamento? Faça seu download</button>
+        ${seloSeguro}
+        <a class="duvida" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Dúvida? Falar no WhatsApp</a>
+      </aside>
+    </div>`, true);
   const nomeEl = d.querySelector('#jr-nome');
   const whatsEl = d.querySelector('#jr-whats');
   const emailEl = d.querySelector('#jr-email');
@@ -187,6 +237,8 @@ function abrirCheckout(whatsappPreenchido = '') {
     if (nome.length < 2) return marcarErro(nomeEl, d.querySelector('#jr-erro-nome'), 'Informe seu nome para continuar.');
     if (!whatsValido(whatsapp)) return marcarErro(whatsEl, d.querySelector('#jr-erro-whats'), 'Confira o WhatsApp: precisa ter DDD + número, ex.: (84) 99999-0000.');
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return marcarErro(emailEl, d.querySelector('#jr-erro-email'), 'Confira o e-mail ou deixe o campo vazio.');
+    const aceiteEl = d.querySelector('#jr-aceite');
+    if (!aceiteEl.checked) { const e = d.querySelector('#jr-erro-aceite'); e.textContent = 'Aceite os Termos de Uso e a Política de Privacidade para continuar.'; e.classList.add('on'); aceiteEl.focus(); return; }
     modal(`<p class="rotulo">Atualização via link</p><h3>Conferindo seus dados…</h3>
       <p>Um instante. Se você já pagou esta atualização e ainda está no prazo, não cobramos de novo.</p>
       <p class="aguardando"><span class="girando" aria-hidden="true"></span> Conferindo…</p>`);
