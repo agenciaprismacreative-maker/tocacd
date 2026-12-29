@@ -78,13 +78,6 @@ async function changeImage(i){
  schedule()
 }
 preference.onchange=()=>{auto=false;schedule()}
-video.onplaying=()=>{video.classList.add('playing');motion.textContent='Ⅱ Vídeo';motion.setAttribute('aria-label','Pausar vídeo')}
-video.onpause=()=>{motion.textContent='▶ Vídeo';motion.setAttribute('aria-label','Reproduzir vídeo')}
-motion.onclick=()=>{
- auto=false;serial++;schedule()
- if(video.paused)video.play().catch(()=>{motion.hidden=true})
- else{video.pause();video.classList.remove('playing')}
-}
 document.addEventListener('visibilitychange',schedule)
 new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(!visible)video.pause();schedule()}).observe(scene)
 schedule()
