@@ -64,7 +64,7 @@ async function aguardarPagamento(pedido, token) {
 
 function abrirCheckout() {
   const d = modal(`<h3>Atualização via link — R$ 11,90</h3>
-    <p>Pagamento único desta edição. Depois de pagar o Pix, o download libera aqui na tela. Você tem 7 dias para baixar, em até 2 dispositivos.</p>
+    <p>Pagamento único desta atualização. Depois de pagar o Pix, o download libera aqui na tela. Você tem 7 dias para baixar, em até 2 dispositivos.</p>
     <label>Seu nome</label><input id="jr-nome" autocomplete="name">
     <label>Seu WhatsApp (com DDD)</label><input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="84 99999-0000">
     <label>E-mail (opcional, para o comprovante)</label><input id="jr-email" type="email" autocomplete="email">
@@ -114,7 +114,7 @@ if (baixar && baixar.includes('.')) {
   let dados;
   try { dados = await (await fetch('/atualizacao/catalogo.json')).json(); } catch { return; }
   const titulo = document.getElementById('sectionTitle');
-  if (titulo) titulo.textContent = 'Confira as pastas da edição';
+  if (titulo) titulo.textContent = 'Confira as pastas da atualização';
   const busca = document.getElementById('query');
   const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const limpo = (s) => s.replace(/^\d+\s+/, '');

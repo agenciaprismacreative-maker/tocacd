@@ -15,7 +15,7 @@ $('#days').textContent=cfg.dias
 for(const b of document.querySelectorAll('[data-price]'))b.textContent=money(cfg[b.dataset.price])
 const names={download:'Atualização via link',app:'App JR Player'}
 const plans={
- download:{title:'Link direto',badge:'Pagamento único por edição',per:'uma vez, só esta edição',features:['Edição de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'],cta:'Quero o link por R$ 11,90'},
+ download:{title:'Link direto',badge:'Pagamento único desta atualização',per:'uma vez, só esta atualização',features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'],cta:'Quero o link por R$ 11,90'},
  app:{title:'App JR Player',badge:'Atualizações recorrentes',per:'por mês',features:['Atualizações recorrentes no app exclusivo','Ouça direto do celular'],cta:'Quero assinar o app'}
 }
 for(const [k,plan] of Object.entries(plans)){
@@ -31,7 +31,7 @@ for(const [k,plan] of Object.entries(plans)){
 }
 const delivery={
  download:[
- ['card','Pague o Pix de '+money(cfg.download),'Aqui mesmo na página, sem sair dela. É pagamento único desta edição de dezembro: atualização nova é paga novamente.'],
+ ['card','Pague o Pix de '+money(cfg.download),'Aqui mesmo na página, sem sair dela. É pagamento único desta atualização de dezembro: atualização nova é paga novamente.'],
  ['download','Download libera na hora','Pagamento aprovado, o download libera na hora nesta tela. O link também vai pro seu WhatsApp, válido por '+cfg.dias+' dias, em até 2 dispositivos.'],
  ['chat','Passe para o pendrive','Baixe o arquivo, extraia e passe as pastas pro pendrive. Pronto, é só conectar ao som!']
  ],
@@ -213,7 +213,7 @@ function route(){
  else if(hash==='#inicio')window.scrollTo(0,0)
 }
 const waMessages={
- download:'Olá! Quero a atualização de dezembro via link por R$ 11,90 (pagamento único por edição). Pode me passar o pagamento?',
+ download:'Olá! Quero a atualização de dezembro via link por R$ 11,90 (pagamento único desta atualização). Pode me passar o pagamento?',
  app:'Olá! Quero assinar o app JR Player por R$ 35,90/mês, com atualizações recorrentes. Pode me passar o pagamento?'
 }
 function checkout(plan){
