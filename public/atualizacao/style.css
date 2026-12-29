@@ -515,3 +515,12 @@ h2{line-height:1.15;margin-bottom:14px}
  .journey{gap:16px}
  .journey li{padding:20px 18px}
 }
+
+/* Selo sem sobrepor texto + tipografia forte e legível */
+.deal{overflow:visible;margin-top:14px}
+.deal .ribbon{top:-13px;right:20px}
+.deal .heading{padding-right:0!important}
+.deal h3{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;text-transform:none;color:#fff}
+.deal .heading small{font-weight:700;color:#7fd8ff}
+.journey h3,.groupLabel,.groupLabel strong,#grid .item strong{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;color:#fff}
+h2{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;text-transform:none}
