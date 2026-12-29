@@ -31,9 +31,9 @@ for(const [k,plan] of Object.entries(plans)){
 }
 const delivery={
  download:[
- ['chat','Chame no WhatsApp','Toque no botão do link e fale com a gente no WhatsApp. O pagamento de '+money(cfg.download)+' é único e vale só para esta edição de dezembro.'],
- ['card','Pague e receba o link','Assim que o pagamento for confirmado no Mercado Pago, você recebe o link de download no seu WhatsApp. São '+cfg.dias+' dias para baixar.'],
- ['download','Passe para o pendrive','Baixe o arquivo, extraia as pastas e copie para o seu pendrive. Pronto, é só conectar ao som! Quando sair uma nova atualização, ela é paga novamente.']
+ ['card','Pague o Pix de '+money(cfg.download),'Aqui mesmo na página, sem sair dela. É pagamento único desta edição de dezembro: atualização nova é paga novamente.'],
+ ['download','Download libera na hora','Pagamento aprovado, o download libera na hora nesta tela. O link também vai pro seu WhatsApp, válido por '+cfg.dias+' dias, em até 2 dispositivos.'],
+ ['chat','Passe para o pendrive','Baixe o arquivo, extraia e passe as pastas pro pendrive. Pronto, é só conectar ao som!']
  ],
  app:[
  ['chat','Chame no WhatsApp','Toque no botão do app e fale com a gente no WhatsApp para assinar por '+money(cfg.app)+' por mês.'],

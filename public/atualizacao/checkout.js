@@ -106,3 +106,87 @@ if (baixar && baixar.includes('.')) {
     })
     .catch(() => modal(`<h3>Link inválido</h3><p>Confira o link recebido ou fale com a gente no WhatsApp.</p><a class="dl" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar no WhatsApp</a>${fechar}`));
 }
+
+// Catálogo dinâmico: estilos expansíveis, busca e filtros (só nomes de pastas).
+(async () => {
+  const secao = document.getElementById('repertorio');
+  if (!secao) return;
+  let dados;
+  try { dados = await (await fetch('/atualizacao/catalogo.json')).json(); } catch { return; }
+  const titulo = document.getElementById('sectionTitle');
+  if (titulo) titulo.textContent = 'Confira as pastas da edição';
+  const busca = document.getElementById('query');
+  const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const limpo = (s) => s.replace(/^\d+\s+/, '');
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    #jr-catalogo{margin-top:18px}
+    #jr-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+    #jr-filtros button{border:1px solid #1d4e68;background:#072539;color:#cfe9f7;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
+    #jr-filtros button[aria-pressed="true"]{background:#00aeff;color:#041527;font-weight:700}
+    #jr-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start}
+    .jr-estilo{border:1px solid #17384d;background:#081826;border-radius:14px;overflow:hidden}
+    .jr-estilo>button{width:100%;text-align:left;background:none;border:0;color:#f2f7fb;padding:16px;cursor:pointer;display:grid;gap:6px}
+    .jr-estilo h3{margin:0;font-size:19px;line-height:1.25}
+    .jr-meta{color:#8fb8cf;font-size:13px}
+    .jr-seta{float:right;color:#00aeff;transition:transform .25s}
+    .jr-estilo.aberto .jr-seta{transform:rotate(180deg)}
+    .jr-pastas{list-style:none;margin:0;padding:0 16px 14px;display:none}
+    .jr-estilo.aberto .jr-pastas{display:block}
+    .jr-pastas li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #122c40;color:#c7d8e6;font-size:14px}
+    .jr-pastas b{color:#7fd4ff;font-weight:600;white-space:nowrap}
+    #jr-vazio{color:#b6c6d9;padding:18px 0}
+    @media(max-width:640px){#jr-grade{grid-template-columns:1fr}}
+    @media(prefers-reduced-motion:reduce){.jr-seta{transition:none}}`;
+  document.head.appendChild(estilo);
+  const wrap = document.createElement('div');
+  wrap.id = 'jr-catalogo';
+  wrap.innerHTML = '<div id="jr-filtros" role="group" aria-label="Filtrar estilos"></div><div id="jr-grade"></div><p id="jr-vazio" hidden>Nenhuma pasta encontrada. Tente outro artista ou estilo.</p>';
+  const antigoStyles = document.getElementById('styles');
+  const antigoGrid = document.getElementById('grid');
+  const antigoMore = document.getElementById('more');
+  const antigoCrumb = document.getElementById('crumb');
+  [antigoStyles, antigoGrid, antigoMore, antigoCrumb].forEach((el) => { if (el) el.style.display = 'none'; });
+  secao.appendChild(wrap);
+  const grade = wrap.querySelector('#jr-grade');
+  const filtros = wrap.querySelector('#jr-filtros');
+  const vazio = wrap.querySelector('#jr-vazio');
+  let filtro = 'todos';
+  const botoesFiltro = [['todos', 'Todos'], ['grandes', 'Mais músicas'], ['artistas', 'Com pastas de artistas']];
+  for (const [valor, rotulo] of botoesFiltro) {
+    const b = document.createElement('button');
+    b.textContent = rotulo; b.dataset.filtro = valor;
+    b.setAttribute('aria-pressed', String(valor === filtro));
+    b.onclick = () => { filtro = valor; filtros.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); };
+    filtros.appendChild(b);
+  }
+  function render() {
+    const termo = norm(busca?.value || '');
+    let lista = dados.folders.map((f) => {
+      const filhos = (f.children || []).filter((c) => !termo || norm(c.name).includes(termo) || norm(f.name).includes(termo));
+      return { ...f, filhos, bate: !termo || norm(f.name).includes(termo) || filhos.length > 0 };
+    }).filter((f) => f.bate);
+    if (filtro === 'grandes') lista = [...lista].sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 8);
+    if (filtro === 'artistas') lista = lista.filter((f) => (f.children || []).length >= 10);
+    grade.replaceChildren();
+    vazio.hidden = lista.length > 0;
+    for (const f of lista) {
+      const card = document.createElement('article');
+      card.className = 'jr-estilo' + (termo ? ' aberto' : '');
+      const pastas = (termo ? f.filhos : f.children) || [];
+      card.innerHTML = `<button type="button" aria-expanded="${termo ? 'true' : 'false'}">
+          <h3>${limpo(f.name)}<span class="jr-seta">▾</span></h3>
+          <span class="jr-meta">${(f.n || 0).toLocaleString('pt-BR')} músicas · ${(f.children || []).length} pastas</span>
+        </button>
+        <ul class="jr-pastas">${pastas.length ? pastas.map((c) => `<li><span>${limpo(c.name)}</span>${c.n ? `<b>${c.n}</b>` : ''}</li>`).join('') : '<li><span>Pastas direto neste estilo</span></li>'}</ul>`;
+      const botao = card.querySelector('button');
+      botao.onclick = () => {
+        const aberto = card.classList.toggle('aberto');
+        botao.setAttribute('aria-expanded', String(aberto));
+      };
+      grade.appendChild(card);
+    }
+  }
+  if (busca) busca.addEventListener('input', render);
+  render();
+})();
