@@ -237,8 +237,4 @@ watch.observe($('#opcoes'))
 
 
 
-const zoom=$('#screenZoom')
-$('.playerShot').onclick=()=>zoom.showModal()
-zoom.querySelector('button').onclick=()=>zoom.close()
-zoom.onclick=e=>{if(e.target===zoom)zoom.close()}
 new IntersectionObserver(([entry])=>entry.target.classList.toggle('in-view',entry.isIntersecting),{rootMargin:'70px 0px 0px 0px'}).observe(document.querySelector('.deviceActions'))
