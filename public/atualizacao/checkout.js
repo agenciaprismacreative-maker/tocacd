@@ -66,11 +66,11 @@ async function aguardarPagamento(pedido, token) {
   }
 }
 
-function abrirCheckout() {
+function abrirCheckout(whatsappPreenchido = '') {
   const d = modal(`<h3>Atualização via link — R$ 11,90</h3>
     <p>Pagamento único desta atualização. Depois de pagar o Pix, o download libera aqui na tela. Você tem 7 dias para baixar, em até 2 dispositivos.</p>
     <label>Seu nome</label><input id="jr-nome" autocomplete="name">
-    <label>Seu WhatsApp (com DDD)</label><input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="84 99999-0000">
+    <label>Seu WhatsApp (com DDD)</label><input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="84 99999-0000" value="${whatsappPreenchido.replace(/[^0-9+() -]/g, '')}">
     <label>E-mail (opcional, para o comprovante)</label><input id="jr-email" type="email" autocomplete="email">
     <button id="jr-pagar">Gerar Pix de R$ 11,90</button>${fechar}`);
   d.querySelector('#jr-pagar').onclick = async () => {
@@ -92,6 +92,43 @@ function abrirCheckout() {
     }
   };
 }
+
+function abrirJaPagou() {
+  const d = modal(`<h3>Já pagou? Faça seu download</h3>
+    <p>Informe o WhatsApp usado na compra para confirmar. Se o pagamento estiver dentro do prazo de 7 dias, liberamos o download aqui, em até 2 dispositivos.</p>
+    <label>Seu WhatsApp (com DDD)</label><input id="jr-whats-pago" inputmode="tel" autocomplete="tel" placeholder="84 99999-0000">
+    <button id="jr-confirmar-pago">Confirmar e baixar</button>${fechar}`);
+  d.querySelector('#jr-confirmar-pago').onclick = async () => {
+    const whatsapp = d.querySelector('#jr-whats-pago').value;
+    modal('<h3>Conferindo seu pagamento…</h3><p>Um instante.</p>');
+    try {
+      const r = await chamar({ acao: 'consultar', whatsapp });
+      if (r.jaLiberado) return telaDownload(r.pedido, r.token, true);
+      const titulo = r.situacao === 'vencido' ? 'Prazo de download vencido' : 'Pagamento não localizado';
+      modal(`<h3>${titulo}</h3><p>${r.mensagem}</p><button id="jr-gerar-pagamento">Gerar pagamento de R$ 11,90</button>${fechar}`);
+      document.getElementById('jr-gerar-pagamento').onclick = () => abrirCheckout(whatsapp);
+    } catch (e) {
+      modal(`<h3>Não foi possível conferir</h3><p>${e.message}</p><button id="jr-tentar-pago">Tentar de novo</button>${fechar}`);
+      document.getElementById('jr-tentar-pago').onclick = abrirJaPagou;
+    }
+  };
+}
+
+// Caminho visível ao lado de cada botão de compra do link.
+function inserirJaPagou() {
+  document.querySelectorAll('[data-buy="download"]').forEach((b) => {
+    if (b.dataset.jrJaPagou) return;
+    b.dataset.jrJaPagou = '1';
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.textContent = 'Já pagou? Clique aqui e faça seu download';
+    link.style.cssText = 'display:block;margin:10px auto 0;background:none;border:0;color:#7fd4ff;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px';
+    link.onclick = (e) => { e.preventDefault(); e.stopPropagation(); abrirJaPagou(); };
+    b.insertAdjacentElement('afterend', link);
+  });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inserirJaPagou);
+else inserirJaPagou();
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-buy="download"]');
