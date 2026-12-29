@@ -16,7 +16,7 @@ async function chamar(corpo) {
 
 const cadeado = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const escudo = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
-const iconePix = '<img src="/atualizacao/pix-logo-branca.svg" alt="" aria-hidden="true" width="52" height="19" style="display:block;background:transparent">'; const iconePixAntigo = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.6" transform="rotate(45 12 12)" stroke="#2ee6a8" stroke-width="2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.2" transform="rotate(45 12 12)" fill="#2ee6a8"/></svg>';
+const iconePix = '<img src="/atualizacao/pix-logo-branca.svg" alt="Pix" width="52" height="19" style="display:block;background:transparent">'; const iconePixAntigo = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.6" transform="rotate(45 12 12)" stroke="#2ee6a8" stroke-width="2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.2" transform="rotate(45 12 12)" fill="#2ee6a8"/></svg>';
 const check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
 
 // Selo discreto de rodapé: ícone + texto, sem caixa e sem cara de botão.
@@ -50,11 +50,11 @@ function modal(html, larga = false) {
     #jr-checkout .etapa-titulo{display:flex;align-items:center;gap:11px;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:800;letter-spacing:-.01em;color:#fff}
     #jr-checkout .etapa-num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#00aeff;color:#041527;font-size:14px;font-weight:800;flex:0 0 auto}
     #jr-checkout .metodo{display:flex;gap:14px;align-items:flex-start;width:100%;box-sizing:border-box;margin-top:16px;padding:18px;border:1.5px solid #00aeff;border-radius:16px;background:rgba(0,174,255,.08);color:#f2f7fb;text-align:left;cursor:pointer;font:inherit}
-    #jr-checkout .metodo .radio{width:20px;height:20px;border:2px solid #00aeff;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;margin-top:3px}
+    #jr-checkout .metodo .radio{width:20px;height:20px;border:2px solid #00aeff;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;margin-top:1px}
     #jr-checkout .metodo .radio::after{content:'';width:10px;height:10px;border-radius:50%;background:#00aeff}
     #jr-checkout .metodo b{font-size:16.5px;line-height:1.35}
-    #jr-checkout .metodo span{display:block;margin-top:5px;color:#b6c6d9;font-size:14.5px;line-height:1.6}
-    #jr-checkout .metodo .tag{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.16);color:#4ade80;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;vertical-align:2px}
+    #jr-checkout .metodo .metodo-desc{display:block;margin-top:6px;color:#b6c6d9;font-size:14.5px;line-height:1.6}
+    #jr-checkout .metodo .tag{display:inline-block;margin-left:0;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.16);color:#4ade80;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;vertical-align:2px}
     #jr-checkout .resumo-pedido{align-self:start;position:sticky;top:0;margin-top:26px;padding:20px;border:1px solid #21475f;border-radius:18px;background:rgba(255,255,255,.04)}
     #jr-checkout .resumo-pedido h4{margin:0 0 14px;font-size:17px;font-weight:800}
     #jr-checkout .linha{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-size:14.5px;line-height:1.55;color:#c3d4e4}
@@ -88,11 +88,11 @@ function modal(html, larga = false) {
     #jr-checkout .ja-pagou:hover{color:#b8e8ff}
     #jr-checkout .suporte{margin-top:14px;text-align:center;font-size:14px;line-height:1.6;color:#8fa9bd}
     #jr-checkout .suporte a{color:#d7e6f2;font-weight:600}
-    #jr-checkout .selo{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px 16px;border:1px solid rgba(56,200,255,.45);border-radius:15px;background:linear-gradient(135deg,rgba(0,174,255,.14),rgba(0,174,255,.05));text-align:left;font-family:Inter,"Segoe UI",system-ui,sans-serif;text-transform:none;letter-spacing:normal}
-    #jr-checkout .selo-icone{display:grid;place-items:center;width:36px;height:36px;flex:0 0 auto;border-radius:50%;background:rgba(0,174,255,.16);color:#38c8ff}
+    #jr-checkout .selo{display:flex;align-items:center;gap:10px;margin-top:16px;padding:14px;border:1px solid rgba(56,200,255,.45);border-radius:15px;background:linear-gradient(135deg,rgba(0,174,255,.14),rgba(0,174,255,.05));text-align:left;font-family:Inter,"Segoe UI",system-ui,sans-serif;text-transform:none;letter-spacing:normal}
+    #jr-checkout .selo-icone{display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border-radius:50%;background:rgba(0,174,255,.16);color:#38c8ff}
     #jr-checkout .selo-icone svg{width:20px;height:20px}
     #jr-checkout .selo-textos{display:grid;gap:3px;min-width:0}
-    #jr-checkout .selo-textos strong{font-size:14.5px;line-height:1.4;font-weight:700;color:#eaf4fb}
+    #jr-checkout .selo-textos strong{font-size:13.8px;line-height:1.4;font-weight:700;color:#eaf4fb;white-space:nowrap}
     #jr-checkout .mp-marca{color:#38c8ff;font-weight:800;letter-spacing:-.01em}
     #jr-checkout .pix-titulo{display:inline-flex;align-items:center;gap:9px;flex-wrap:nowrap;white-space:nowrap;vertical-align:middle}
     #jr-checkout .pix-titulo b{color:#fff;line-height:1}
@@ -112,7 +112,7 @@ function modal(html, larga = false) {
     #jr-checkout .girando{width:16px;height:16px;border:2px solid rgba(0,194,255,.3);border-top-color:#00c2ff;border-radius:50%;animation:jr-girar .8s linear infinite;flex:0 0 auto}
     @keyframes jr-girar{to{transform:rotate(360deg)}}
     @media(max-width:760px){#jr-checkout .colunas{grid-template-columns:1fr;gap:2px}#jr-checkout .resumo-pedido{position:static;margin-top:28px}#jr-checkout .cx.larga{padding:26px 20px 20px}}
-    @media(max-width:480px){#jr-checkout{padding:10px;align-items:flex-end}#jr-checkout .cx{padding:26px 20px 20px;border-radius:20px 20px 16px 16px}#jr-checkout h3{font-size:24px}#jr-checkout .pedido{gap:14px;padding-right:40px}#jr-checkout .pedido .valor{font-size:23px;padding-top:22px}}
+    @media(max-width:480px){#jr-checkout .selo-textos strong{white-space:normal;text-wrap:balance}#jr-checkout{padding:10px;align-items:flex-end}#jr-checkout .cx{padding:26px 20px 20px;border-radius:20px 20px 16px 16px}#jr-checkout h3{font-size:24px}#jr-checkout .pedido{gap:14px;padding-right:40px}#jr-checkout .pedido .valor{font-size:23px;padding-top:22px}}
     @media(prefers-reduced-motion:reduce){#jr-checkout .girando{animation:none}}
   </style><div class="cx${larga ? ' larga' : ''}" role="dialog" aria-modal="true" aria-label="Checkout da atualização">
     <button type="button" class="fechar-x" aria-label="Fechar" onclick="document.getElementById('jr-checkout').remove()">&times;</button>
@@ -256,8 +256,8 @@ function abrirCheckout(whatsappPreenchido = '') {
           <div class="etapa-titulo"><span class="etapa-num">2</span> Pagamento</div>
           <button type="button" class="metodo" aria-pressed="true">
             <span class="radio" aria-hidden="true"></span>
-            <span><span class="pix-titulo"><span class="pix-icone">${iconePix}</span><b>Pix</b><span class="tag">Aprovação na hora</span></span>
-            <span>Pagou, o download libera aqui na tela. O link também vai para o seu WhatsApp: 7 dias para baixar, em até 2 dispositivos.</span></span>
+            <span><span class="pix-titulo"><span class="pix-icone">${iconePix}</span><span class="tag">Aprovação na hora</span></span>
+            <span class="metodo-desc">Pagou, o download libera aqui na tela. O link também vai para o seu WhatsApp: 7 dias para baixar, em até 2 dispositivos.</span></span>
           </button>
           <p class="dica">Pagamento único desta atualização — sem mensalidade. Atualização nova, pagamento novo.</p>
         </section>

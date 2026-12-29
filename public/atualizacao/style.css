@@ -169,7 +169,7 @@ h1{font-size:clamp(50px,5.2vw,80px);line-height:1.07;margin:18px 0 14px}
 .deal li svg{color:var(--green);width:18px;stroke-width:3}
 .deal .price{margin:0 0 16px;gap:13px;align-items:center}
 .deal .price strong{font-size:56px;letter-spacing:0}
-.deal .price span{padding:0 0 0 12px;border-left:1px solid #385872;width:104px;font-size:14px;line-height:1.3}
+.deal .price span{padding:0 0 0 12px;border-left:1px solid #385872;width:auto;max-width:200px;font-size:14px;line-height:1.35;text-wrap:balance}
 .cta,.deal.app .cta,article+article .cta,.dock.visible{background:linear-gradient(#61ff99,#25e775);border:1px solid #70ffae;border-bottom:3px solid #0aaf57;color:var(--ink);font-weight:750;box-shadow:0 5px 20px #00f77b30,inset 0 1px 0 #fff6;min-height:54px;font-size:17px;transition:filter .2s,transform .2s,box-shadow .2s}
 .cta:hover,.deal.app .cta:hover{filter:brightness(1.08);box-shadow:0 6px 24px #00f77b55}
 .cta:active{transform:translateY(1px)}.cta:focus-visible{outline:3px solid #112617;outline-offset:-5px}
@@ -338,7 +338,8 @@ h1{font-size:clamp(29px,8.55vw,52px);margin:13px 0;line-height:1.07}
 .wa:focus-visible{outline:3px solid white;outline-offset:3px}
 .wa-help{display:inline-flex;width:fit-content;gap:8px;align-items:center;color:var(--green)}
 @media(max-width:1024px){
- .wa{position:relative;right:auto;bottom:auto;width:44px;height:44px;margin-left:6px}
+ .wa{position:relative;right:auto;bottom:auto;width:44px;height:44px;margin-left:6px;flex:0 0 auto;align-self:center}
+ .wa:before,.wa:after{display:none}
  .wa span{display:none}
  header .row{gap:8px}
  header .folders{margin-left:auto}
@@ -511,7 +512,7 @@ footer .row,footer nav{flex-wrap:wrap;gap:10px 18px}
  .deal.app .price strong{color:#5ee7ff}
  .deal .price small{font-size:24px;margin-right:4px}
  .deal .price sup{font-size:26px;margin-top:6px}
- .deal .price span{font-size:13.5px;line-height:1.35;color:#d7e8f5;border-left:1px solid #ffffff2b;padding-left:14px;width:auto}
+ .deal .price span{font-size:13.5px;line-height:1.35;color:#d7e8f5;border-left:1px solid #ffffff2b;padding-left:14px;width:auto;flex:1;text-wrap:balance}
  .deal .cta{min-height:62px;font-size:18px;font-weight:800;border-radius:16px;margin-top:14px}
  .journey{grid-template-columns:1fr;gap:16px}
  .journey:before{display:none}

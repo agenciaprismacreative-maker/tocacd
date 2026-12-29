@@ -19,12 +19,12 @@ const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', curr
  */
 function SeloPagamentoSeguro() {
   return (
-    <footer className="mt-4 flex items-start gap-2.5 rounded-2xl border border-ciano-brilho/30 bg-ciano-brilho/[0.07] p-3.5 text-left">
-      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ciano-brilho/15 text-ciano-brilho">
+    <footer className="mt-4 flex items-center gap-2.5 rounded-2xl border border-ciano-brilho/30 bg-ciano-brilho/[0.07] p-3.5 text-left">
+      <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ciano-brilho/15 text-ciano-brilho">
         <ShieldCheck size={20} />
       </span>
       <span className="min-w-0">
-        <strong className="block text-[13.5px] font-bold leading-snug text-white">Pagamento seguro via Mercado Pago</strong>
+        <strong className="block whitespace-nowrap text-[13.5px] font-bold leading-snug text-white max-[380px]:whitespace-normal max-[380px]:text-balance">Pagamento seguro via Mercado Pago</strong>
         <span className="mt-0.5 block text-[12.5px] leading-normal text-texto-2">Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido.</span>
       </span>
     </footer>
