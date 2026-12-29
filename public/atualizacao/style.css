@@ -494,3 +494,24 @@ h1{font-size:clamp(29px,8.55vw,52px);margin:13px 0;line-height:1.07}
 #repertorio h2,#repertorio h3,.groupLabel,.groupLabel strong,#grid .item strong,#grid h3,.journey h3,.deal h3{font-family:Inter,"Segoe UI",system-ui,sans-serif!important;text-shadow:none!important;-webkit-text-stroke:0!important;letter-spacing:-.01em}
 .groupLabel strong,#grid .item strong{font-weight:800}
 #grid .item small,.groupLabel small{font-family:Inter,"Segoe UI",system-ui,sans-serif!important;text-shadow:none!important}
+
+/* UX/UI: respiro, hierarquia e leitura escaneável */
+.pair{gap:22px!important}
+#opcoes{margin-top:26px}
+.deal{padding:26px 26px 24px}
+.deal .heading{gap:14px;margin-bottom:6px}
+.deal ul{display:grid;gap:10px;margin:16px 0 6px}
+.deal li{line-height:1.45}
+.deal .cta{min-height:58px;margin-top:18px}
+section{scroll-margin-top:96px}
+h2{line-height:1.15;margin-bottom:14px}
+.journey{gap:20px}
+.journey li{padding:22px 20px}
+.journey p{line-height:1.6}
+@media(max-width:740px){
+ .pair{gap:26px!important}
+ #opcoes{margin-top:22px}
+ .deal,.deal.app{padding:24px 20px 20px}
+ .journey{gap:16px}
+ .journey li{padding:20px 18px}
+}
