@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, CreditCard, Loader2, Lock, QrCode, ShieldCheck, X } from 'lucide-react';
+import { Check, Copy, CreditCard, Loader2, QrCode, ShieldCheck, X } from 'lucide-react';
 import { entrarNoServidor, pagamento, useConta } from './conta';
 
 interface Pix {
@@ -19,16 +19,13 @@ const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', curr
  */
 function SeloPagamentoSeguro() {
   return (
-    <footer className="mt-5 flex items-start gap-3 rounded-2xl border border-ciano-brilho/30 bg-ciano-brilho/[0.07] p-4 text-left">
-      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ciano-brilho/15 text-ciano-brilho">
+    <footer className="mt-4 flex items-start gap-2.5 rounded-2xl border border-ciano-brilho/30 bg-ciano-brilho/[0.07] p-3.5 text-left">
+      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ciano-brilho/15 text-ciano-brilho">
         <ShieldCheck size={20} />
       </span>
       <span className="min-w-0">
-        <strong className="block text-sm font-bold leading-snug text-white">Pagamento seguro via Mercado Pago</strong>
-        <span className="mt-1 flex items-start gap-1.5 text-[13px] leading-relaxed text-texto-2">
-          <Lock size={13} className="mt-0.5 shrink-0" aria-hidden />
-          Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido. Pix e cartão de crédito.
-        </span>
+        <strong className="block text-[13.5px] font-bold leading-snug text-white">Pagamento seguro via Mercado Pago</strong>
+        <span className="mt-0.5 block text-[12.5px] leading-normal text-texto-2">Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido.</span>
       </span>
     </footer>
   );
@@ -176,7 +173,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
           <X size={22} />
         </button>
       )}
-      <div className="flex items-start justify-between gap-5 border-b border-white/10 pb-5 pr-12">
+      <div className="flex items-start justify-between gap-5 border-b border-white/10 pb-4 pr-12">
         <div>
           <p className="rotulo text-ciano-brilho">Seu pedido</p>
           <h2 className="mt-1.5 text-[26px] font-extrabold leading-tight tracking-tight text-white">Assinatura JR Player</h2>
@@ -187,7 +184,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
           <span className="ml-1 text-sm normal-case text-texto-2">/mês</span>
         </span>
       </div>
-      <ul className="mt-5 grid gap-x-5 gap-y-2.5 text-sm leading-relaxed sm:grid-cols-2">
+      <ul className="mt-4 grid gap-x-5 gap-y-2 text-[13.5px] leading-snug sm:grid-cols-2">
         {['Todas as músicas e pastas do pendrive', 'Atualização nova todo mês, direto no app', 'Baixe para ouvir sem internet', 'Até 2 aparelhos'].map((b) => (
           <li key={b} className="flex items-start gap-2">
             <Check size={16} className="mt-0.5 shrink-0 text-ciano-brilho" aria-hidden /> <span>{b}</span>
@@ -207,7 +204,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       )}
 
       {!pix ? (
-        <div className="mt-7 grid gap-7 md:grid-cols-[minmax(0,1fr)_308px] md:gap-9">
+        <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_336px] md:gap-7">
           <section aria-label="Pagamento">
             <h3 className="flex items-start gap-3 text-[17px] font-extrabold leading-snug tracking-tight text-white">
               <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">1</span>
@@ -275,7 +272,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             )}
           </section>
 
-          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/12 bg-white/[0.04] p-5 sm:p-6 md:sticky md:top-0">
+          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/12 bg-white/[0.04] p-5 md:sticky md:top-0">
             <h4 className="text-[17px] font-extrabold tracking-tight text-white">Resumo do pedido</h4>
             <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-texto-2">
               <span>
@@ -367,7 +364,7 @@ export function PlanosModal() {
   const fechar = () => useConta.setState({ mostrarPlanos: false });
   return (
     <div role="dialog" aria-modal="true" aria-label="Assinatura" className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-6" onClick={fechar}>
-      <div className="max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-white/10 bg-gradient-to-b from-[#0e263d] via-[#0a1c2e] to-[#081826] p-5 pb-safe shadow-2xl sm:rounded-3xl sm:p-8 sm:pb-8" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[94dvh] w-full max-w-[880px] overflow-y-auto rounded-t-3xl border border-white/10 bg-gradient-to-b from-[#0e263d] via-[#0a1c2e] to-[#081826] p-5 pb-safe shadow-2xl sm:rounded-3xl sm:p-7 sm:pb-7" onClick={(e) => e.stopPropagation()}>
         <Planos onFechar={fechar} />
       </div>
     </div>

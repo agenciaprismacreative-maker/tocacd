@@ -35,7 +35,7 @@ function modal(html, larga = false) {
   d.innerHTML = `<style>
     #jr-checkout{position:fixed;inset:0;background:rgba(2,10,18,.78);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
     #jr-checkout .cx{position:relative;background:linear-gradient(180deg,#0e263d 0%,#0a1c2e 55%,#081826 100%);color:#f2f7fb;border:1px solid #21475f;border-radius:22px;max-width:460px;width:100%;padding:30px 28px 24px;max-height:92dvh;overflow:auto;box-shadow:0 28px 70px rgba(0,0,0,.55);box-sizing:border-box}
-    #jr-checkout .cx.larga{max-width:900px;padding:32px 34px 28px}
+    #jr-checkout .cx.larga{max-width:920px;padding:30px 34px 36px}
     #jr-checkout h3,#jr-checkout h4{font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;text-transform:none;letter-spacing:-.015em;text-shadow:none;color:#fff}
     #jr-checkout h3{margin:8px 0 0;font-size:26px;line-height:1.25;font-weight:800}
     #jr-checkout .rotulo{margin:0;color:#38c8ff;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
@@ -44,7 +44,7 @@ function modal(html, larga = false) {
     #jr-checkout .pedido h3{margin-top:6px}
     #jr-checkout .pedido .produto{display:block;margin-top:6px;color:#a9c0d4;font-size:14.5px;line-height:1.55}
     #jr-checkout .pedido .valor{flex:0 0 auto;padding-top:18px;font-size:27px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap}
-    #jr-checkout .colunas{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:34px;margin-top:4px}
+    #jr-checkout .colunas{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:28px;margin-top:4px}
     #jr-checkout .etapa{margin-top:26px}
     #jr-checkout .etapa-titulo{display:flex;align-items:center;gap:11px;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:800;letter-spacing:-.01em;color:#fff}
     #jr-checkout .etapa-num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#00aeff;color:#041527;font-size:14px;font-weight:800;flex:0 0 auto}
@@ -54,14 +54,14 @@ function modal(html, larga = false) {
     #jr-checkout .metodo b{font-size:16.5px;line-height:1.35}
     #jr-checkout .metodo span{display:block;margin-top:5px;color:#b6c6d9;font-size:14.5px;line-height:1.6}
     #jr-checkout .metodo .tag{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.16);color:#4ade80;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;vertical-align:2px}
-    #jr-checkout .resumo-pedido{align-self:start;position:sticky;top:0;margin-top:26px;padding:22px;border:1px solid #21475f;border-radius:18px;background:rgba(255,255,255,.04)}
+    #jr-checkout .resumo-pedido{align-self:start;position:sticky;top:0;margin-top:26px;padding:20px;border:1px solid #21475f;border-radius:18px;background:rgba(255,255,255,.04)}
     #jr-checkout .resumo-pedido h4{margin:0 0 14px;font-size:17px;font-weight:800}
     #jr-checkout .linha{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-size:14.5px;line-height:1.55;color:#c3d4e4}
     #jr-checkout .linha.total{border-top:1px solid rgba(255,255,255,.12);margin-top:8px;padding-top:14px;font-size:17px;font-weight:800;color:#fff}
     #jr-checkout .aceite{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13.5px;line-height:1.6;color:#b6c6d9;cursor:pointer}
     #jr-checkout .aceite input{width:18px;height:18px;margin:2px 0 0;flex:0 0 auto;accent-color:#00aeff}
     #jr-checkout .aceite a{color:#7fd4ff}
-    #jr-checkout button.duvida{display:block;width:100%;margin-top:14px;padding:13px;border:1px solid #21475f;border-radius:13px;background:transparent;color:#d7e6f2;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
+    #jr-checkout button.duvida{display:block;width:100%;margin-top:14px;margin-bottom:6px;padding:13px;border:1px solid #21475f;border-radius:13px;background:transparent;color:#d7e6f2;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
     #jr-checkout button.duvida:hover{border-color:#00aeff}
     #jr-checkout .fechar-x{position:absolute;top:14px;right:14px;width:40px;height:40px;padding:0;margin:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#c3d4e4;font-size:24px;line-height:1;cursor:pointer;border-radius:50%}
     #jr-checkout .fechar-x:hover{color:#fff;background:rgba(255,255,255,.1)}
@@ -87,12 +87,12 @@ function modal(html, larga = false) {
     #jr-checkout .ja-pagou:hover{color:#b8e8ff}
     #jr-checkout .suporte{margin-top:14px;text-align:center;font-size:14px;line-height:1.6;color:#8fa9bd}
     #jr-checkout .suporte a{color:#d7e6f2;font-weight:600}
-    #jr-checkout .selo{display:flex;align-items:flex-start;gap:13px;margin-top:20px;padding:15px 16px;border:1px solid rgba(56,200,255,.3);border-radius:15px;background:rgba(0,174,255,.07);text-align:left}
-    #jr-checkout .selo-icone{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:50%;background:rgba(0,174,255,.16);color:#38c8ff}
+    #jr-checkout .selo{display:flex;align-items:flex-start;gap:11px;margin-top:16px;padding:14px;border:1px solid rgba(56,200,255,.3);border-radius:15px;background:rgba(0,174,255,.07);text-align:left}
+    #jr-checkout .selo-icone{display:grid;place-items:center;width:36px;height:36px;flex:0 0 auto;border-radius:50%;background:rgba(0,174,255,.16);color:#38c8ff}
     #jr-checkout .selo-icone svg{width:20px;height:20px}
     #jr-checkout .selo-textos{display:grid;gap:3px;min-width:0}
-    #jr-checkout .selo-textos strong{font-size:14.5px;line-height:1.4;font-weight:700;color:#eaf4fb}
-    #jr-checkout .selo-textos span{font-size:13px;line-height:1.55;color:#a9c0d4}
+    #jr-checkout .selo-textos strong{font-size:13.5px;line-height:1.4;font-weight:700;color:#eaf4fb}
+    #jr-checkout .selo-textos span{font-size:12.5px;line-height:1.5;color:#a9c0d4}
     #jr-checkout img.qr{display:block;margin:22px auto 8px;width:232px;height:232px;background:#fff;padding:8px;box-sizing:border-box;border-radius:16px}
     #jr-checkout textarea{width:100%;box-sizing:border-box;min-height:64px;border-radius:13px;border:1px solid #2a5069;background:#06141f;color:#d7e6f2;padding:12px;font-size:13px;line-height:1.5;margin-top:16px;resize:none}
     #jr-checkout a.dl{display:block;text-align:center;padding:16px;border-radius:14px;background:#22c55e;color:#04120a;font-weight:800;font-size:16.5px;line-height:1.4;text-decoration:none;margin-top:22px}
