@@ -20,8 +20,11 @@ const check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
 
 // Selo discreto de rodapé: ícone + texto, sem caixa e sem cara de botão.
 const seloSeguro = `<footer class="selo">
-  <p>${escudo} Pagamento seguro via Mercado Pago</p>
-  <span>${cadeado} Seus dados são processados pelo Mercado Pago, em ambiente protegido.</span>
+  <span class="selo-icone" aria-hidden="true">${escudo}</span>
+  <span class="selo-textos">
+    <strong>Pagamento seguro via Mercado Pago</strong>
+    <span>Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido.</span>
+  </span>
 </footer>`;
 const suporte = `<p class="suporte">Precisa de ajuda? <a href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a></p>`;
 
@@ -30,72 +33,75 @@ function modal(html, larga = false) {
   const d = document.createElement('div');
   d.id = 'jr-checkout';
   d.innerHTML = `<style>
-    #jr-checkout{position:fixed;inset:0;background:rgba(2,10,18,.78);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,-apple-system,sans-serif}
-    #jr-checkout .cx{position:relative;background:linear-gradient(180deg,#0b2136,#081826);color:#f2f7fb;border:1px solid #1c4258;border-radius:20px;max-width:440px;width:100%;padding:26px 24px 20px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.5);box-sizing:border-box}
-    #jr-checkout .cx.larga{max-width:880px;padding:28px}
-    #jr-checkout .pedido{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.09)}
-    #jr-checkout .pedido h3{margin:0}
-    #jr-checkout .pedido .produto{color:#b6c6d9;font-size:15px}
-    #jr-checkout .pedido .valor{margin-left:auto;font-size:22px;font-weight:800}
-    #jr-checkout .colunas{display:grid;grid-template-columns:1fr 300px;gap:28px;margin-top:6px}
-    #jr-checkout .etapa{margin-top:22px}
-    #jr-checkout .etapa-titulo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800}
-    #jr-checkout .etapa-num{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#00aeff;color:#041527;font-size:14px;font-weight:800;flex:0 0 auto}
-    #jr-checkout .metodo{display:flex;gap:12px;align-items:flex-start;width:100%;box-sizing:border-box;margin-top:14px;padding:16px;border:1.5px solid #00aeff;border-radius:14px;background:rgba(0,174,255,.08);color:#f2f7fb;text-align:left;cursor:pointer;font:inherit}
-    #jr-checkout .metodo .radio{width:20px;height:20px;border:2px solid #00aeff;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;margin-top:2px}
+    #jr-checkout{position:fixed;inset:0;background:rgba(2,10,18,.78);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+    #jr-checkout .cx{position:relative;background:linear-gradient(180deg,#0e263d 0%,#0a1c2e 55%,#081826 100%);color:#f2f7fb;border:1px solid #21475f;border-radius:22px;max-width:460px;width:100%;padding:30px 28px 24px;max-height:92dvh;overflow:auto;box-shadow:0 28px 70px rgba(0,0,0,.55);box-sizing:border-box}
+    #jr-checkout .cx.larga{max-width:900px;padding:32px 34px 28px}
+    #jr-checkout h3,#jr-checkout h4{font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;text-transform:none;letter-spacing:-.015em;text-shadow:none;color:#fff}
+    #jr-checkout h3{margin:8px 0 0;font-size:26px;line-height:1.25;font-weight:800}
+    #jr-checkout .rotulo{margin:0;color:#38c8ff;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+    #jr-checkout p{color:#c9d9e8;line-height:1.65;margin:12px 0 0;font-size:15.5px;max-width:58ch}
+    #jr-checkout .pedido{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:0 44px 20px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+    #jr-checkout .pedido h3{margin-top:6px}
+    #jr-checkout .pedido .produto{display:block;margin-top:6px;color:#a9c0d4;font-size:14.5px;line-height:1.55}
+    #jr-checkout .pedido .valor{flex:0 0 auto;padding-top:18px;font-size:27px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+    #jr-checkout .colunas{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:34px;margin-top:4px}
+    #jr-checkout .etapa{margin-top:26px}
+    #jr-checkout .etapa-titulo{display:flex;align-items:center;gap:11px;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:800;letter-spacing:-.01em;color:#fff}
+    #jr-checkout .etapa-num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#00aeff;color:#041527;font-size:14px;font-weight:800;flex:0 0 auto}
+    #jr-checkout .metodo{display:flex;gap:14px;align-items:flex-start;width:100%;box-sizing:border-box;margin-top:16px;padding:18px;border:1.5px solid #00aeff;border-radius:16px;background:rgba(0,174,255,.08);color:#f2f7fb;text-align:left;cursor:pointer;font:inherit}
+    #jr-checkout .metodo .radio{width:20px;height:20px;border:2px solid #00aeff;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;margin-top:3px}
     #jr-checkout .metodo .radio::after{content:'';width:10px;height:10px;border-radius:50%;background:#00aeff}
-    #jr-checkout .metodo b{font-size:16px}
-    #jr-checkout .metodo span{display:block;margin-top:3px;color:#b6c6d9;font-size:14px;line-height:1.45}
-    #jr-checkout .metodo .tag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(34,197,94,.16);color:#4ade80;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;vertical-align:2px}
-    #jr-checkout .resumo-pedido{align-self:start;position:sticky;top:0;margin-top:22px;padding:18px;border:1px solid #17384d;border-radius:16px;background:rgba(255,255,255,.03)}
-    #jr-checkout .resumo-pedido h4{margin:0 0 12px;font-size:16px}
-    #jr-checkout .linha{display:flex;justify-content:space-between;gap:14px;padding:7px 0;font-size:14.5px;color:#c3d4e4}
-    #jr-checkout .linha.total{border-top:1px solid rgba(255,255,255,.1);margin-top:6px;padding-top:12px;font-size:16px;font-weight:800;color:#fff}
-    #jr-checkout .aceite{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:13.5px;line-height:1.5;color:#b6c6d9;cursor:pointer}
-    #jr-checkout .aceite input{width:18px;height:18px;margin:1px 0 0;flex:0 0 auto;accent-color:#00aeff}
+    #jr-checkout .metodo b{font-size:16.5px;line-height:1.35}
+    #jr-checkout .metodo span{display:block;margin-top:5px;color:#b6c6d9;font-size:14.5px;line-height:1.6}
+    #jr-checkout .metodo .tag{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.16);color:#4ade80;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;vertical-align:2px}
+    #jr-checkout .resumo-pedido{align-self:start;position:sticky;top:0;margin-top:26px;padding:22px;border:1px solid #21475f;border-radius:18px;background:rgba(255,255,255,.04)}
+    #jr-checkout .resumo-pedido h4{margin:0 0 14px;font-size:17px;font-weight:800}
+    #jr-checkout .linha{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-size:14.5px;line-height:1.55;color:#c3d4e4}
+    #jr-checkout .linha.total{border-top:1px solid rgba(255,255,255,.12);margin-top:8px;padding-top:14px;font-size:17px;font-weight:800;color:#fff}
+    #jr-checkout .aceite{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:13.5px;line-height:1.6;color:#b6c6d9;cursor:pointer}
+    #jr-checkout .aceite input{width:18px;height:18px;margin:2px 0 0;flex:0 0 auto;accent-color:#00aeff}
     #jr-checkout .aceite a{color:#7fd4ff}
-    #jr-checkout button.duvida{display:block;width:100%;margin-top:12px;padding:12px;border:1px solid #21475f;border-radius:12px;background:transparent;color:#d7e6f2;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
+    #jr-checkout button.duvida{display:block;width:100%;margin-top:14px;padding:13px;border:1px solid #21475f;border-radius:13px;background:transparent;color:#d7e6f2;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box}
     #jr-checkout button.duvida:hover{border-color:#00aeff}
-    @media(max-width:760px){#jr-checkout .colunas{grid-template-columns:1fr;gap:4px}#jr-checkout .resumo-pedido{position:static;margin-top:24px}#jr-checkout .cx.larga{padding:22px 18px 16px}}
-    #jr-checkout .fechar-x{position:absolute;top:10px;right:10px;width:38px;height:38px;padding:0;margin:0;background:none;border:0;color:#9db8cc;font-size:24px;line-height:1;cursor:pointer;border-radius:50%}
-    #jr-checkout .fechar-x:hover{color:#fff;background:rgba(255,255,255,.07)}
-    #jr-checkout .rotulo{margin:0;color:#00c2ff;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
-    #jr-checkout h3{margin:6px 0 0;font-size:25px;line-height:1.2;font-weight:800}
-    #jr-checkout .preco{display:flex;align-items:baseline;gap:8px;margin-top:8px}
+    #jr-checkout .fechar-x{position:absolute;top:14px;right:14px;width:40px;height:40px;padding:0;margin:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#c3d4e4;font-size:24px;line-height:1;cursor:pointer;border-radius:50%}
+    #jr-checkout .fechar-x:hover{color:#fff;background:rgba(255,255,255,.1)}
+    #jr-checkout .preco{display:flex;align-items:baseline;gap:8px;margin-top:10px}
     #jr-checkout .preco b{font-size:34px;line-height:1}
     #jr-checkout .preco span{color:#b6c6d9;font-size:14px}
-    #jr-checkout p{color:#c3d4e4;line-height:1.55;margin:10px 0 0;font-size:15px}
-    #jr-checkout .resumo{list-style:none;margin:16px 0 0;padding:14px 16px;border:1px solid #17384d;border-radius:14px;background:rgba(0,174,255,.05);display:grid;gap:9px}
-    #jr-checkout .resumo li{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;line-height:1.45;color:#e4eef7}
-    #jr-checkout .resumo svg{flex:0 0 auto;margin-top:2px;color:#00c2ff}
-    #jr-checkout label{display:block;margin:16px 0 6px;font-size:14px;font-weight:600;color:#d7e6f2}
+    #jr-checkout .resumo{list-style:none;margin:18px 0 0;padding:16px 18px;border:1px solid #21475f;border-radius:16px;background:rgba(0,174,255,.05);display:grid;gap:11px}
+    #jr-checkout .resumo li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.55;color:#e4eef7}
+    #jr-checkout .resumo svg{flex:0 0 auto;margin-top:3px;color:#38c8ff}
+    #jr-checkout label{display:block;margin:20px 0 7px;font-size:14.5px;font-weight:600;color:#e4eef7}
     #jr-checkout label small{font-weight:400;color:#8fa9bd}
-    #jr-checkout input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #21475f;background:#06141f;color:#fff;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
-    #jr-checkout input::placeholder{color:#5f7c91}
+    #jr-checkout input{width:100%;box-sizing:border-box;padding:14px 15px;border-radius:13px;border:1px solid #2a5069;background:#06141f;color:#fff;font:inherit;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+    #jr-checkout input::placeholder{color:#68849a}
     #jr-checkout input:focus{border-color:#00aeff;box-shadow:0 0 0 3px rgba(0,174,255,.22)}
     #jr-checkout input.invalido{border-color:#ff5c7a;box-shadow:0 0 0 3px rgba(255,92,122,.18)}
-    #jr-checkout .dica{margin-top:6px;font-size:13px;color:#8fa9bd}
-    #jr-checkout .erro-campo{display:none;margin-top:6px;font-size:13.5px;color:#ff8fa3}
+    #jr-checkout .dica{margin-top:10px;font-size:13.5px;line-height:1.6;color:#8fa9bd}
+    #jr-checkout .erro-campo{display:none;margin-top:7px;font-size:13.5px;line-height:1.5;color:#ff8fa3}
     #jr-checkout .erro-campo.on{display:block}
-    #jr-checkout button.principal{width:100%;padding:15px;border:0;border-radius:14px;background:#22c55e;color:#04120a;font-weight:800;font-size:16.5px;margin-top:20px;cursor:pointer;transition:filter .15s}
+    #jr-checkout button.principal{width:100%;padding:16px;border:0;border-radius:14px;background:#22c55e;color:#04120a;font:inherit;font-weight:800;font-size:16.5px;letter-spacing:0;margin-top:22px;cursor:pointer;transition:filter .15s}
     #jr-checkout button.principal:hover{filter:brightness(1.07)}
     #jr-checkout button.principal:disabled{opacity:.55;cursor:wait}
-    #jr-checkout .ja-pagou{display:block;width:100%;margin-top:14px;padding:10px;background:none;border:0;color:#7fd4ff;font:inherit;font-size:15.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:center}
+    #jr-checkout .ja-pagou{display:block;width:100%;margin-top:12px;padding:12px;background:none;border:0;color:#7fd4ff;font:inherit;font-size:15px;font-weight:700;line-height:1.45;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:center}
     #jr-checkout .ja-pagou:hover{color:#b8e8ff}
-    #jr-checkout .suporte{margin-top:12px;text-align:center;font-size:14px;color:#8fa9bd}
-    #jr-checkout .suporte a{color:#c3d4e4;font-weight:600}
-    #jr-checkout .selo{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.09);text-align:center}
-    #jr-checkout .selo p{display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-size:13.5px;font-weight:600;color:#b6c6d9}
-    #jr-checkout .selo p svg{color:#00c2ff;flex:0 0 auto}
-    #jr-checkout .selo span{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:4px;font-size:12.5px;line-height:1.45;color:#7e99ad}
-    #jr-checkout .selo span svg{flex:0 0 auto}
-    #jr-checkout img.qr{display:block;margin:18px auto 6px;width:228px;height:228px;background:#fff;padding:8px;box-sizing:border-box;border-radius:16px}
-    #jr-checkout textarea{width:100%;box-sizing:border-box;min-height:62px;border-radius:12px;border:1px solid #21475f;background:#06141f;color:#d7e6f2;padding:11px;font-size:13px;margin-top:14px;resize:none}
-    #jr-checkout a.dl{display:block;text-align:center;padding:15px;border-radius:14px;background:#22c55e;color:#04120a;font-weight:800;font-size:16.5px;text-decoration:none;margin-top:20px}
-    #jr-checkout .aguardando{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;color:#b6c6d9;font-size:14.5px}
+    #jr-checkout .suporte{margin-top:14px;text-align:center;font-size:14px;line-height:1.6;color:#8fa9bd}
+    #jr-checkout .suporte a{color:#d7e6f2;font-weight:600}
+    #jr-checkout .selo{display:flex;align-items:flex-start;gap:13px;margin-top:20px;padding:15px 16px;border:1px solid rgba(56,200,255,.3);border-radius:15px;background:rgba(0,174,255,.07);text-align:left}
+    #jr-checkout .selo-icone{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:50%;background:rgba(0,174,255,.16);color:#38c8ff}
+    #jr-checkout .selo-icone svg{width:20px;height:20px}
+    #jr-checkout .selo-textos{display:grid;gap:3px;min-width:0}
+    #jr-checkout .selo-textos strong{font-size:14.5px;line-height:1.4;font-weight:700;color:#eaf4fb}
+    #jr-checkout .selo-textos span{font-size:13px;line-height:1.55;color:#a9c0d4}
+    #jr-checkout img.qr{display:block;margin:22px auto 8px;width:232px;height:232px;background:#fff;padding:8px;box-sizing:border-box;border-radius:16px}
+    #jr-checkout textarea{width:100%;box-sizing:border-box;min-height:64px;border-radius:13px;border:1px solid #2a5069;background:#06141f;color:#d7e6f2;padding:12px;font-size:13px;line-height:1.5;margin-top:16px;resize:none}
+    #jr-checkout a.dl{display:block;text-align:center;padding:16px;border-radius:14px;background:#22c55e;color:#04120a;font-weight:800;font-size:16.5px;line-height:1.4;text-decoration:none;margin-top:22px}
+    #jr-checkout .aguardando{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;color:#c3d4e4;font-size:15px;line-height:1.55;text-align:center}
+    #jr-checkout .contagem{font-weight:700;color:#fff}
     #jr-checkout .girando{width:16px;height:16px;border:2px solid rgba(0,194,255,.3);border-top-color:#00c2ff;border-radius:50%;animation:jr-girar .8s linear infinite;flex:0 0 auto}
     @keyframes jr-girar{to{transform:rotate(360deg)}}
-    @media(max-width:480px){#jr-checkout{padding:10px;align-items:flex-end}#jr-checkout .cx{padding:22px 18px 16px;border-radius:18px 18px 14px 14px}}
+    @media(max-width:760px){#jr-checkout .colunas{grid-template-columns:1fr;gap:2px}#jr-checkout .resumo-pedido{position:static;margin-top:28px}#jr-checkout .cx.larga{padding:26px 20px 20px}}
+    @media(max-width:480px){#jr-checkout{padding:10px;align-items:flex-end}#jr-checkout .cx{padding:26px 20px 20px;border-radius:20px 20px 16px 16px}#jr-checkout h3{font-size:24px}#jr-checkout .pedido{gap:14px;padding-right:40px}#jr-checkout .pedido .valor{font-size:23px;padding-top:22px}}
     @media(prefers-reduced-motion:reduce){#jr-checkout .girando{animation:none}}
   </style><div class="cx${larga ? ' larga' : ''}" role="dialog" aria-modal="true" aria-label="Checkout da atualização">
     <button type="button" class="fechar-x" aria-label="Fechar" onclick="document.getElementById('jr-checkout').remove()">&times;</button>
@@ -147,9 +153,44 @@ async function telaDownload(pedido, token, jaLiberado = false) {
     ev.currentTarget.textContent = 'Preparando seu download…';
     try {
       const r = await chamar({ acao: 'baixar', pedido, token, dispositivo: dispositivoId(), nomeAparelho: navigator.platform });
-      modal(`<p class="rotulo">Atualização via link</p><h3>Download liberado</h3>
+      const d2 = modal(`<p class="rotulo">Atualização via link</p><h3>Download liberado</h3>
         <p>Baixe o arquivo e passe as pastas para o pendrive. Este link de download vale por 2 horas; seu acesso continua válido por 7 dias, em até 2 dispositivos.</p>
-        <a class="dl" href="${r.link}">Baixar atualização (.zip)</a>${suporte}`);
+        <p class="aguardando contagem" id="jr-contagem" role="status">Seu download irá iniciar em 5s</p>
+        <a class="dl" id="jr-baixar-agora" href="${r.link}">Baixar agora (.zip)</a>
+        <button class="ja-pagou" id="jr-cancelar-contagem">Cancelar contagem</button>${suporte}`);
+      let restante = 5;
+      let iniciado = false;
+      const textoContagem = d2.querySelector('#jr-contagem');
+      const botaoCancelar = d2.querySelector('#jr-cancelar-contagem');
+      const iniciarDownload = () => {
+        if (iniciado) return;
+        iniciado = true;
+        clearInterval(timer);
+        textoContagem.textContent = 'Download iniciado. Se não começar, toque em “Baixar agora”.';
+        botaoCancelar.remove();
+        const a = document.createElement('a');
+        a.href = r.link;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+      const timer = setInterval(() => {
+        if (!document.body.contains(d2)) { clearInterval(timer); return; }
+        restante -= 1;
+        if (restante <= 0) iniciarDownload();
+        else textoContagem.textContent = `Seu download irá iniciar em ${restante}s`;
+      }, 1000);
+      d2.querySelector('#jr-baixar-agora').addEventListener('click', () => {
+        iniciado = true;
+        clearInterval(timer);
+        textoContagem.textContent = 'Download iniciado. Se não começar, toque em “Baixar agora”.';
+        botaoCancelar.remove();
+      });
+      botaoCancelar.onclick = () => {
+        clearInterval(timer);
+        textoContagem.textContent = 'Contagem cancelada. Toque em “Baixar agora” quando quiser.';
+        botaoCancelar.remove();
+      };
     } catch (e) {
       modal(`<p class="rotulo">Atualização via link</p><h3>Quase lá</h3><p>${e.message}</p>${suporte}`);
     }
@@ -320,7 +361,7 @@ function inserirSelo() {
     b.dataset.jrSelo = '1';
     const selo = document.createElement('p');
     selo.innerHTML = `${cadeado} <strong>Pagamento seguro via Mercado Pago</strong> · Pix e cartão`;
-    selo.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:7px;margin:12px auto 0;color:#b9c4d0;font:inherit;font-size:14px;text-align:center';
+    selo.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;color:#d7e6f2;font:inherit;font-size:14.5px;line-height:1.5;text-align:center';
     selo.querySelector('svg').style.color = '#00c2ff';
     b.insertAdjacentElement('afterend', selo);
   });

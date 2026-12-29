@@ -19,15 +19,17 @@ const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', curr
  */
 function SeloPagamentoSeguro() {
   return (
-    <footer className="mt-5 border-t border-white/10 pt-3 text-center">
-      <p className="flex items-center justify-center gap-1.5 text-[13px] font-medium text-texto-2">
-        <ShieldCheck size={15} className="shrink-0 text-ciano-brilho" aria-hidden />
-        Pagamento seguro via Mercado Pago
-      </p>
-      <p className="mt-0.5 flex items-center justify-center gap-1 text-xs text-texto-2/80">
-        <Lock size={11} className="shrink-0" aria-hidden />
-        Seus dados são processados pelo Mercado Pago. Pix e cartão de crédito.
-      </p>
+    <footer className="mt-5 flex items-start gap-3 rounded-2xl border border-ciano-brilho/30 bg-ciano-brilho/[0.07] p-4 text-left">
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ciano-brilho/15 text-ciano-brilho">
+        <ShieldCheck size={20} />
+      </span>
+      <span className="min-w-0">
+        <strong className="block text-sm font-bold leading-snug text-white">Pagamento seguro via Mercado Pago</strong>
+        <span className="mt-1 flex items-start gap-1.5 text-[13px] leading-relaxed text-texto-2">
+          <Lock size={13} className="mt-0.5 shrink-0" aria-hidden />
+          Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido. Pix e cartão de crédito.
+        </span>
+      </span>
     </footer>
   );
 }
@@ -170,22 +172,22 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   return (
     <div className="relative w-full">
       {onFechar && (
-        <button aria-label="Fechar" onClick={onFechar} className="alvo absolute -right-2 -top-2 inline-flex items-center justify-center text-texto-2">
+        <button aria-label="Fechar" onClick={onFechar} className="alvo absolute right-0 top-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-texto-2 transition-colors hover:bg-white/10 hover:text-white">
           <X size={22} />
         </button>
       )}
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-white/10 pb-4">
+      <div className="flex items-start justify-between gap-5 border-b border-white/10 pb-5 pr-12">
         <div>
           <p className="rotulo text-ciano-brilho">Seu pedido</p>
-          <h2 className="mt-1 font-display text-2xl uppercase leading-tight">Assinatura JR Player</h2>
-          <span className="text-sm text-texto-2">Acesso completo ao repertório, direto no celular</span>
+          <h2 className="mt-1.5 text-[26px] font-extrabold leading-tight tracking-tight text-white">Assinatura JR Player</h2>
+          <span className="mt-1.5 block text-sm leading-relaxed text-texto-2">Acesso completo ao repertório, direto no celular, iPhone ou Android.</span>
         </div>
-        <span className="ml-auto font-display text-2xl">
+        <span className="shrink-0 pt-5 text-right text-[27px] font-extrabold leading-none tracking-tight text-white">
           {preco ? reais(preco) : '—'}
           <span className="ml-1 text-sm normal-case text-texto-2">/mês</span>
         </span>
       </div>
-      <ul className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+      <ul className="mt-5 grid gap-x-5 gap-y-2.5 text-sm leading-relaxed sm:grid-cols-2">
         {['Todas as músicas e pastas do pendrive', 'Atualização nova todo mês, direto no app', 'Baixe para ouvir sem internet', 'Até 2 aparelhos'].map((b) => (
           <li key={b} className="flex items-start gap-2">
             <Check size={16} className="mt-0.5 shrink-0 text-ciano-brilho" aria-hidden /> <span>{b}</span>
@@ -205,13 +207,13 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       )}
 
       {!pix ? (
-        <div className="mt-6 grid gap-6 md:grid-cols-[1fr_300px] md:gap-8">
+        <div className="mt-7 grid gap-7 md:grid-cols-[minmax(0,1fr)_308px] md:gap-9">
           <section aria-label="Pagamento">
-            <h3 className="flex items-center gap-2.5 font-display text-lg uppercase tracking-wide">
-              <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-ciano-brilho text-sm font-bold text-black">1</span>
+            <h3 className="flex items-start gap-3 text-[17px] font-extrabold leading-snug tracking-tight text-white">
+              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">1</span>
               Selecione o método de pagamento desejado
             </h3>
-            <div role="radiogroup" aria-label="Método de pagamento" className="mt-3 space-y-2.5">
+            <div role="radiogroup" aria-label="Método de pagamento" className="mt-4 space-y-3">
               {METODOS.map((m) => {
                 const selecionado = metodo === m.id;
                 const Icone = m.id === 'cartao' ? CreditCard : QrCode;
@@ -223,7 +225,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                     aria-checked={selecionado}
                     disabled={!!ocupado}
                     onClick={() => setMetodo(m.id)}
-                    className={`chanfro-sm flex w-full items-center gap-3 border px-4 py-3.5 text-left transition-colors disabled:opacity-60 ${
+                    className={`flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 sm:p-5 ${
                       selecionado
                         ? 'border-ciano-brilho bg-ciano-brilho/10'
                         : 'border-white/12 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.06]'
@@ -254,7 +256,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                           </span>
                         )}
                       </span>
-                      <span className="mt-0.5 block text-sm leading-snug text-texto-2">{m.descricao}</span>
+                      <span className="mt-1 block text-sm leading-relaxed text-texto-2">{m.descricao}</span>
                     </span>
                     {selecionado && <Check size={20} className="shrink-0 text-ciano-brilho" aria-hidden />}
                   </button>
@@ -273,21 +275,21 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             )}
           </section>
 
-          <aside aria-label="Resumo do pedido" className="chanfro-sm h-fit border border-white/10 bg-white/[0.03] p-5 md:sticky md:top-0">
-            <h4 className="font-display text-base uppercase tracking-wide">Resumo do pedido</h4>
-            <div className="mt-3 flex items-start justify-between gap-4 text-sm text-texto-2">
+          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/12 bg-white/[0.04] p-5 sm:p-6 md:sticky md:top-0">
+            <h4 className="text-[17px] font-extrabold tracking-tight text-white">Resumo do pedido</h4>
+            <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-texto-2">
               <span>
                 Assinatura JR Player
                 <span className="block text-xs">{metodo === 'cartao' ? 'Cartão · renova todo mês' : 'Pix · vale por 1 mês'}</span>
               </span>
               <span>{preco ? reais(preco) : '—'}</span>
             </div>
-            <div className="mt-3 flex items-center justify-between gap-4 border-t border-white/10 pt-3 font-semibold">
+            <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/12 pt-4 text-base font-extrabold text-white">
               <span>Total hoje</span>
               <span>{preco ? reais(preco) : '—'}</span>
             </div>
 
-            <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-texto-2">
+            <label className="mt-5 flex cursor-pointer items-start gap-2.5 text-[13.5px] leading-relaxed text-texto-2">
               <input
                 type="checkbox"
                 checked={aceite}
@@ -331,16 +333,16 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               href="https://wa.me/5584999250865"
               target="_blank"
               rel="noopener"
-              className="chanfro-sm mt-4 flex h-11 w-full items-center justify-center border border-white/15 text-sm font-medium text-texto-2 transition-colors hover:border-ciano-brilho hover:text-white"
+              className="mt-4 flex h-12 w-full items-center justify-center rounded-xl border border-white/15 text-sm font-semibold text-texto-2 transition-colors hover:border-ciano-brilho hover:text-white"
             >
               Dúvida? Falar no WhatsApp
             </a>
           </aside>
         </div>
       ) : (
-        <div className="mt-5 space-y-3 text-center">
-          <p className="text-sm text-texto-2">Abra o app do seu banco, escolha Pix e leia o QR Code ou use o copia e cola.</p>
-          <img src={`data:image/png;base64,${pix.qrBase64}`} alt="QR Code do Pix" className="mx-auto h-56 w-56 bg-white p-2" />
+        <div className="mx-auto mt-6 max-w-md space-y-4 text-center">
+          <p className="text-[15px] leading-relaxed text-texto-2">Abra o app do seu banco, escolha Pix e leia o QR Code ou use o copia e cola. Assim que aprovar, o acesso libera automaticamente.</p>
+          <img src={`data:image/png;base64,${pix.qrBase64}`} alt="QR Code do Pix" className="mx-auto h-56 w-56 rounded-2xl bg-white p-2" />
           <button onClick={copiar} className="btn-acao flex h-12 w-full items-center justify-center gap-2">
             {copiado ? <Check size={18} /> : <Copy size={18} />}
             {copiado ? 'Copiado!' : 'Copiar código Pix'}
@@ -364,8 +366,8 @@ export function PlanosModal() {
   if (!aberto) return null;
   const fechar = () => useConta.setState({ mostrarPlanos: false });
   return (
-    <div role="dialog" aria-modal="true" aria-label="Assinatura" className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 md:items-center" onClick={fechar}>
-      <div className="carbono chanfro max-h-[92%] w-full max-w-3xl overflow-y-auto p-6 pb-safe md:p-8 md:pb-8" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-label="Assinatura" className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-6" onClick={fechar}>
+      <div className="max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-white/10 bg-gradient-to-b from-[#0e263d] via-[#0a1c2e] to-[#081826] p-5 pb-safe shadow-2xl sm:rounded-3xl sm:p-8 sm:pb-8" onClick={(e) => e.stopPropagation()}>
         <Planos onFechar={fechar} />
       </div>
     </div>
