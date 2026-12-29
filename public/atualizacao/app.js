@@ -197,7 +197,7 @@ function route(){
 const LINK_API='https://uprnjjilqzejghzfhkjv.supabase.co/functions/v1/link'
 const SUPORTE_WA='https://wa.me/5584999250865?text='+encodeURIComponent('Olá! Preciso de ajuda com a atualização de dezembro do JR Player.')
 function checkout(plan){
- if(plan==='app'){location.href='https://pendrive.prismacreative.com.br/';return}
+ if(plan==='app'){location.href='https://pendrive.prismacreative.com.br/?assinar=1';return}
  abrirCheckoutLink()
 }
 async function chamarLink(corpo){

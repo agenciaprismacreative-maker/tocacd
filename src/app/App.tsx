@@ -136,10 +136,31 @@ export function App() {
   const conta = useContaConferida();
   const acesso = useSettings((s) => s.acesso);
   const sair = useSettings((s) => s.sair);
+  const sessao = useConta((s) => s.sessao);
+  const email = useConta((s) => s.email);
   const [abertura, setAbertura] = useState(true);
   useEffect(() => {
     if (acesso && vencido(acesso.validade)) sair();
   }, [acesso, sair]);
+
+  // Link "assinar" da landing (?assinar=1): abre direto a tela de assinatura.
+  // Sem login, cai na tela de entrada (cadastro/teste) e a intenção fica
+  // guardada para abrir os planos assim que entrar. Assinante logado só vê
+  // o modal, sem quebrar o fluxo normal do Player.
+  useEffect(() => {
+    if (!config.contas) return;
+    const params = new URLSearchParams(location.search);
+    if (params.has('assinar')) {
+      sessionStorage.setItem('jr-assinar', '1');
+      params.delete('assinar');
+      const resto = params.toString();
+      history.replaceState(null, '', location.pathname + (resto ? `?${resto}` : '') + location.hash);
+    }
+    if (sessao && email && sessionStorage.getItem('jr-assinar')) {
+      sessionStorage.removeItem('jr-assinar');
+      useConta.setState({ mostrarPlanos: true });
+    }
+  }, [sessao, email]);
 
   return (
     <MotionConfig reducedMotion="user">
