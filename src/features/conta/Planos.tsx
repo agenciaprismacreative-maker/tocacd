@@ -313,14 +313,14 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                 if (metodo === 'cartao') void assinarCartao();
                 else void gerarPix();
               }}
-              className="btn-acao mt-4 flex h-14 w-full items-center justify-center gap-2 text-base disabled:opacity-50"
+              className="btn-acao mt-4 flex min-h-14 w-full items-center justify-center gap-2 px-3 py-2 text-center text-sm leading-tight whitespace-normal [letter-spacing:0.02em] disabled:opacity-50 sm:text-[15px]"
             >
               {ocupado === 'cartao' || ocupado === 'pix' ? (
-                <Loader2 size={20} className="animate-spin" aria-hidden />
+                <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden />
               ) : metodo === 'cartao' ? (
-                <CreditCard size={20} aria-hidden />
+                <CreditCard size={20} className="shrink-0" aria-hidden />
               ) : (
-                <QrCode size={20} aria-hidden />
+                <QrCode size={20} className="shrink-0" aria-hidden />
               )}
               {!logado ? 'Criar conta grátis e assinar' : metodo === 'cartao' ? 'Continuar com cartão' : `Gerar Pix${preco ? ` de ${reais(preco)}` : ''}`}
             </button>
