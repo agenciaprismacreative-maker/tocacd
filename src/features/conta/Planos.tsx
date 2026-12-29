@@ -13,21 +13,40 @@ interface Pix {
 const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 
-/** Selo de confiança do pagamento (texto limpo, sem certificação inventada). */
+/**
+ * Selo de confiança do pagamento: rodapé informativo discreto,
+ * sem caixa nem cara de botão (texto limpo, sem certificação inventada).
+ */
 function SeloPagamentoSeguro() {
   return (
-    <div className="chanfro-sm mt-4 border border-white/10 bg-white/[0.04] px-3 py-2.5">
-      <p className="flex items-center justify-center gap-1.5 text-sm font-semibold">
-        <ShieldCheck size={17} className="shrink-0 text-ciano-brilho" />
+    <footer className="mt-5 border-t border-white/10 pt-3 text-center">
+      <p className="flex items-center justify-center gap-1.5 text-[13px] font-medium text-texto-2">
+        <ShieldCheck size={15} className="shrink-0 text-ciano-brilho" aria-hidden />
         Pagamento seguro via Mercado Pago
       </p>
-      <p className="mt-1 flex items-center justify-center gap-1.5 text-center text-xs text-texto-2">
-        <Lock size={12} className="shrink-0" />
-        Seus dados de pagamento são processados pelo Mercado Pago. Pix e cartão de crédito.
+      <p className="mt-0.5 flex items-center justify-center gap-1 text-xs text-texto-2/80">
+        <Lock size={11} className="shrink-0" aria-hidden />
+        Seus dados são processados pelo Mercado Pago. Pix e cartão de crédito.
       </p>
-    </div>
+    </footer>
   );
 }
+
+type Metodo = 'cartao' | 'pix';
+
+const METODOS: { id: Metodo; titulo: string; descricao: string; selo?: string }[] = [
+  {
+    id: 'cartao',
+    titulo: 'Cartão de crédito',
+    descricao: 'Renova sozinho todo mês, sem precisar pagar de novo.',
+    selo: 'Recomendado',
+  },
+  {
+    id: 'pix',
+    titulo: 'Pix',
+    descricao: 'Paga 1 mês por vez, sem renovação automática.',
+  },
+];
 
 /**
  * Assinatura mensal: cartão (renova sozinho todo mês) ou Pix (paga 1 mês por vez).
@@ -41,6 +60,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const [pix, setPix] = useState<Pix | null>(null);
   const [ocupado, setOcupado] = useState<'pix' | 'cartao' | 'conferir' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [metodo, setMetodo] = useState<Metodo>('cartao');
   const [copiado, setCopiado] = useState(false);
   const [aguardandoCartao, setAguardandoCartao] = useState(false);
   const pago = useRef(false);
@@ -150,14 +170,17 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         </button>
       )}
       <p className="rotulo text-ciano-brilho">Assinatura JR Player</p>
-      <h2 className="mt-1 font-display text-3xl uppercase">
-        {preco ? reais(preco) : '—'}
-        <span className="ml-1 text-base text-texto-2">/mês</span>
-      </h2>
-      <ul className="mt-3 space-y-1.5 text-sm">
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+        <h2 className="font-display text-4xl uppercase leading-none">
+          {preco ? reais(preco) : '—'}
+          <span className="ml-1 text-base normal-case text-texto-2">/mês</span>
+        </h2>
+        <span className="text-sm text-texto-2">acesso completo ao repertório</span>
+      </div>
+      <ul className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
         {['Todas as músicas e pastas do pendrive', 'Atualização nova todo mês, direto no app', 'Baixe para ouvir sem internet', 'Até 2 aparelhos'].map((b) => (
-          <li key={b} className="flex items-center gap-2">
-            <Check size={16} className="shrink-0 text-ciano-brilho" /> {b}
+          <li key={b} className="flex items-start gap-2">
+            <Check size={16} className="mt-0.5 shrink-0 text-ciano-brilho" aria-hidden /> <span>{b}</span>
           </li>
         ))}
       </ul>
@@ -174,23 +197,90 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       )}
 
       {!pix ? (
-        <div className="mt-5 space-y-2">
-          <button disabled={!preco || !!ocupado} onClick={assinarCartao} className="btn-acao flex h-14 w-full items-center justify-center gap-2 disabled:opacity-50">
-            {ocupado === 'cartao' ? <Loader2 size={20} className="animate-spin" /> : <CreditCard size={20} />}
-            Cartão — renova sozinho
+        <div className="mt-6">
+          <h3 className="font-display text-lg uppercase tracking-wide">Selecione o método de pagamento desejado</h3>
+
+          <div role="radiogroup" aria-label="Método de pagamento" className="mt-3 space-y-2.5">
+            {METODOS.map((m) => {
+              const selecionado = metodo === m.id;
+              const Icone = m.id === 'cartao' ? CreditCard : QrCode;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selecionado}
+                  disabled={!!ocupado}
+                  onClick={() => setMetodo(m.id)}
+                  className={`chanfro-sm flex w-full items-center gap-3 border px-4 py-3.5 text-left transition-colors disabled:opacity-60 ${
+                    selecionado
+                      ? 'border-ciano-brilho bg-ciano-brilho/10'
+                      : 'border-white/12 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <span
+                    aria-hidden
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                      selecionado ? 'border-ciano-brilho' : 'border-white/35'
+                    }`}
+                  >
+                    {selecionado && <span className="h-2.5 w-2.5 rounded-full bg-ciano-brilho" />}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                      selecionado ? 'bg-ciano-brilho/20 text-ciano-brilho' : 'bg-white/[0.06] text-texto-2'
+                    }`}
+                  >
+                    <Icone size={20} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                      {m.titulo}
+                      {m.selo && (
+                        <span className="rounded-full bg-ciano-brilho/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ciano-brilho">
+                          {m.selo}
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 block text-sm leading-snug text-texto-2">{m.descricao}</span>
+                  </span>
+                  {selecionado && <Check size={20} className="shrink-0 text-ciano-brilho" aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            disabled={!preco || !!ocupado}
+            onClick={metodo === 'cartao' ? assinarCartao : gerarPix}
+            className="btn-acao mt-4 flex h-14 w-full items-center justify-center gap-2 text-base disabled:opacity-50"
+          >
+            {ocupado === 'cartao' || ocupado === 'pix' ? (
+              <Loader2 size={20} className="animate-spin" aria-hidden />
+            ) : metodo === 'cartao' ? (
+              <CreditCard size={20} aria-hidden />
+            ) : (
+              <QrCode size={20} aria-hidden />
+            )}
+            {metodo === 'cartao'
+              ? 'Continuar com cartão'
+              : `Gerar Pix${preco ? ` de ${reais(preco)}` : ''}`}
           </button>
-          <button disabled={!preco || !!ocupado} onClick={gerarPix} className="btn-sec flex h-14 w-full items-center justify-center gap-2 disabled:opacity-50">
-            {ocupado === 'pix' ? <Loader2 size={20} className="animate-spin" /> : <QrCode size={20} />}
-            Pix — paga 1 mês
-          </button>
+
           {aguardandoCartao && (
-            <button disabled={!!ocupado} onClick={() => conferir()} className="btn-sec flex h-12 w-full items-center justify-center gap-2">
-              {ocupado === 'conferir' && <Loader2 size={18} className="animate-spin" />}
-              Já paguei no cartão
+            <button
+              disabled={!!ocupado}
+              onClick={() => conferir()}
+              className="mt-2 flex h-11 w-full items-center justify-center gap-2 text-sm font-medium text-texto-2 underline-offset-4 hover:underline disabled:opacity-50"
+            >
+              {ocupado === 'conferir' && <Loader2 size={16} className="animate-spin" aria-hidden />}
+              Já paguei no cartão, conferir liberação
             </button>
           )}
+
+          <p className="mt-3 text-center text-sm text-texto-2">Cancele quando quiser, sem multa.</p>
           <SeloPagamentoSeguro />
-          <p className="pt-1 text-center text-xs text-texto-2">Cancele quando quiser, sem multa.</p>
         </div>
       ) : (
         <div className="mt-5 space-y-3 text-center">
