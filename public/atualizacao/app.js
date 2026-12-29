@@ -16,7 +16,7 @@ for(const b of document.querySelectorAll('[data-price]'))b.textContent=money(cfg
 const names={download:'Atualização via link',app:'App JR Player'}
 const plans={
  download:{title:'Link direto',badge:'Pagamento único desta atualização',per:'uma vez, só esta atualização',features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'],cta:'Quero o link por R$ 11,90'},
- app:{title:'App JR Player',badge:'Atualizações recorrentes',per:'por mês',features:['Atualizações recorrentes no app exclusivo','Ouça direto do celular'],cta:'Quero assinar o app'}
+ app:{title:'App JR Player',badge:'Atualizações recorrentes',per:'por mês',features:['Atualizações recorrentes no app exclusivo','Curta a sua atualização direto do seu celular, iPhone ou Android','Assine direto pelo botão, sem precisar chamar no WhatsApp'],cta:'Quero assinar o app'}
 }
 for(const [k,plan] of Object.entries(plans)){
  const a=document.createElement('article')
@@ -36,7 +36,7 @@ const delivery={
  ['chat','Passe para o pendrive','Baixe o arquivo, extraia e passe as pastas pro pendrive. Pronto, é só conectar ao som!']
  ],
  app:[
- ['chat','Chame no WhatsApp','Toque no botão do app e fale com a gente no WhatsApp para assinar por '+money(cfg.app)+' por mês.'],
+ ['card','Assine direto pelo botão','Toque em assinar e caia direto no JR Player para ativar por '+money(cfg.app)+' por mês, sem precisar chamar no WhatsApp. Curta a sua atualização direto do seu celular, iPhone ou Android.'],
  ['app','Ative o app exclusivo','Após a confirmação do pagamento, seu acesso ao JR Player é liberado no celular.'],
  ['music','Atualizações recorrentes','Todo mês, enquanto a assinatura estiver ativa, as novidades chegam direto no app, sem precisar baixar nem copiar arquivos.']
  ]
@@ -194,15 +194,78 @@ function route(){
  }else if(hash==='#comparar'||hash==='#faq'||hash==='#guia'||hash==='#opcoes')$(hash).scrollIntoView()
  else if(hash==='#inicio')window.scrollTo(0,0)
 }
-const waMessages={
- download:'Olá! Quero a atualização de dezembro via link por R$ 11,90 (pagamento único desta atualização). Pode me passar o pagamento?',
- app:'Olá! Quero assinar o app JR Player por R$ 35,90/mês, com atualizações recorrentes. Pode me passar o pagamento?'
-}
+const LINK_API='https://uprnjjilqzejghzfhkjv.supabase.co/functions/v1/link'
+const SUPORTE_WA='https://wa.me/5584999250865?text='+encodeURIComponent('Olá! Preciso de ajuda com a atualização de dezembro do JR Player.')
 function checkout(plan){
- const ref=source.ref?' (ref: '+source.ref+')':''
- const url='https://wa.me/5584999250865?text='+encodeURIComponent(waMessages[plan]+ref)
- window.open(url,'_blank','noopener')
+ if(plan==='app'){location.href='https://pendrive.prismacreative.com.br/';return}
+ abrirCheckoutLink()
 }
+async function chamarLink(corpo){
+ const r=await fetch(LINK_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)})
+ const d=await r.json().catch(()=>({}))
+ if(!r.ok)throw Object.assign(new Error(d.mensagem||'Pagamento indisponível no momento.'),{codigo:d.erro})
+ return d
+}
+function dispositivoId(){
+ let id=localStorage.getItem('jr-dispositivo')
+ if(!id){id=(crypto.randomUUID?crypto.randomUUID():'d'+Date.now()+Math.random().toString(16).slice(2));localStorage.setItem('jr-dispositivo',id)}
+ return id
+}
+let pollTimer=null
+function fecharCheckout(){clearInterval(pollTimer);document.querySelector('.jr-modal')?.remove()}
+function abrirCheckoutLink(pedidoToken){
+ fecharCheckout()
+ const m=document.createElement('div');m.className='jr-modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true')
+ m.innerHTML='<style>.jr-modal{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}.jr-card{background:#111;color:#fff;max-width:420px;width:100%;border-radius:20px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.5);font:inherit}.jr-card h3{margin:0 0 8px;font-size:24px}.jr-card p{opacity:.85;line-height:1.45}.jr-card label{display:block;margin:14px 0 6px;font-weight:600}.jr-card input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #444;background:#1c1c1c;color:#fff;font:inherit}.jr-card .cta{width:100%;margin-top:18px}.jr-erro{background:#3a1414;border:1px solid #8a2b2b;padding:12px;border-radius:12px;margin-top:14px}.jr-qr{display:block;width:220px;height:220px;margin:14px auto;background:#fff;border-radius:12px}.jr-copia{word-break:break-all;background:#1c1c1c;padding:12px;border-radius:12px;font-size:13px}.jr-fechar{float:right;background:none;border:0;color:#fff;font-size:24px;cursor:pointer}.jr-suporte{display:block;text-align:center;margin-top:14px;color:#9fd8ff}</style><div class="jr-card"><button class="jr-fechar" aria-label="Fechar">×</button><div class="jr-corpo"></div></div>'
+ document.body.append(m)
+ const corpo=m.querySelector('.jr-corpo')
+ m.querySelector('.jr-fechar').onclick=fecharCheckout
+ m.onclick=e=>{if(e.target===m)fecharCheckout()}
+ const suporte='<a class="jr-suporte" href="'+SUPORTE_WA+'" target="_blank" rel="noopener">Precisa de ajuda? Falar com o suporte no WhatsApp</a>'
+ const mostrarErro=(msg)=>{corpo.innerHTML='<h3>Pagamento indisponível no momento</h3><div class="jr-erro">'+msg+'</div><p>Você não foi cobrado. Tente de novo em instantes.</p><button class="cta jr-tentar">Tentar de novo</button>'+suporte;corpo.querySelector('.jr-tentar').onclick=()=>abrirCheckoutLink()}
+ const baixar=async(pedido,token)=>{
+  corpo.innerHTML='<h3>Pagamento aprovado ✅</h3><p>Sua atualização de dezembro está liberada. Você tem até 7 dias para baixar, em até 2 dispositivos.</p><button class="cta jr-baixar">Baixar agora</button><p class="jr-status"></p>'+suporte
+  corpo.querySelector('.jr-baixar').onclick=async()=>{
+   const st=corpo.querySelector('.jr-status');st.textContent='Preparando seu download…'
+   try{const d=await chamarLink({acao:'baixar',pedido,token,dispositivo:dispositivoId()});location.href=d.link}
+   catch(e){st.textContent=e.message}
+  }
+ }
+ const aguardar=(pedido,token)=>{
+  clearInterval(pollTimer)
+  pollTimer=setInterval(async()=>{
+   try{const d=await chamarLink({acao:'estado',pedido,token})
+    if(d.status==='pago'){clearInterval(pollTimer);baixar(pedido,token)}
+    else if(['cancelado','expirado','estornado'].includes(d.status)){clearInterval(pollTimer);mostrarErro('Este Pix não está mais válido. Gere um novo para continuar.')}
+   }catch(e){}
+  },4000)
+ }
+ if(pedidoToken){
+  const [pedido,token]=pedidoToken.split('.')
+  corpo.innerHTML='<h3>Seu download</h3><p>Conferindo seu pagamento…</p>'
+  chamarLink({acao:'estado',pedido,token}).then(d=>{
+   if(d.status==='pago')baixar(pedido,token)
+   else corpo.innerHTML='<h3>Pagamento ainda não confirmado</h3><p>Assim que o Pix for aprovado, o download libera aqui. Você também recebe o link no WhatsApp.</p>'+suporte
+  }).catch(e=>mostrarErro(e.message))
+  return
+ }
+ corpo.innerHTML='<h3>Atualização via link</h3><p>Pagamento único de <strong>'+money(cfg.download)+'</strong> por esta atualização de dezembro. Pagou, o download libera aqui na tela — e o link também vai pro seu WhatsApp, válido por 7 dias, em até 2 dispositivos.</p><label>Seu nome</label><input class="jr-nome" autocomplete="name"><label>Seu WhatsApp com DDD</label><input class="jr-wa" inputmode="tel" autocomplete="tel" placeholder="(84) 99999-9999"><label>E-mail (opcional)</label><input class="jr-email" type="email" autocomplete="email"><div class="jr-msg"></div><button class="cta jr-pagar">Gerar Pix de '+money(cfg.download)+'</button>'+suporte
+ corpo.querySelector('.jr-pagar').onclick=async()=>{
+  const btn=corpo.querySelector('.jr-pagar'),msg=corpo.querySelector('.jr-msg')
+  btn.disabled=true;btn.textContent='Gerando Pix…';msg.innerHTML=''
+  try{
+   const d=await chamarLink({acao:'criar',nome:corpo.querySelector('.jr-nome').value,whatsapp:corpo.querySelector('.jr-wa').value,email:corpo.querySelector('.jr-email').value,origem:'lp'+(source.ref?'-'+source.ref:'')})
+   corpo.innerHTML='<h3>Pague o Pix</h3><p>Escaneie o QR Code ou use o copia e cola. Assim que aprovar, o download libera aqui automaticamente.</p>'+(d.qrBase64?'<img class="jr-qr" alt="QR Code Pix" src="data:image/png;base64,'+d.qrBase64+'">':'')+'<div class="jr-copia">'+(d.copiaECola||'')+'</div><button class="cta jr-copiar">Copiar código Pix</button><p>Aguardando confirmação do pagamento…</p>'+suporte
+   corpo.querySelector('.jr-copiar').onclick=()=>navigator.clipboard?.writeText(d.copiaECola||'')
+   aguardar(d.pedido,d.token)
+  }catch(e){
+   if(e.codigo==='nao_configurado')mostrarErro('O pagamento via Pix está temporariamente indisponível. Você não foi cobrado.')
+   else{btn.disabled=false;btn.textContent='Gerar Pix de '+money(cfg.download);msg.innerHTML='<div class="jr-erro">'+e.message+'</div>'}
+  }
+ }
+}
+const baixarParam=params.get('baixar')
+if(baixarParam)abrirCheckoutLink(baixarParam)
 window.onhashchange=route
 for(const a of document.querySelectorAll('a[href^="#"]'))a.onclick=e=>{e.preventDefault();go(a.hash)}
 route()
