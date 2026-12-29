@@ -35,8 +35,12 @@ function modal(html) {
 }
 const fechar = `<button class="sec" onclick="document.getElementById('jr-checkout').remove()">Fechar</button>`;
 
-async function telaDownload(pedido, token) {
-  modal(`<h3>Pagamento aprovado ✅</h3><p>Sua atualização de dezembro está liberada. Você tem até 7 dias para baixar, em até 2 dispositivos.</p><button id="jr-baixar">Prossiga para a tela de download</button>${fechar}`);
+async function telaDownload(pedido, token, jaLiberado = false) {
+  const titulo = jaLiberado ? 'Você já tem essa atualização liberada ✅' : 'Pagamento aprovado ✅';
+  const texto = jaLiberado
+    ? 'Encontramos seu pagamento dentro do prazo de 7 dias, então não geramos uma nova cobrança. Seu download continua liberado, em até 2 dispositivos.'
+    : 'Sua atualização de dezembro está liberada. Você tem até 7 dias para baixar, em até 2 dispositivos.';
+  modal(`<h3>${titulo}</h3><p>${texto}</p><button id="jr-baixar">Prossiga para a tela de download</button>${fechar}`);
   document.getElementById('jr-baixar').onclick = async () => {
     try {
       const r = await chamar({ acao: 'baixar', pedido, token, dispositivo: dispositivoId(), nomeAparelho: navigator.platform });
@@ -73,9 +77,10 @@ function abrirCheckout() {
     const nome = d.querySelector('#jr-nome').value;
     const whatsapp = d.querySelector('#jr-whats').value;
     const email = d.querySelector('#jr-email').value;
-    modal('<h3>Gerando seu Pix…</h3><p>Um instante.</p>');
+    modal('<h3>Conferindo seus dados…</h3><p>Um instante. Se você já pagou esta atualização e ainda está no prazo, não cobramos de novo.</p>');
     try {
       const r = await chamar({ acao: 'criar', nome, whatsapp, email, origem: 'lp-atualizacao' });
+      if (r.jaLiberado) return telaDownload(r.pedido, r.token, true);
       modal(`<h3>Pague com Pix — R$ 11,90</h3><p>Escaneie o QR Code ou use o copia e cola. Assim que o pagamento aprovar, esta tela libera o download automaticamente.</p>
         ${r.qrBase64 ? `<img class="qr" alt="QR Code Pix" src="data:image/png;base64,${r.qrBase64}">` : ''}
         <textarea readonly id="jr-copia">${r.copiaECola || ''}</textarea>
