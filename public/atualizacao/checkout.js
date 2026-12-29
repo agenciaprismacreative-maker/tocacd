@@ -83,7 +83,7 @@ function abrirCheckout() {
       document.getElementById('jr-copiar').onclick = () => navigator.clipboard?.writeText(r.copiaECola || '');
       aguardarPagamento(r.pedido, r.token);
     } catch (e) {
-      modal(`<h3>Não deu para gerar o Pix</h3><p>${e.message}</p><a class="dl" href="https://wa.me/${WHATS}?text=${encodeURIComponent('Olá! Quero a atualização de dezembro via link (R$ 11,90).')}" target="_blank" rel="noopener">Comprar pelo WhatsApp</a>${fechar}`);
+      modal(`<h3>Pagamento indisponível no momento</h3><p>O Pix não pôde ser gerado agora e você não foi cobrado. Tente de novo em instantes.</p><button onclick="document.getElementById('jr-checkout').remove()">Tentar de novo</button><a class="dl sec" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Precisa de ajuda? Suporte no WhatsApp</a>${fechar}`);
     }
   };
 }
@@ -120,24 +120,28 @@ if (baixar && baixar.includes('.')) {
   const limpo = (s) => s.replace(/^\d+\s+/, '');
   const estilo = document.createElement('style');
   estilo.textContent = `
-    #jr-catalogo{margin-top:18px}
-    #jr-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-    #jr-filtros button{border:1px solid #1d4e68;background:#072539;color:#cfe9f7;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
-    #jr-filtros button[aria-pressed="true"]{background:#00aeff;color:#041527;font-weight:700}
-    #jr-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start}
-    .jr-estilo{border:1px solid #17384d;background:#081826;border-radius:14px;overflow:hidden}
-    .jr-estilo>button{width:100%;text-align:left;background:none;border:0;color:#f2f7fb;padding:16px;cursor:pointer;display:grid;gap:6px}
-    .jr-estilo h3{margin:0;font-size:19px;line-height:1.25}
-    .jr-meta{color:#8fb8cf;font-size:13px}
-    .jr-seta{float:right;color:#00aeff;transition:transform .25s}
-    .jr-estilo.aberto .jr-seta{transform:rotate(180deg)}
-    .jr-pastas{list-style:none;margin:0;padding:0 16px 14px;display:none}
+    #jr-catalogo{margin-top:20px}
+    #jr-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;padding:12px;border:1px solid #16344a;border-radius:16px;background:linear-gradient(180deg,#0a1d2e,#071624)}
+    #jr-filtros button{border:1px solid #1d4e68;background:#072539;color:#cfe9f7;border-radius:999px;padding:9px 16px;cursor:pointer;font-size:14px;line-height:1;transition:background .2s,color .2s}
+    #jr-filtros button:hover{border-color:#00aeff}
+    #jr-filtros button[aria-pressed="true"]{background:#00aeff;color:#041527;font-weight:700;border-color:#00aeff}
+    #jr-filtros button:focus-visible,.jr-estilo>button:focus-visible{outline:2px solid #00aeff;outline-offset:2px}
+    #jr-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-items:start}
+    .jr-estilo{border:1px solid #17384d;background:linear-gradient(180deg,#0a1e30,#081826);border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+    .jr-estilo.aberto{border-color:#1f6f9e}
+    .jr-estilo>button{width:100%;min-height:104px;box-sizing:border-box;text-align:left;background:none;border:0;color:#f2f7fb;padding:18px;cursor:pointer;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:12px;row-gap:10px;align-items:center}
+    .jr-estilo h3{margin:0;font-size:19px;line-height:1.3;font-weight:700;letter-spacing:.01em}
+    .jr-meta{display:flex;gap:8px;flex-wrap:wrap;grid-column:1}
+    .jr-chip{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#0d2c44;color:#9fd8f7;font-size:12.5px;line-height:1;white-space:nowrap}
+    .jr-seta{grid-row:1/3;grid-column:2;align-self:center;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0d2c44;color:#00aeff;font-size:15px;transition:transform .25s,background .25s}
+    .jr-estilo.aberto .jr-seta{transform:rotate(180deg);background:#00aeff;color:#041527}
+    .jr-pastas{list-style:none;margin:0;padding:6px 18px 14px;display:none;max-height:320px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#1d4e68 transparent}
     .jr-estilo.aberto .jr-pastas{display:block}
-    .jr-pastas li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #122c40;color:#c7d8e6;font-size:14px}
-    .jr-pastas b{color:#7fd4ff;font-weight:600;white-space:nowrap}
+    .jr-pastas li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #122c40;color:#d7e6f2;font-size:14px;line-height:1.4}
+    .jr-pastas b{color:#7fd4ff;font-weight:600;white-space:nowrap;font-size:12.5px;background:#0d2c44;padding:3px 8px;border-radius:999px}
     #jr-vazio{color:#b6c6d9;padding:18px 0}
-    @media(max-width:640px){#jr-grade{grid-template-columns:1fr}}
-    @media(prefers-reduced-motion:reduce){.jr-seta{transition:none}}`;
+    @media(max-width:640px){#jr-grade{grid-template-columns:1fr;gap:12px}.jr-estilo>button{min-height:96px;padding:16px}.jr-pastas{padding:6px 16px 12px;max-height:280px}}
+    @media(prefers-reduced-motion:reduce){.jr-seta,#jr-filtros button{transition:none}}`;
   document.head.appendChild(estilo);
   const wrap = document.createElement('div');
   wrap.id = 'jr-catalogo';
@@ -175,8 +179,8 @@ if (baixar && baixar.includes('.')) {
       card.className = 'jr-estilo' + (termo ? ' aberto' : '');
       const pastas = (termo ? f.filhos : f.children) || [];
       card.innerHTML = `<button type="button" aria-expanded="${termo ? 'true' : 'false'}">
-          <h3>${limpo(f.name)}<span class="jr-seta">▾</span></h3>
-          <span class="jr-meta">${(f.n || 0).toLocaleString('pt-BR')} músicas · ${(f.children || []).length} pastas</span>
+          <h3>${limpo(f.name)}</h3><span class="jr-seta" aria-hidden="true">▾</span>
+          <span class="jr-meta"><span class="jr-chip">${(f.n || 0).toLocaleString('pt-BR')} músicas</span><span class="jr-chip">${(f.children || []).length} pastas</span></span>
         </button>
         <ul class="jr-pastas">${pastas.length ? pastas.map((c) => `<li><span>${limpo(c.name)}</span>${c.n ? `<b>${c.n}</b>` : ''}</li>`).join('') : '<li><span>Pastas direto neste estilo</span></li>'}</ul>`;
       const botao = card.querySelector('button');

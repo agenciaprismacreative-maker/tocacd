@@ -264,8 +264,7 @@ function abrirCheckoutLink(pedidoToken){
   }
  }
 }
-const baixarParam=params.get('baixar')
-if(baixarParam)abrirCheckoutLink(baixarParam)
+
 window.onhashchange=route
 for(const a of document.querySelectorAll('a[href^="#"]'))a.onclick=e=>{e.preventDefault();go(a.hash)}
 route()
