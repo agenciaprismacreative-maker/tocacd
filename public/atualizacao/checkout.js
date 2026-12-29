@@ -504,26 +504,3 @@ if (baixar && baixar.includes('.')) {
   render();
 })();
 
-// Copy e títulos definidos pelo Lairton (patch sobre o app.js)
-(() => {
-  const trocas = new Map([
-    ['Link direto','Atualize direto no pendrive'],
-    ['Pagamento único desta atualização','Pagamento único por atualização'],
-    ['App JR Player','Via app'],
-    ['Atualizações recorrentes','Receba todas as atualizações direto no celular'],
-  ]);
-  const etapas = {
-    'Pague o Pix de R$ 11,90':['Realize o pagamento','Clique no botão, informe seus dados e gere o código do Pix'],
-    'Download libera na hora':['Seu download está pronto','Após seu pagamento ser confirmado, o download libera imediatamente na sua tela. Seu link também é enviado via WhatsApp e você tem até 7 dias para realizar seu download.'],
-    'Passe para o pendrive':['Envie para o seu pendrive','Baixe seu arquivo, descompacte e é só enviar para o seu pendrive e curtir a sua atualização!'],
-  };
-  const aplicar = () => {
-    document.querySelectorAll('.deal h3,.deal .heading small').forEach(el=>{const t=el.textContent.trim(); if(trocas.has(t)) el.textContent=trocas.get(t);});
-    document.querySelectorAll('.journey li').forEach(li=>{
-      const h=li.querySelector('h3'), p=li.querySelector('p'); if(!h||!p) return;
-      const e=etapas[h.textContent.trim()]; if(e){h.textContent=e[0]; p.textContent=e[1];}
-    });
-  };
-  aplicar();
-  new MutationObserver(aplicar).observe(document.body,{childList:true,subtree:true});
-})();

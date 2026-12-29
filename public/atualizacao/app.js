@@ -15,8 +15,8 @@ $('#days').textContent=cfg.dias
 for(const b of document.querySelectorAll('[data-price]'))b.textContent=money(cfg[b.dataset.price])
 const names={download:'Atualização via link',app:'App JR Player'}
 const plans={
- download:{title:'Link direto',ribbon:'Mais barato',badge:'Pagamento único desta atualização',per:'uma vez, só esta atualização',features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'],cta:'Quero o link por R$ 11,90'},
- app:{title:'App JR Player',ribbon:'Mais completo',badge:'Atualizações recorrentes',per:'por mês',features:['Atualizações recorrentes no app exclusivo','Curta a sua atualização direto do seu celular, iPhone ou Android','Assine direto pelo botão, sem precisar chamar no WhatsApp'],cta:'Quero assinar o app'}
+ download:{title:'Atualize direto no pendrive',ribbon:'Mais barato',badge:'Pagamento único por atualização',per:'uma vez, só esta atualização',features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'],cta:'Quero o link por R$ 11,90'},
+ app:{title:'Via app',ribbon:'Mais completo',badge:'Receba todas as atualizações direto no celular',per:'por mês',features:['Atualizações recorrentes no app exclusivo','Curta a sua atualização direto do seu celular, iPhone ou Android','Assine direto pelo botão, sem precisar chamar no WhatsApp'],cta:'Quero assinar o app'}
 }
 for(const [k,plan] of Object.entries(plans)){
  const a=document.createElement('article')
@@ -31,14 +31,14 @@ for(const [k,plan] of Object.entries(plans)){
 }
 const delivery={
  download:[
- ['card','Pague o Pix de '+money(cfg.download),'Aqui mesmo na página, sem sair dela. É pagamento único desta atualização de dezembro: atualização nova é paga novamente.'],
- ['download','Download libera na hora','Pagamento aprovado, o download libera na hora nesta tela. O link também vai pro seu WhatsApp, válido por '+cfg.dias+' dias, em até 2 dispositivos.'],
- ['chat','Passe para o pendrive','Baixe o arquivo, extraia e passe as pastas pro pendrive. Pronto, é só conectar ao som!']
+ ['card','Realize o pagamento','Clique no botão, informe seus dados e gere o código do Pix'],
+ ['download','Seu download está pronto','Após seu pagamento ser confirmado, o download libera imediatamente na sua tela. Seu link também é enviado via WhatsApp e você tem até 7 dias para realizar seu download.'],
+ ['chat','Envie para o seu pendrive','Baixe seu arquivo, descompacte e é só enviar para o seu pendrive e curtir a sua atualização!']
  ],
  app:[
- ['card','Assine direto pelo botão','Toque em assinar e caia direto no JR Player para ativar por '+money(cfg.app)+' por mês, sem precisar chamar no WhatsApp. Curta a sua atualização direto do seu celular, iPhone ou Android.'],
- ['app','Ative o app exclusivo','Após a confirmação do pagamento, seu acesso ao JR Player é liberado no celular.'],
- ['music','Atualizações recorrentes','Todo mês, enquanto a assinatura estiver ativa, as novidades chegam direto no app, sem precisar baixar nem copiar arquivos.']
+ ['card','Realize o pagamento','Clique no botão, informe seus dados e escolha como pagar: cartão ou Pix, direto na página, sem precisar chamar no WhatsApp.'],
+ ['app','Seu acesso está pronto','Após seu pagamento ser confirmado, o JR Player libera imediatamente no seu celular, iPhone ou Android.'],
+ ['music','Curta a sua atualização!','Receba todas as atualizações direto no celular, todo mês, sem precisar baixar nem copiar arquivos pro pendrive.']
  ]
 }
 function guide(mode){

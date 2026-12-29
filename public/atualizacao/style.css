@@ -451,108 +451,73 @@ h1{font-size:clamp(29px,8.55vw,52px);margin:13px 0;line-height:1.07}
 
 #grid .folderLabel{cursor:default}#grid .folderLabel i{display:none}#grid .folderLabel small:empty{display:none}
 
-/* Passo a passo pulsando em sequência 1 -> 2 -> 3 */
-@keyframes jr-passo{0%,100%{opacity:.55;transform:scale(1)}8%{opacity:1;transform:scale(1.04)}24%{opacity:1;transform:scale(1.04)}36%{opacity:.55;transform:scale(1)}}
-@keyframes jr-passo-anel{0%,100%{box-shadow:0 0 0 0 rgba(0,174,255,0)}10%{box-shadow:0 0 0 10px rgba(0,174,255,.18),0 0 26px rgba(0,174,255,.45)}26%{box-shadow:0 0 0 4px rgba(0,174,255,.10),0 0 18px rgba(0,174,255,.30)}38%{box-shadow:0 0 0 0 rgba(0,174,255,0)}}
-.journey li{animation:jr-passo 6s ease-in-out infinite}
+
+/* ===== Padrão visual único da LP (consolidado) ===== */
+html,body{overflow-x:clip}
+img,svg,video{max-width:100%}
+header{background:#070c13;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+h2,.deal h3,.journey h3,.groupLabel,.groupLabel strong,#grid .item strong{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;text-transform:none;color:#fff;text-shadow:none}
+h2{line-height:1.15;margin-bottom:14px}
+section{scroll-margin-top:96px}
+.cta{white-space:normal;text-align:center;line-height:1.25;padding-inline:18px;overflow-wrap:break-word}
+.dock.visible{left:12px;right:12px;width:auto;max-width:560px;margin-inline:auto;justify-content:center}
+footer .row,footer nav{flex-wrap:wrap;gap:10px 18px}
+/* Cards de venda */
+#opcoes{margin-top:26px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.deal{overflow:visible;min-width:0;margin-top:14px;padding:26px}
+.deal .ribbon{position:absolute;top:-13px;right:20px;max-width:calc(100% - 40px);background:linear-gradient(90deg,#ffd23e,#ff9d2e);color:#3a1c00;font:800 11px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;border-radius:999px;box-shadow:0 4px 14px #0008;z-index:3;white-space:nowrap}
+.deal.app .ribbon{background:linear-gradient(90deg,#42f584,#12c2ff);color:#02240f}
+.deal .heading{align-items:flex-start;gap:14px;margin-bottom:6px}
+.deal .heading small{display:block;font-weight:700;color:#7fd8ff;line-height:1.35;text-wrap:balance}
+.deal.app .heading small{color:#70ffba}
+.deal h3{text-wrap:balance;min-height:2.1em}
+.deal ul{display:grid;gap:10px;margin:16px 0 6px}
+.deal li{align-items:flex-start;line-height:1.45;text-wrap:pretty}
+.deal li svg{flex:0 0 auto;margin-top:2px}
+.deal .cta{min-height:58px;margin-top:18px;width:100%;justify-content:center}
+/* Etapas pulsando 1 -> 2 -> 3 */
+.journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.journey li{padding:22px 20px;animation:jr-passo 6s ease-in-out infinite}
 .journey li:nth-child(2){animation-delay:2s}
 .journey li:nth-child(3){animation-delay:4s}
 .journey li span{animation:jr-passo-anel 6s ease-in-out infinite}
 .journey li:nth-child(2) span{animation-delay:2s}
 .journey li:nth-child(3) span{animation-delay:4s}
-@media (prefers-reduced-motion:reduce){.journey li,.journey li span{animation:none;opacity:1}}
-
-/* Cards de venda — cara de oferta, preço em destaque (mobile primeiro) */
-.deal .ribbon{position:absolute;top:14px;right:14px;background:linear-gradient(90deg,#ffd23e,#ff9d2e);color:#3a1c00;font:800 11px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;border-radius:999px;box-shadow:0 4px 14px #0008;z-index:3;white-space:nowrap}
-.deal.app .ribbon{background:linear-gradient(90deg,#42f584,#12c2ff);color:#02240f}
+.journey h3{min-height:2.2em;text-wrap:balance}
+.journey p{line-height:1.6;text-wrap:pretty}
+@keyframes jr-passo{0%,100%{opacity:.55;transform:scale(1)}8%,24%{opacity:1;transform:scale(1.04)}36%{opacity:.55;transform:scale(1)}}
+@keyframes jr-passo-anel{0%,100%{box-shadow:0 0 0 0 rgba(0,174,255,0)}10%{box-shadow:0 0 0 10px rgba(0,174,255,.18),0 0 26px rgba(0,174,255,.45)}26%{box-shadow:0 0 0 4px rgba(0,174,255,.10),0 0 18px rgba(0,174,255,.30)}38%{box-shadow:0 0 0 0 rgba(0,174,255,0)}}
+@media(prefers-reduced-motion:reduce){.journey li,.journey li span{animation:none;opacity:1}}
+/* Catálogo legível */
+#repertorio h2,#repertorio h3,#grid h3{font-family:Inter,"Segoe UI",system-ui,sans-serif;text-shadow:none}
+#grid .item small,.groupLabel small{font-family:Inter,"Segoe UI",system-ui,sans-serif;text-shadow:none}
+/* Comparativo sem corte */
+.deviceActions{flex-wrap:wrap}
+.deviceActions .cta{flex:1 1 220px;min-width:0}
 @media(max-width:740px){
- #opcoes{margin-top:14px}
- .pair{display:flex;flex-direction:column;gap:18px}
- .deal,.deal.app{display:flex;flex-direction:column;padding:22px 18px 18px;border-radius:22px;border-width:1.5px;background:linear-gradient(160deg,#14365c,#081627 72%);box-shadow:0 18px 38px #000a,0 0 0 1px #ffffff10 inset}
- .deal.app{border-color:#2ee6a8;box-shadow:0 18px 42px #000a,0 0 34px #12c2ff33,0 0 0 1px #ffffff14 inset;background:linear-gradient(160deg,#0a3d5c,#071a2c 72%)}
- .deal .heading{gap:12px;padding-right:74px}
+ #opcoes{margin-top:22px}
+ .pair{display:flex;flex-direction:column;gap:26px}
+ .deal,.deal.app{display:flex;flex-direction:column;padding:24px 20px 20px;border-radius:22px;border-width:1.5px;background:linear-gradient(160deg,#14365c,#081627 72%);box-shadow:0 18px 38px #000a,0 0 0 1px #ffffff10 inset}
+ .deal.app{border-color:#2ee6a8;background:linear-gradient(160deg,#0a3d5c,#071a2c 72%)}
+ .deal .heading{gap:12px}
  .deal .heading i{padding:10px;border-radius:14px}
- .deal .heading small{font-size:11.5px;letter-spacing:.06em}
- .deal h3{font-size:27px}
- .deal ul{margin:16px 0 4px;display:grid;gap:8px}
- .deal li{font-size:15.5px;line-height:1.35;align-items:flex-start}
- .deal li svg{flex:0 0 auto;margin-top:1px}
+ .deal .heading small{font-size:11.5px;letter-spacing:.06em;max-width:230px}
+ .deal h3{font-size:27px;min-height:0}
+ .deal ul{margin:16px 0 4px;gap:8px}
+ .deal li{font-size:15.5px;line-height:1.35}
  .deal .price{display:flex;align-items:center;gap:14px;margin:16px 0 4px;padding:14px 16px;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff1f}
- .deal .price strong{font-size:64px;line-height:.95;color:#7dffb0;text-shadow:0 3px 0 #06351c,0 6px 22px #00f77b45}
- .deal.app .price strong{color:#5ee7ff;text-shadow:0 3px 0 #043a52,0 6px 22px #12c2ff45}
+ .deal .price strong{font-size:64px;line-height:.95;color:#7dffb0}
+ .deal.app .price strong{color:#5ee7ff}
  .deal .price small{font-size:24px;margin-right:4px}
  .deal .price sup{font-size:26px;margin-top:6px}
  .deal .price span{font-size:13.5px;line-height:1.35;color:#d7e8f5;border-left:1px solid #ffffff2b;padding-left:14px;width:auto}
- .deal .cta{width:100%;min-height:62px;font-size:18px;font-weight:800;border-radius:16px;margin-top:14px;justify-content:center}
- .deal .ribbon{top:14px;right:14px;font-size:11.5px}
- .deal .heading{padding-right:118px}
- .deal .heading small{display:block;max-width:230px;line-height:1.35}
-}
-@media(max-width:370px){.deal .price strong{font-size:54px}.deal h3{font-size:24px}.deal li{font-size:14.5px}}
-
-/* Tipografia legível: pastas/estilos e títulos sem fonte condensada com contorno */
-#repertorio h2,#repertorio h3,.groupLabel,.groupLabel strong,#grid .item strong,#grid h3,.journey h3,.deal h3{font-family:Inter,"Segoe UI",system-ui,sans-serif!important;text-shadow:none!important;-webkit-text-stroke:0!important;letter-spacing:-.01em}
-.groupLabel strong,#grid .item strong{font-weight:800}
-#grid .item small,.groupLabel small{font-family:Inter,"Segoe UI",system-ui,sans-serif!important;text-shadow:none!important}
-
-/* UX/UI: respiro, hierarquia e leitura escaneável */
-.pair{gap:22px!important}
-#opcoes{margin-top:26px}
-.deal{padding:26px 26px 24px}
-.deal .heading{gap:14px;margin-bottom:6px}
-.deal ul{display:grid;gap:10px;margin:16px 0 6px}
-.deal li{line-height:1.45}
-.deal .cta{min-height:58px;margin-top:18px}
-section{scroll-margin-top:96px}
-h2{line-height:1.15;margin-bottom:14px}
-.journey{gap:20px}
-.journey li{padding:22px 20px}
-.journey p{line-height:1.6}
-@media(max-width:740px){
- .pair{gap:26px!important}
- #opcoes{margin-top:22px}
- .deal,.deal.app{padding:24px 20px 20px}
- .journey{gap:16px}
- .journey li{padding:20px 18px}
-}
-
-/* Selo sem sobrepor texto + tipografia forte e legível */
-.deal{overflow:visible;margin-top:14px}
-.deal .ribbon{top:-13px;right:20px}
-.deal .heading{padding-right:0!important}
-.deal h3{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;text-transform:none;color:#fff}
-.deal .heading small{font-weight:700;color:#7fd8ff}
-.journey h3,.groupLabel,.groupLabel strong,#grid .item strong{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;color:#fff}
-h2{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;text-transform:none}
-
-/* Correções finais LP: cabeçalho opaco e alinhamentos */
-header{background:#070c13!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.deal .heading{align-items:flex-start}
-.deal .heading small{min-height:15px;text-wrap:balance}
-.deal h3{text-wrap:balance;min-height:2.1em;display:flex;align-items:flex-start}
-.deal li{align-items:flex-start;text-wrap:pretty}
-.deal li svg{flex:0 0 auto;margin-top:2px}
-.journey h3{min-height:2.2em;display:flex;align-items:flex-start;justify-content:center;text-wrap:balance}
-.journey p{text-wrap:pretty}
-@media(max-width:740px){.deal h3{min-height:0}.journey h3{min-height:0}}
-
-/* Revisão anti-sobreposição/corte */
-html,body{overflow-x:clip}
-img,svg,video{max-width:100%}
-.cta{white-space:normal;text-align:center;line-height:1.25;padding-inline:18px;overflow-wrap:break-word}
-.dock.visible{left:12px;right:12px;width:auto;max-width:560px;margin-inline:auto;justify-content:center}
-.pair,.journey,.deviceComparison{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-.journey{grid-template-columns:repeat(3,minmax(0,1fr))}
-.deal{min-width:0}
-.deal .heading{padding-right:118px}
-.deal .ribbon{max-width:calc(100% - 28px)}
-.deviceActions{flex-wrap:wrap}
-.deviceActions .cta{flex:1 1 220px;min-width:0}
-footer .row,footer nav{flex-wrap:wrap;gap:10px 18px}
-@media(max-width:740px){
- .journey{grid-template-columns:1fr;gap:26px}
+ .deal .cta{min-height:62px;font-size:18px;font-weight:800;border-radius:16px;margin-top:14px}
+ .journey{grid-template-columns:1fr;gap:16px}
  .journey:before{display:none}
- .deal .heading{padding-right:104px}
+ .journey li{padding:20px 18px}
+ .journey h3{min-height:0}
  .deviceActions{flex-direction:column;align-items:stretch}
  .deviceActions .link{text-align:center}
 }
+@media(max-width:370px){.deal .price strong{font-size:54px}.deal h3{font-size:24px}.deal li{font-size:14.5px}}
