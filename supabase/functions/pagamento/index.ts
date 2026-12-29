@@ -43,6 +43,7 @@ interface Pagamento {
   payment_type_id?: string;
   payment_method_id?: string;
   external_reference?: string;
+  payer?: { email?: string };
   date_approved?: string;
   metadata?: Record<string, unknown>;
   point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string; subscription_id?: string } };
@@ -50,10 +51,19 @@ interface Pagamento {
 
 /** Pagamento aprovado -> estende o acesso (uma vez só por pagamento). */
 async function aplicar(p: Pagamento, assinatura?: string | null) {
-  const email = (p.external_reference ?? '').toLowerCase();
-  if (p.status !== 'approved' || !email.includes('@')) return null;
+  if (p.status !== 'approved') return null;
   const tipo = p.payment_method_id === 'pix' ? 'pix' : 'cartao';
   const sub = assinatura ?? p.point_of_interaction?.transaction_data?.subscription_id ?? null;
+  // Pix usa o e-mail como referência; a assinatura no cartão NÃO pode (o Mercado Pago
+  // recusa dado pessoal em external_reference: 400 invalid_field_content). Nesse caso o
+  // cliente é localizado pelo id da assinatura gravado na criação, ou pelo e-mail do pagador.
+  let email = (p.external_reference ?? '').toLowerCase();
+  if (!email.includes('@') && sub) {
+    const { data: cli } = await adm.from('clientes').select('email').eq('assinatura_id', sub).maybeSingle();
+    email = (cli?.email ?? '').toLowerCase();
+  }
+  if (!email.includes('@')) email = (p.payer?.email ?? '').toLowerCase();
+  if (!email.includes('@')) return null;
   const { data, error } = await adm.rpc('aplicar_pagamento', { p_id: String(p.id), p_email: email, p_tipo: tipo, p_valor: p.transaction_amount, p_assinatura: sub });
   if (error) throw error;
   return data as string;
@@ -67,6 +77,20 @@ async function conferir(email: string) {
   const limite = Date.now() - 35 * 864e5;
   for (const p of r.results ?? []) {
     if (p.status === 'approved' && p.date_approved && new Date(p.date_approved).getTime() > limite) await aplicar(p);
+  }
+  // Cobranças da assinatura no cartão não carregam o e-mail na referência: conferir pela assinatura.
+  const { data: cli } = await adm.from('clientes').select('assinatura_id').eq('email', email).maybeSingle();
+  if (cli?.assinatura_id) {
+    const a = await mp<{ results: { id: number; payment?: { id: number } }[] }>(
+      `/authorized_payments/search?preapproval_id=${encodeURIComponent(cli.assinatura_id)}&limit=10`,
+    ).catch(() => ({ results: [] }));
+    for (const cobranca of a.results ?? []) {
+      if (!cobranca.payment?.id) continue;
+      const p = await mp<Pagamento>(`/v1/payments/${cobranca.payment.id}`).catch(() => null);
+      if (p?.status === 'approved' && p.date_approved && new Date(p.date_approved).getTime() > limite) {
+        await aplicar(p, cli.assinatura_id);
+      }
+    }
   }
 }
 
@@ -82,7 +106,12 @@ async function tratarAviso(req: Request, url: URL) {
     if (a.payment?.id) await aplicar(await mp<Pagamento>(`/v1/payments/${a.payment.id}`), a.preapproval_id);
   } else if (tipo === 'subscription_preapproval') {
     const s = await mp<{ id: string; status: string; external_reference?: string }>(`/preapproval/${id}`);
-    if (s.external_reference) {
+    const { data: atualizados } = await adm
+      .from('clientes')
+      .update({ assinatura_status: s.status })
+      .eq('assinatura_id', s.id)
+      .select('email');
+    if (!atualizados?.length && s.external_reference?.includes('@')) {
       await adm.from('clientes').update({ assinatura_id: s.id, assinatura_status: s.status }).eq('email', s.external_reference.toLowerCase());
     }
   }
@@ -141,9 +170,12 @@ Deno.serve(async (req) => {
         method: 'POST',
         body: JSON.stringify({
           reason: 'JR Player - assinatura mensal',
-          external_reference: email,
+          // Nunca o e-mail aqui: dado pessoal em external_reference é recusado pelo
+          // Mercado Pago (400 invalid_field_content). O vínculo é o assinatura_id no banco.
+          external_reference: `jr-assinatura-${crypto.randomUUID()}`,
           payer_email: email,
           back_url: `${APP}/?assinatura=1`,
+          notification_url: `${AQUI}?aviso=1`,
           status: 'pending',
           auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: valor, currency_id: 'BRL' },
         }),

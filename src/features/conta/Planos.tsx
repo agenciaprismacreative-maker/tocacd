@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, CreditCard, Loader2, QrCode, X } from 'lucide-react';
+import { Check, Copy, CreditCard, Loader2, Lock, QrCode, ShieldCheck, X } from 'lucide-react';
 import { entrarNoServidor, pagamento, useConta } from './conta';
 
 interface Pix {
@@ -11,6 +11,23 @@ interface Pix {
 }
 
 const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+
+/** Selo de confiança do pagamento (texto limpo, sem certificação inventada). */
+function SeloPagamentoSeguro() {
+  return (
+    <div className="chanfro-sm mt-4 border border-white/10 bg-white/[0.04] px-3 py-2.5">
+      <p className="flex items-center justify-center gap-1.5 text-sm font-semibold">
+        <ShieldCheck size={17} className="shrink-0 text-ciano-brilho" />
+        Pagamento seguro via Mercado Pago
+      </p>
+      <p className="mt-1 flex items-center justify-center gap-1.5 text-center text-xs text-texto-2">
+        <Lock size={12} className="shrink-0" />
+        Seus dados de pagamento são processados pelo Mercado Pago. Pix e cartão de crédito.
+      </p>
+    </div>
+  );
+}
 
 /**
  * Assinatura mensal: cartão (renova sozinho todo mês) ou Pix (paga 1 mês por vez).
@@ -158,17 +175,13 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
 
       {!pix ? (
         <div className="mt-5 space-y-2">
-          <div className="chanfro-sm bg-white/[0.06] px-3 py-3 text-sm text-texto-2">
-            <p><strong className="text-texto">Teste grátis de 3 dias</strong> para conhecer o app.</p>
-            <p className="mt-1">Escolha como assinar: cartão com renovação automática ou Pix de 1 mês. O QR Code só é gerado depois que você tocar em pagar com Pix.</p>
-          </div>
           <button disabled={!preco || !!ocupado} onClick={assinarCartao} className="btn-acao flex h-14 w-full items-center justify-center gap-2 disabled:opacity-50">
             {ocupado === 'cartao' ? <Loader2 size={20} className="animate-spin" /> : <CreditCard size={20} />}
-            Assinar no cartão — renova sozinho
+            Cartão — renova sozinho
           </button>
           <button disabled={!preco || !!ocupado} onClick={gerarPix} className="btn-sec flex h-14 w-full items-center justify-center gap-2 disabled:opacity-50">
             {ocupado === 'pix' ? <Loader2 size={20} className="animate-spin" /> : <QrCode size={20} />}
-            Pagar com Pix — 1 mês
+            Pix — paga 1 mês
           </button>
           {aguardandoCartao && (
             <button disabled={!!ocupado} onClick={() => conferir()} className="btn-sec flex h-12 w-full items-center justify-center gap-2">
@@ -176,7 +189,8 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               Já paguei no cartão
             </button>
           )}
-          <p className="pt-1 text-center text-xs text-texto-2">Pagamento seguro pelo Mercado Pago. Cancele quando quiser.</p>
+          <SeloPagamentoSeguro />
+          <p className="pt-1 text-center text-xs text-texto-2">Cancele quando quiser, sem multa.</p>
         </div>
       ) : (
         <div className="mt-5 space-y-3 text-center">
@@ -192,6 +206,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
           <button onClick={() => setPix(null)} className="text-sm text-texto-2 underline">
             Escolher outra forma
           </button>
+          <SeloPagamentoSeguro />
         </div>
       )}
     </div>

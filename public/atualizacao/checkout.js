@@ -28,12 +28,18 @@ function modal(html) {
     #jr-checkout img.qr{display:block;margin:16px auto;width:220px;height:220px;background:#fff;border-radius:12px}
     #jr-checkout textarea{width:100%;box-sizing:border-box;min-height:64px;border-radius:10px;border:1px solid #2a3442;background:#0b0f14;color:#fff;padding:10px}
     #jr-checkout a.dl{display:block;text-align:center;padding:14px;border-radius:12px;background:#22c55e;color:#04120a;font-weight:700;text-decoration:none;margin-top:18px}
+    #jr-checkout .selo{margin-top:16px;border:1px solid #2a3442;background:rgba(255,255,255,.04);border-radius:12px;padding:12px;text-align:center}
+    #jr-checkout .selo b{display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;color:#f2f5f8}
+    #jr-checkout .selo span{display:block;margin-top:5px;font-size:13px;color:#b9c4d0;line-height:1.45}
+    #jr-checkout .selo svg{flex:0 0 auto;color:#22c55e}
   </style><div class="cx" role="dialog" aria-modal="true">${html}</div>`;
   d.addEventListener('click', (e) => { if (e.target === d) d.remove(); });
   document.body.appendChild(d);
   return d;
 }
 const fechar = `<button class="sec" onclick="document.getElementById('jr-checkout').remove()">Fechar</button>`;
+const cadeado = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const seloSeguro = `<div class="selo"><b>${cadeado} Pagamento seguro via Mercado Pago</b><span>Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido. Pix e cartão de crédito.</span></div>`;
 
 async function telaDownload(pedido, token, jaLiberado = false) {
   const titulo = jaLiberado ? 'Você já tem essa atualização liberada ✅' : 'Pagamento aprovado ✅';
@@ -72,7 +78,7 @@ function abrirCheckout(whatsappPreenchido = '') {
     <label>Seu nome</label><input id="jr-nome" autocomplete="name">
     <label>Seu WhatsApp (com DDD)</label><input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="84 99999-0000" value="${whatsappPreenchido.replace(/[^0-9+() -]/g, '')}">
     <label>E-mail (opcional, para o comprovante)</label><input id="jr-email" type="email" autocomplete="email">
-    <button id="jr-pagar">Gerar Pix de R$ 11,90</button>${fechar}`);
+    <button id="jr-pagar">Gerar Pix de R$ 11,90</button>${seloSeguro}${fechar}`);
   d.querySelector('#jr-pagar').onclick = async () => {
     const nome = d.querySelector('#jr-nome').value;
     const whatsapp = d.querySelector('#jr-whats').value;
@@ -84,7 +90,7 @@ function abrirCheckout(whatsappPreenchido = '') {
       modal(`<h3>Pague com Pix — R$ 11,90</h3><p>Escaneie o QR Code ou use o copia e cola. Assim que o pagamento aprovar, esta tela libera o download automaticamente.</p>
         ${r.qrBase64 ? `<img class="qr" alt="QR Code Pix" src="data:image/png;base64,${r.qrBase64}">` : ''}
         <textarea readonly id="jr-copia">${r.copiaECola || ''}</textarea>
-        <button id="jr-copiar">Copiar código Pix</button><p>Aguardando pagamento…</p>${fechar}`);
+        <button id="jr-copiar">Copiar código Pix</button><p>Aguardando pagamento…</p>${seloSeguro}${fechar}`);
       document.getElementById('jr-copiar').onclick = () => navigator.clipboard?.writeText(r.copiaECola || '');
       aguardarPagamento(r.pedido, r.token);
     } catch (e) {
@@ -114,8 +120,22 @@ function abrirJaPagou() {
   };
 }
 
+// Selo de confiança embaixo dos botões de compra (link e app).
+function inserirSelo() {
+  document.querySelectorAll('[data-buy="download"], [data-buy="app"]').forEach((b) => {
+    if (b.dataset.jrSelo) return;
+    b.dataset.jrSelo = '1';
+    const selo = document.createElement('p');
+    selo.innerHTML = `${cadeado} <strong>Pagamento seguro via Mercado Pago</strong> · Pix e cartão`;
+    selo.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:7px;margin:12px auto 0;color:#b9c4d0;font:inherit;font-size:14px;text-align:center';
+    selo.querySelector('svg').style.color = '#22c55e';
+    b.insertAdjacentElement('afterend', selo);
+  });
+}
+
 // Caminho visível ao lado de cada botão de compra do link.
 function inserirJaPagou() {
+  inserirSelo();
   document.querySelectorAll('[data-buy="download"]').forEach((b) => {
     if (b.dataset.jrJaPagou) return;
     b.dataset.jrJaPagou = '1';
