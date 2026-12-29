@@ -53,7 +53,7 @@ guide(source.oferta==='download'?'download':'app')
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const covers='bob-douradossom-9 penetras charl2 f250-cesinha-3 chefao-3 maguila-paredinha-1 paredao-cid-1 bob-pers-0-1 uno-transform-3 rack-lds-1 chefao-1 paredinha-lk-4 charl1 f250-cesinha penetras-8 bob-pers-0-4 paredao-cid-4 uno-transform-1 rack-lds-3 paredinha-lk-1 chefao-3 f250-cesinha-3 charl2 penetras maguila-paredinha-1 bob-douradossom-9'.split(' ')
 const labels=['SeleHits','Forró Novo','Arrocha Sofrência','Forró Castelo de Favela','Piseiro Pisadinha','Seleção pra Tomar Umas','Funk','Forró Antigo Médio Paredão','Românticas • Forró Baú Antigas','Funk Consciente','Sucessos Forró Atuais','Brega Funk','Liga do Basquete Caminhão','Sertanejo','Pagodão Swingueira','Brega + Seresta','Momentos com Deus','Forró Pesado','Bregadeira','Pagode','Reggae','Axé','Dance','Forró nos Teclados','Rap','Racha de Som']
-const motion=$('#motion'),video=$('video'),scene=$('.scene')
+const video=$('video'),scene=$('.scene')
 let current=0,timer,visible=true,serial=0
 const preference=matchMedia('(prefers-reduced-motion: reduce)')
 let auto=!preference.matches&&!navigator.connection?.saveData
@@ -61,15 +61,13 @@ const frames=[14,4,3,2],dots=[]
 function schedule(){
  clearTimeout(timer)
  scene.classList.toggle('still',!auto)
- $('#auto').textContent=auto?'Ⅱ':'▷'
- $('#auto').setAttribute('aria-label',auto?'Pausar fotos':'Alternar fotos')
  if(auto&&visible&&!document.hidden)timer=setTimeout(()=>changeImage((current+1)%frames.length),6500)
 }
 async function changeImage(i){
  const id=++serial
  video.pause();video.classList.remove('playing')
  const img=new Image()
- img.src=coverUrl(covers[frames[i]]);img.alt=dots[i].title
+ img.src=coverUrl(covers[frames[i]]);img.alt=''
  try{await img.decode()}catch{schedule();return}
  if(serial!==id)return
  const old=scene.querySelector('img:last-of-type')
@@ -77,17 +75,8 @@ async function changeImage(i){
  if(!preference.matches)img.animate([{opacity:0},{opacity:1}],{duration:550})
  setTimeout(()=>old.remove(),600)
  current=i
- dots.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
  schedule()
 }
-for(const [i,name] of ['Os Penetras','Chefão','F250 Cesinha','Charles'].entries()){
- const b=document.createElement('button')
- b.title=name;b.setAttribute('aria-label','Mostrar '+name)
- b.setAttribute('aria-pressed',String(!i))
- b.onclick=()=>{auto=false;changeImage(i)}
- dots.push(b);$('#slides').append(b)
-}
-$('#auto').onclick=()=>{auto=!auto;if(auto){video.pause();video.classList.remove('playing');changeImage((current+1)%frames.length)}schedule()}
 preference.onchange=()=>{auto=false;schedule()}
 video.onplaying=()=>{video.classList.add('playing');motion.textContent='Ⅱ Vídeo';motion.setAttribute('aria-label','Pausar vídeo')}
 video.onpause=()=>{motion.textContent='▶ Vídeo';motion.setAttribute('aria-label','Reproduzir vídeo')}
