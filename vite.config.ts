@@ -36,8 +36,10 @@ export default defineConfig({
         // App shell no precache. Músicas e capas NÃO passam pelo service worker (no iPhone isso travava
         // a música em segundo plano e quebrava capas). Músicas baixadas são lidas direto pelo app.
         globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icons/*.png'],
+        // LP e páginas legais fora do precache: sempre da rede, sem versão antiga presa no SW
+        globIgnores: ['atualizacao/**', 'termos/**', 'privacidade/**'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/atualizacao(\/|$)/, /^\/termos(\/|$)/, /^\/privacidade(\/|$)/],
         cleanupOutdatedCaches: true,
         // versão nova assume na hora (sem ficar preso em versão antiga)
         skipWaiting: true,

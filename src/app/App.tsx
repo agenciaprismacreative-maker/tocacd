@@ -156,11 +156,11 @@ export function App() {
       const resto = params.toString();
       history.replaceState(null, '', location.pathname + (resto ? `?${resto}` : '') + location.hash);
     }
-    if (sessao && email && sessionStorage.getItem('jr-assinar')) {
+    if (((sessao && email) || acesso) && sessionStorage.getItem('jr-assinar')) {
       sessionStorage.removeItem('jr-assinar');
       useConta.setState({ mostrarPlanos: true });
     }
-  }, [sessao, email]);
+  }, [sessao, email, acesso]);
 
   return (
     <MotionConfig reducedMotion="user">
