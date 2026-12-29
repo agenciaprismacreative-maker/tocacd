@@ -20,7 +20,7 @@ const plans={
 }
 for(const [k,plan] of Object.entries(plans)){
  const a=document.createElement('article')
- a.className='deal '+k+(source.oferta===k?' selected':'')
+ a.className='card-oferta deal '+k+(source.oferta===k?' selected':'')
  const [reais,cents]=(cfg[k]/100).toFixed(2).split('.')
  a.innerHTML='<span class="ribbon">'+plan.ribbon+'</span><div class="heading"><i>'+icon(k)+'</i><div><small>'+plan.badge+'</small><h3>'+plan.title+'</h3></div></div>'+
  '<ul>'+plan.features.map(t=>'<li>'+icon('check')+t+'</li>').join('')+'</ul>'+
