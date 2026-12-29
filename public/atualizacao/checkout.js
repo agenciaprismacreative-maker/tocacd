@@ -16,13 +16,14 @@ async function chamar(corpo) {
 
 const cadeado = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const escudo = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+const iconePix = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.6" transform="rotate(45 12 12)" stroke="#2ee6a8" stroke-width="2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.2" transform="rotate(45 12 12)" fill="#2ee6a8"/></svg>';
 const check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
 
 // Selo discreto de rodapé: ícone + texto, sem caixa e sem cara de botão.
 const seloSeguro = `<footer class="selo">
   <span class="selo-icone" aria-hidden="true">${escudo}</span>
   <span class="selo-textos">
-    <strong>Pagamento seguro via Mercado Pago</strong>
+    <strong>Pagamento seguro via <span class="mp-marca">mercado&nbsp;pago</span></strong>
     <span>Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido.</span>
   </span>
 </footer>`;
@@ -87,11 +88,14 @@ function modal(html, larga = false) {
     #jr-checkout .ja-pagou:hover{color:#b8e8ff}
     #jr-checkout .suporte{margin-top:14px;text-align:center;font-size:14px;line-height:1.6;color:#8fa9bd}
     #jr-checkout .suporte a{color:#d7e6f2;font-weight:600}
-    #jr-checkout .selo{display:flex;align-items:flex-start;gap:11px;margin-top:16px;padding:14px;border:1px solid rgba(56,200,255,.3);border-radius:15px;background:rgba(0,174,255,.07);text-align:left}
+    #jr-checkout .selo{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px 16px;border:1px solid rgba(56,200,255,.45);border-radius:15px;background:linear-gradient(135deg,rgba(0,174,255,.14),rgba(0,174,255,.05));text-align:left;font-family:Inter,"Segoe UI",system-ui,sans-serif;text-transform:none;letter-spacing:normal}
     #jr-checkout .selo-icone{display:grid;place-items:center;width:36px;height:36px;flex:0 0 auto;border-radius:50%;background:rgba(0,174,255,.16);color:#38c8ff}
     #jr-checkout .selo-icone svg{width:20px;height:20px}
     #jr-checkout .selo-textos{display:grid;gap:3px;min-width:0}
-    #jr-checkout .selo-textos strong{font-size:13.5px;line-height:1.4;font-weight:700;color:#eaf4fb}
+    #jr-checkout .selo-textos strong{font-size:14.5px;line-height:1.4;font-weight:700;color:#eaf4fb}
+    #jr-checkout .mp-marca{color:#38c8ff;font-weight:800;letter-spacing:-.01em}
+    #jr-checkout .pix-titulo{display:flex;align-items:center;gap:8px}
+    #jr-checkout .pix-icone{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(46,230,168,.12);flex:0 0 auto}
     #jr-checkout .selo-textos span{font-size:12.5px;line-height:1.5;color:#a9c0d4}
     #jr-checkout img.qr{display:block;margin:22px auto 8px;width:232px;height:232px;background:#fff;padding:8px;box-sizing:border-box;border-radius:16px}
     #jr-checkout textarea{width:100%;box-sizing:border-box;min-height:64px;border-radius:13px;border:1px solid #2a5069;background:#06141f;color:#d7e6f2;padding:12px;font-size:13px;line-height:1.5;margin-top:16px;resize:none}
@@ -245,7 +249,7 @@ function abrirCheckout(whatsappPreenchido = '') {
           <div class="etapa-titulo"><span class="etapa-num">2</span> Pagamento</div>
           <button type="button" class="metodo" aria-pressed="true">
             <span class="radio" aria-hidden="true"></span>
-            <span><b>Pix</b><span class="tag">Aprovação na hora</span>
+            <span><span class="pix-titulo"><span class="pix-icone">${iconePix}</span><b>Pix</b><span class="tag">Aprovação na hora</span></span>
             <span>Pagou, o download libera aqui na tela. O link também vai para o seu WhatsApp: 7 dias para baixar, em até 2 dispositivos.</span></span>
           </button>
           <p class="dica">Pagamento único desta atualização — sem mensalidade. Atualização nova, pagamento novo.</p>
@@ -360,7 +364,7 @@ function inserirSelo() {
     if (b.dataset.jrSelo) return;
     b.dataset.jrSelo = '1';
     const selo = document.createElement('p');
-    selo.innerHTML = `${cadeado} <strong>Pagamento seguro via Mercado Pago</strong> · Pix e cartão`;
+    selo.innerHTML = `${cadeado} <strong>Pagamento seguro via <span class="mp-marca">mercado&nbsp;pago</span></strong> · Pix e cartão`;
     selo.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;color:#d7e6f2;font:inherit;font-size:14.5px;line-height:1.5;text-align:center';
     selo.querySelector('svg').style.color = '#00c2ff';
     b.insertAdjacentElement('afterend', selo);

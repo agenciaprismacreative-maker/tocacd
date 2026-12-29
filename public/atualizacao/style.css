@@ -463,7 +463,7 @@ h1{font-size:clamp(29px,8.55vw,52px);margin:13px 0;line-height:1.07}
 @media (prefers-reduced-motion:reduce){.journey li,.journey li span{animation:none;opacity:1}}
 
 /* Cards de venda — cara de oferta, preço em destaque (mobile primeiro) */
-.deal .ribbon{position:absolute;top:14px;right:-34px;transform:rotate(35deg);background:linear-gradient(90deg,#ffd23e,#ff9d2e);color:#3a1c00;font:800 11px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 40px;box-shadow:0 4px 14px #0008;z-index:2}
+.deal .ribbon{position:absolute;top:14px;right:14px;background:linear-gradient(90deg,#ffd23e,#ff9d2e);color:#3a1c00;font:800 11px/1 Inter,"Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;border-radius:999px;box-shadow:0 4px 14px #0008;z-index:3;white-space:nowrap}
 .deal.app .ribbon{background:linear-gradient(90deg,#42f584,#12c2ff);color:#02240f}
 @media(max-width:740px){
  #opcoes{margin-top:14px}
@@ -484,6 +484,13 @@ h1{font-size:clamp(29px,8.55vw,52px);margin:13px 0;line-height:1.07}
  .deal .price sup{font-size:26px;margin-top:6px}
  .deal .price span{font-size:13.5px;line-height:1.35;color:#d7e8f5;border-left:1px solid #ffffff2b;padding-left:14px;width:auto}
  .deal .cta{width:100%;min-height:62px;font-size:18px;font-weight:800;border-radius:16px;margin-top:14px;justify-content:center}
- .deal .ribbon{top:16px;font-size:11.5px}
+ .deal .ribbon{top:14px;right:14px;font-size:11.5px}
+ .deal .heading{padding-right:118px}
+ .deal .heading small{display:block;max-width:230px;line-height:1.35}
 }
 @media(max-width:370px){.deal .price strong{font-size:54px}.deal h3{font-size:24px}.deal li{font-size:14.5px}}
+
+/* Tipografia legível: pastas/estilos e títulos sem fonte condensada com contorno */
+#repertorio h2,#repertorio h3,.groupLabel,.groupLabel strong,#grid .item strong,#grid h3,.journey h3,.deal h3{font-family:Inter,"Segoe UI",system-ui,sans-serif!important;text-shadow:none!important;-webkit-text-stroke:0!important;letter-spacing:-.01em}
+.groupLabel strong,#grid .item strong{font-weight:800}
+#grid .item small,.groupLabel small{font-family:Inter,"Segoe UI",system-ui,sans-serif!important;text-shadow:none!important}
