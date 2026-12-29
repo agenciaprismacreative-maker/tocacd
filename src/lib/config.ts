@@ -4,7 +4,7 @@ const env = import.meta.env;
 function testeContas(): boolean {
   try {
     const q = new URLSearchParams(location.search).get('contas');
-    if (q === '1') localStorage.setItem('jr-teste-contas', '1');
+    if (q === '1' || new URLSearchParams(location.search).has('assinar')) localStorage.setItem('jr-teste-contas', '1');
     if (q === '0') localStorage.removeItem('jr-teste-contas');
     return localStorage.getItem('jr-teste-contas') === '1';
   } catch {

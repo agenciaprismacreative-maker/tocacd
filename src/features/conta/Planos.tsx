@@ -54,6 +54,9 @@ const METODOS: { id: Metodo; titulo: string; descricao: string; selo?: string }[
  */
 export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: () => void }) {
   const plano = useConta((s) => s.plano);
+  const sessao = useConta((s) => s.sessao);
+  const emailConta = useConta((s) => s.email);
+  const logado = !!(sessao && emailConta);
   const testeAte = useConta((s) => s.testeAte);
   const porPasta = useConta((s) => s.porPasta);
   const [preco, setPreco] = useState<number | null>(null);
@@ -70,7 +73,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   useEffect(() => {
     pagamento<{ preco: number }>('planos')
       .then((r) => setPreco(r.preco))
-      .catch(() => setErro('Não foi possível carregar o preço. Confira a internet.'));
+      .catch(() => setPreco(35.9)); // visitante sem login: preço vigente da LP
   }, []);
 
   const liberado = async () => {
@@ -305,6 +308,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             <button
               disabled={!preco || !!ocupado}
               onClick={() => {
+                if (!logado) { onFechar?.(); return; }
                 if (!aceite) { setErroAceite(true); return; }
                 if (metodo === 'cartao') void assinarCartao();
                 else void gerarPix();
@@ -318,7 +322,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               ) : (
                 <QrCode size={20} aria-hidden />
               )}
-              {metodo === 'cartao' ? 'Continuar com cartão' : `Gerar Pix${preco ? ` de ${reais(preco)}` : ''}`}
+              {!logado ? 'Criar conta grátis e assinar' : metodo === 'cartao' ? 'Continuar com cartão' : `Gerar Pix${preco ? ` de ${reais(preco)}` : ''}`}
             </button>
 
             <p className="mt-3 text-center text-sm text-texto-2">Cancele quando quiser, sem multa.</p>

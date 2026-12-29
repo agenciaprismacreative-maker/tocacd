@@ -156,8 +156,10 @@ export function App() {
       const resto = params.toString();
       history.replaceState(null, '', location.pathname + (resto ? `?${resto}` : '') + location.hash);
     }
-    if (((sessao && email) || acesso) && sessionStorage.getItem('jr-assinar')) {
-      sessionStorage.removeItem('jr-assinar');
+    if (sessionStorage.getItem('jr-assinar')) {
+      // Visitante sem login também vê a tela de planos primeiro; a intenção
+      // só é consumida depois do login, para reabrir os planos ao entrar.
+      if (sessao && email) sessionStorage.removeItem('jr-assinar');
       useConta.setState({ mostrarPlanos: true });
     }
   }, [sessao, email, acesso]);

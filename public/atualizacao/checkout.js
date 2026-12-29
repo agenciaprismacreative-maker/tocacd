@@ -343,6 +343,8 @@ function inserirJaPagou() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inserirJaPagou);
 else inserirJaPagou();
 
+window.JRCheckoutLink = abrirCheckout;
+document.addEventListener('jr-abrir-checkout', () => abrirCheckout());
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-buy="download"]');
   if (!b) return;
