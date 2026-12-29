@@ -524,3 +524,14 @@ h2{line-height:1.15;margin-bottom:14px}
 .deal .heading small{font-weight:700;color:#7fd8ff}
 .journey h3,.groupLabel,.groupLabel strong,#grid .item strong{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;color:#fff}
 h2{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;text-transform:none}
+
+/* Correções finais LP: cabeçalho opaco e alinhamentos */
+header{background:#070c13!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.deal .heading{align-items:flex-start}
+.deal .heading small{min-height:15px;text-wrap:balance}
+.deal h3{text-wrap:balance;min-height:2.1em;display:flex;align-items:flex-start}
+.deal li{align-items:flex-start;text-wrap:pretty}
+.deal li svg{flex:0 0 auto;margin-top:2px}
+.journey h3{min-height:2.2em;display:flex;align-items:flex-start;justify-content:center;text-wrap:balance}
+.journey p{text-wrap:pretty}
+@media(max-width:740px){.deal h3{min-height:0}.journey h3{min-height:0}}

@@ -16,7 +16,7 @@ async function chamar(corpo) {
 
 const cadeado = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const escudo = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
-const iconePix = '<img src="/atualizacao/pix-logo.svg" alt="Pix" width="58" height="21" style="display:block">'; const iconePixAntigo = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.6" transform="rotate(45 12 12)" stroke="#2ee6a8" stroke-width="2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.2" transform="rotate(45 12 12)" fill="#2ee6a8"/></svg>';
+const iconePix = '<img src="/atualizacao/pix-logo-branca.svg" alt="" aria-hidden="true" width="52" height="19" style="display:block;background:transparent">'; const iconePixAntigo = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.6" transform="rotate(45 12 12)" stroke="#2ee6a8" stroke-width="2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.2" transform="rotate(45 12 12)" fill="#2ee6a8"/></svg>';
 const check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
 
 // Selo discreto de rodapé: ícone + texto, sem caixa e sem cara de botão.
@@ -94,12 +94,15 @@ function modal(html, larga = false) {
     #jr-checkout .selo-textos{display:grid;gap:3px;min-width:0}
     #jr-checkout .selo-textos strong{font-size:14.5px;line-height:1.4;font-weight:700;color:#eaf4fb}
     #jr-checkout .mp-marca{color:#38c8ff;font-weight:800;letter-spacing:-.01em}
-    #jr-checkout .pix-titulo{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;white-space:nowrap}
+    #jr-checkout .pix-titulo{display:inline-flex;align-items:center;gap:9px;flex-wrap:nowrap;white-space:nowrap;vertical-align:middle}
+    #jr-checkout .pix-titulo b{color:#fff;line-height:1}
+    #jr-checkout .resumo-pedido{padding-bottom:22px}
+    #jr-checkout .resumo-pedido .duvida{margin-top:16px;margin-bottom:4px;padding-bottom:2px}
     #jr-checkout .pix-titulo .tag{display:inline-flex;align-items:center}
     #jr-checkout .resumo-pedido .linha{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;text-align:left}
     #jr-checkout .ja-pagou,#jr-checkout .duvida{display:block;text-align:center}
     #jr-checkout .selo{align-items:center}
-    #jr-checkout .pix-icone{display:grid;place-items:center;height:34px;padding:5px 10px;border-radius:10px;background:#f2fffc;flex:0 0 auto}
+    #jr-checkout .pix-icone{display:inline-flex;align-items:center;background:transparent;padding:0;margin:0;flex:0 0 auto;line-height:0}
     #jr-checkout .selo-textos span{font-size:12.5px;line-height:1.5;color:#a9c0d4}
     #jr-checkout img.qr{display:block;margin:22px auto 8px;width:232px;height:232px;background:#fff;padding:8px;box-sizing:border-box;border-radius:16px}
     #jr-checkout textarea{width:100%;box-sizing:border-box;min-height:64px;border-radius:13px;border:1px solid #2a5069;background:#06141f;color:#d7e6f2;padding:12px;font-size:13px;line-height:1.5;margin-top:16px;resize:none}
