@@ -383,15 +383,34 @@ function abrirJaPagou(whatsappPreenchido = '') {
 }
 
 // Selo de confiança embaixo dos botões de compra (link e app).
+function criarSelo() {
+  const selo = document.createElement('p');
+  selo.innerHTML = `${cadeado} <strong>Pagamento seguro via <span class="mp-marca">mercado&nbsp;pago</span></strong> · Pix e cartão`;
+  selo.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;color:#d7e6f2;font:inherit;font-size:14.5px;line-height:1.5;text-align:center';
+  selo.querySelector('svg').style.color = '#00c2ff';
+  return selo;
+}
+function criarJaPagou() {
+  const link = document.createElement('button');
+  link.type = 'button';
+  link.textContent = 'Já realizou um pagamento? Faça seu download';
+  link.style.cssText = 'display:block;margin:10px auto 0;background:none;border:0;color:#7fd4ff;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px';
+  link.onclick = (e) => { e.preventDefault(); e.stopPropagation(); abrirJaPagou(); };
+  return link;
+}
 function inserirSelo() {
+  // Na comparação pendrive × app os dois botões ficam juntos: um bloco só
+  // depois do grupo, senão selo e "já pagou" duplicam um embaixo do outro.
+  document.querySelectorAll('.deviceActions').forEach((grupo) => {
+    if (grupo.dataset.jrSelo) return;
+    grupo.dataset.jrSelo = '1';
+    grupo.insertAdjacentElement('afterend', criarSelo());
+    grupo.nextElementSibling.insertAdjacentElement('afterend', criarJaPagou());
+  });
   document.querySelectorAll('[data-buy="download"], [data-buy="app"]').forEach((b) => {
-    if (b.dataset.jrSelo) return;
+    if (b.closest('.deviceActions') || b.dataset.jrSelo) return;
     b.dataset.jrSelo = '1';
-    const selo = document.createElement('p');
-    selo.innerHTML = `${cadeado} <strong>Pagamento seguro via <span class="mp-marca">mercado&nbsp;pago</span></strong> · Pix e cartão`;
-    selo.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;color:#d7e6f2;font:inherit;font-size:14.5px;line-height:1.5;text-align:center';
-    selo.querySelector('svg').style.color = '#00c2ff';
-    b.insertAdjacentElement('afterend', selo);
+    b.insertAdjacentElement('afterend', criarSelo());
   });
 }
 
@@ -399,14 +418,9 @@ function inserirSelo() {
 function inserirJaPagou() {
   inserirSelo();
   document.querySelectorAll('[data-buy="download"]').forEach((b) => {
-    if (b.dataset.jrJaPagou) return;
+    if (b.closest('.deviceActions') || b.dataset.jrJaPagou) return;
     b.dataset.jrJaPagou = '1';
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.textContent = 'Já realizou um pagamento? Faça seu download';
-    link.style.cssText = 'display:block;margin:10px auto 0;background:none;border:0;color:#7fd4ff;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px';
-    link.onclick = (e) => { e.preventDefault(); e.stopPropagation(); abrirJaPagou(); };
-    b.insertAdjacentElement('afterend', link);
+    b.insertAdjacentElement('afterend', criarJaPagou());
   });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inserirJaPagou);
