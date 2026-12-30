@@ -284,6 +284,14 @@ Deno.serve(async (req) => {
     if (!(valor > 0)) return erro('sem_preco', 'Assinatura indisponível no momento.', 503);
     await adm.from('clientes').upsert({ email, valido_ate: new Date().toISOString(), origem: 'app' }, { onConflict: 'email', ignoreDuplicates: true });
 
+    // Versão antiga do app, guardada no aparelho, não pede o contato: sem ele a venda não chega ao CRM.
+    if (acao === 'pix' || acao === 'cartao') {
+      const { data: contato } = await adm.from('clientes').select('nome, whatsapp').eq('email', email).maybeSingle();
+      if (!contato?.nome || !contato.whatsapp) {
+        return erro('sem_contato', 'O app foi atualizado. Recarregue a página, ou feche e abra o app, para informar seu nome e WhatsApp.', 409);
+      }
+    }
+
     if (acao === 'pix') {
       const expira = new Date(Date.now() + 30 * 60_000);
       const p = await mp<Pagamento>('/v1/payments', {
