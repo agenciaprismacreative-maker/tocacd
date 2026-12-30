@@ -1,3 +1,4 @@
+import { depoimentos, atualizados } from './depoimentos.js';
 // JR Player, landing da atualização: hero, ofertas, guia e seção de pastas.
 // Capas são arquivos no R2 (downloads.prismacreative.com.br), nunca embutidas.
 const CAPAS = 'https://downloads.prismacreative.com.br/landing-atualizacao/capas/';
@@ -38,69 +39,56 @@ for (const [k, plan] of Object.entries(plans)) {
   a.querySelector('button').onclick = () => checkout(k);
   $('#offers').append(a);
 }
-// Como funciona: linha do tempo. A linha corre ate o numero e o cartao
-// surge dele; deitada no computador, em pe no tablet e no celular.
-const traco = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+// Como funciona: tres cards por modo. Avanca sozinho a cada 3,4 s com a
+// secao na tela e para de vez quando a pessoa escolhe um card.
+const traco = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const icones = {
-  qr: traco('<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5M20.5 14v3M14 20.5h2M20.5 20.5h-1.5"/>'),
-  pendrive: traco('<path d="M8.5 9V3h7v6"/><rect x="6.5" y="9" width="11" height="12" rx="2.5"/><path d="M11 5.8v.5M13 5.8v.5"/>'),
-  som: '<span class="som-barras">' + '<i></i>'.repeat(5) + '</span>'
+  pix: traco('<g class="mexe gira"><path d="M10.6 3.1a2 2 0 0 1 2.8 0l7.5 7.5a2 2 0 0 1 0 2.8l-7.5 7.5a2 2 0 0 1-2.8 0l-7.5-7.5a2 2 0 0 1 0-2.8z"/><path d="M7 7.500l3.6 3.600a2 2 0 0 0 2.8 0L17 7.500M7 16.500l3.6-3.600a2 2 0 0 1 2.8 0l3.6 3.6"/></g>'),
+  download: traco('<g class="mexe desce"><path d="M12 3v11M7.5 10l4.5 4.500L16.5 10"/></g><path d="M4 20h16"/>'),
+  pendrive: traco('<path d="M8.5 9V3h7v6"/><rect x="6.5" y="9" width="11" height="12" rx="2.5"/><path class="mexe pisca" d="M12 13.500v2"/>'),
+  cartao: traco('<g class="mexe desliza"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h3"/></g>'),
+  celular: traco('<rect class="mexe acende" x="8" y="5" width="8" height="11" rx=".5" fill="currentColor" stroke="none"/><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11.5 18.700h1"/>'),
+  nota: traco('<g class="mexe balanca"><path d="M9 18V5.500l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></g>')
 };
 const delivery = {
   download: [
-    [icones.qr, 'Pague com Pix', '<strong>' + money(cfg.download) + ', uma vez só.</strong> A aprovação é na hora.'],
-    [icon('download'), 'Baixe o repertório', 'O download libera na tela. Você tem <strong>' + cfg.dias + ' dias</strong> para baixar, em até 2 aparelhos.'],
-    [icones.pendrive, 'Passe para o pendrive', 'Extraia o .zip, copie as pastas e é só tocar no paredão.']
+    ['pix', 'Pagamento', 'Pague com Pix', 'Nome, WhatsApp e ' + money(cfg.download) + '. A aprovação é na hora.'],
+    ['download', 'Link', 'Receba o link', 'Libera na tela e chega no seu WhatsApp.'],
+    ['pendrive', 'Pendrive', 'Passe para o pendrive', 'Descompacte o .zip e copie as pastas.']
   ],
   app: [
-    [icon('card'), 'Assine no cartão ou Pix', '<strong>' + money(cfg.app) + ' por mês.</strong> Cancele quando quiser.'],
-    [icon('app'), 'Entre no JR Player', 'Pagamento confirmado, o acesso libera <strong>na hora</strong>, no iPhone ou Android.'],
-    [icones.som, 'Solte o som', '<strong>Toda atualização nova</strong> chega sozinha no app, sem copiar arquivo.']
+    ['cartao', 'Pagamento', 'Realize o pagamento', 'Cartão ou Pix, aqui mesmo, sem chamar no WhatsApp.'],
+    ['celular', 'Acesso', 'Seu acesso está pronto', 'O JR Player libera na hora no seu iPhone ou Android.'],
+    ['nota', 'Som', 'Curta a sua atualização', 'Toda atualização nova chega no app, todo mês.']
   ]
 };
 const etapasEl = $('#etapas');
 const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
-const emPe = matchMedia('(max-width: 959px)');
-let olheiro = null, relogio = 0, vistas = -1, soltas = 0;
-function montarEtapas(mode) {
-  etapasEl.innerHTML = delivery[mode].map(([figura, titulo, texto], i) =>
-    '<li class="etapa" data-etapa="' + i + '"><b class="etapa-num"><span class="sr-only">Etapa </span>' + (i + 1) + '</b>' +
-    '<div class="etapa-cartao"><span class="etapa-icone">' + figura + '</span><h3>' + titulo + '</h3><p>' + texto + '</p></div></li>').join('');
-}
-function medirLinha() {
-  const nos = [...etapasEl.children].map((li) => emPe.matches ? li.offsetTop : li.offsetLeft);
-  if (!nos.length) return;
-  const trilho = nos.at(-1) - nos[0];
-  etapasEl.style.setProperty('--trilho', trilho + 'px');
-  etapasEl.style.setProperty('--corrida', soltas && trilho ? (nos[soltas - 1] - nos[0]) / trilho : 0);
-}
-function surgir(i) {
-  [...etapasEl.children].forEach((li, n) => {
-    if (n === i) li.classList.add('surgiu');
-    li.classList.toggle('ativa', n === i);
+let etapaAtiva = 0, guiaVisivel = false, guiaParado = false, relogioGuia = 0;
+function ativarEtapa(i) {
+  etapaAtiva = i;
+  etapasEl.querySelectorAll('.etapa').forEach((card, n) => {
+    card.classList.toggle('ativa', n === i);
+    if (n === i) card.setAttribute('aria-current', 'step'); else card.removeAttribute('aria-current');
   });
 }
-function soltarEtapa() {
-  if (relogio || soltas > vistas) return;
-  const i = soltas++;
-  medirLinha();
-  if (movimentoReduzido.matches) { surgir(i); soltarEtapa(); return; }
-  relogio = setTimeout(() => {
-    surgir(i);
-    relogio = setTimeout(() => { relogio = 0; soltarEtapa(); }, 450);
-  }, i ? 620 : 120);
+function rodarGuia() {
+  clearInterval(relogioGuia);
+  if (guiaParado || !guiaVisivel || document.hidden || movimentoReduzido.matches) return;
+  relogioGuia = setInterval(() => ativarEtapa((etapaAtiva + 1) % 3), 3400);
 }
-function iniciarLinha() {
-  olheiro?.disconnect(); clearTimeout(relogio);
-  relogio = 0; vistas = -1; soltas = 0;
-  medirLinha();
-  olheiro = new IntersectionObserver((itens) => {
-    for (const item of itens) if (item.isIntersecting) vistas = Math.max(vistas, Number(item.target.dataset.etapa));
-    soltarEtapa();
-  }, { rootMargin: '0px 0px -22% 0px', threshold: 0.15 });
-  for (const li of etapasEl.children) olheiro.observe(li);
+function montarEtapas(mode) {
+  etapasEl.innerHTML = delivery[mode].map(([figura, rotulo, titulo, texto], i) =>
+    '<li><button type="button" class="etapa"><span class="etapa-icone">' + icones[figura] + '</span><span class="etapa-texto">' +
+    '<span class="etapa-rotulo">' + (i + 1) + ' · ' + rotulo + '</span><strong>' + titulo + '</strong><span class="etapa-apoio">' + texto + '</span></span></button></li>').join('');
+  etapasEl.querySelectorAll('.etapa').forEach((card, i) => {
+    card.onclick = () => { guiaParado = true; rodarGuia(); ativarEtapa(i); };
+  });
+  ativarEtapa(0);
 }
-new ResizeObserver(medirLinha).observe(etapasEl);
+new IntersectionObserver(([e]) => { guiaVisivel = e.isIntersecting; rodarGuia(); }, { threshold: 0.3 }).observe($('#guia'));
+document.addEventListener('visibilitychange', rodarGuia);
+movimentoReduzido.addEventListener('change', rodarGuia);
 function guide(mode) {
   for (const b of document.querySelectorAll('[data-mode]')) {
     const ativo = b.dataset.mode === mode;
@@ -108,7 +96,7 @@ function guide(mode) {
     b.tabIndex = ativo ? 0 : -1;
   }
   montarEtapas(mode);
-  iniciarLinha();
+  rodarGuia();
   $('#start').innerHTML = plans[mode].cta + icon('arrow');
   $('#start').onclick = () => checkout(mode);
 }
@@ -431,6 +419,9 @@ function rota() {
     try { buscaEl.value = decodeURIComponent(hash.slice(8)); } catch { buscaEl.value = ''; }
     ativarCatalogo(); renderPastas();
     $('#repertorio').scrollIntoView();
+  } else if (/^#faq-(receber|app|pendrive|offline|som)$/.test(hash)) {
+    abrirDuvida($(hash));
+    $(hash).scrollIntoView();
   } else if (['#comparar', '#faq', '#guia', '#opcoes', '#repertorio'].includes(hash)) {
     $(hash).scrollIntoView();
   } else if (hash === '#inicio' || hash === '') {
@@ -474,11 +465,31 @@ const olhoCanto = new IntersectionObserver((itens) => {
   for (const { target, isIntersecting } of itens) noCanto[isIntersecting ? 'add' : 'delete'](target);
   $('.wa').classList.toggle('cede', noCanto.size > 0);
 }, { rootMargin: '-86% 0px 0px 0px' });
-document.querySelectorAll('main .cta, main .secundario, .wa-help').forEach((b) => olhoCanto.observe(b));
-// Dúvidas: uma aberta por vez (reserva para navegador sem details[name]).
-const duvidas = [...document.querySelectorAll('.questions details')];
-for (const d of duvidas) d.addEventListener('toggle', () => {
-  if (d.open) for (const outra of duvidas) if (outra !== d) outra.open = false;
+document.querySelectorAll('main .cta, main .secundario, .faq-zap').forEach((b) => olhoCanto.observe(b));
+// Depoimentos: a seção só existe com conteúdo real (ver depoimentos.js).
+const origens = {
+  whatsapp: '<svg viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Recebido no WhatsApp"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.400A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.3 14.700l-.4-.2-2.5.7.7-2.5-.3-.4A8 8 0 0 1 12 4zM8.9 7.600c-.2 0-.5.1-.8.4-.9 1-.9 2.2-.2 3.500a10 10 0 0 0 4.7 4.300c1.5.6 2.6.6 3.4-.3.4-.4.5-1.2.3-1.300l-2-1c-.2-.1-.4 0-.6.2l-.6.8c-.1.2-.3.2-.6.100a7 7 0 0 1-3.2-2.900c-.1-.2 0-.4.1-.5l.6-.8v-.5L9.3 7.900c-.1-.2-.2-.3-.4-.3z"/></svg>',
+  google: '<svg viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Avaliação no Google"><path d="M21.6 10.200H12v3.900h5.500a4.7 4.7 0 0 1-2 3.1 6.2 6.2 0 1 1-1.5-10.700l3-3A10 10 0 1 0 22 12c0-.6-.1-1.2-.4-1.800z"/></svg>'
+};
+const seguro = (t) => String(t ?? '').replace(/[&<>"']/g, (l) => '&#' + l.charCodeAt(0) + ';');
+const avatar = (d) => '<span class="depo-avatar">' + (d.foto ? '<img src="' + seguro(d.foto) + '" width="40" height="40" loading="lazy" alt="">' : seguro(d.nome.trim()[0].toUpperCase())) + '</span>';
+const reais = depoimentos.filter((d) => !/[[\]]/.test(Object.values(d).join(' ')) && (d.print || (d.nome && d.texto)));
+if (reais.length) {
+  $('#depo-lista').innerHTML = reais.map((d) => d.print
+    ? '<li class="depo print"><img src="' + seguro(d.print) + '" width="' + Number(d.largura) + '" height="' + Number(d.altura) + '" loading="lazy" alt="' + seguro(d.descricao) + '"></li>'
+    : '<li class="depo"><div class="depo-topo">' + avatar(d) + '<span class="depo-quem"><b>' + seguro(d.nome) + '</b><small>' + seguro(d.local) + '</small></span>' + (origens[d.origem] || '') + '</div><p>' + seguro(d.texto) + '</p></li>').join('');
+  if (Number.isInteger(atualizados)) {
+    $('#depo-total').innerHTML = '<span class="depo-pilha" aria-hidden="true">' + reais.filter((d) => d.nome).slice(0, 3).map(avatar).join('') + '</span>' + fmt(atualizados) + ' pendrives atualizados';
+    $('#depo-total').hidden = false;
+  }
+  $('#depoimentos').hidden = false;
+}
+// Dúvidas: uma aberta por vez, todas fechadas ao carregar.
+function abrirDuvida(item) {
+  for (const d of document.querySelectorAll('.faq-item')) d.querySelector('h3 button').setAttribute('aria-expanded', String(d === item));
+}
+for (const d of document.querySelectorAll('.faq-item')) d.querySelector('h3 button').addEventListener('click', (ev) => {
+  abrirDuvida(ev.currentTarget.getAttribute('aria-expanded') === 'true' ? null : d);
 });
 const abasFaq = [...document.querySelectorAll('.faq-abas [role="tab"]')];
 function abrirAba(aba) {
