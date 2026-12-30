@@ -38,149 +38,77 @@ for (const [k, plan] of Object.entries(plans)) {
   a.querySelector('button').onclick = () => checkout(k);
   $('#offers').append(a);
 }
-// Como funciona: tres cards com mini telas, avanco de 5s com barra de
-// progresso, pausa em hover, foco, aba oculta e fora da tela. Clique num
-// card para o avanco; o botao reproduzir retoma. Alternador troca textos,
-// mini telas e CTA. Movimento reduzido: nada anima e nada avanca sozinho.
-// Todas as mini telas usam o mesmo esqueleto (icone, titulo, apoio e rodape
-// de 44px), para os tres cards alinharem linha a linha.
-const qrMini = '<svg viewBox="0 0 38 38" aria-hidden="true"><g fill="#0A1824"><path d="M0 0h12v12H0zM26 0h12v12H26zM0 26h12v12H0z"/><path fill="#fff" d="M3 3h6v6H3zM29 3h6v6h-6zM3 29h6v6H3z"/><path d="M17 1h4v4h-4zM17 9h4v8h-4zM1 17h8v4H1zM13 17h4v4h-4zM21 15h8v4h-8zM33 17h4v8h-4zM17 23h4v10h-4zM25 23h12v4H25zM25 31h4v6h-4zM33 31h5v5h-5z"/></g></svg>';
-const checkMini = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
-const pendriveMini = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 9V2.5h7V9"/><rect x="6.5" y="9" width="11" height="12.5" rx="2.5"/><path d="M11 5.2v1M13 5.2v1M12 13v4.5"/></svg>';
-const mini = (figura, titulo, apoio, rodape, classe = '') =>
-  '<div class="mini" aria-hidden="true"><div class="mini-topo"><span class="mini-figura ' + classe + '">' + figura + '</span>' +
-  '<span class="mini-texto"><strong>' + titulo + '</strong><small>' + apoio + '</small></span></div>' +
-  '<div class="mini-rodape">' + rodape + '</div></div>';
-const barraMini = (texto) => '<span class="mini-progresso"><span>' + texto + '</span><i><b></b></i></span>';
-const miniTelas = {
-  app: [
-    mini(icon('card'), 'Cartão ou Pix', money(cfg.app) + ' por mês', '<span class="mini-botao pagar">Assinar o app</span>'),
-    mini(icon('app'), 'Acesso liberado', 'iPhone ou Android', '<span class="mini-botao">Abrir o JR Player</span>'),
-    mini('<img src="' + coverUrl('penetras-8-320') + '" width="320" height="320" loading="lazy" decoding="async" alt="">', 'Tocando agora', 'Atualização de dezembro', '<span class="mini-espectro">' + '<i></i>'.repeat(24) + '</span>', 'capa')
-  ],
-  download: [
-    mini(qrMini, 'Pix de ' + money(cfg.download), 'Aprovação na hora', '<span class="mini-botao pagar">' + checkMini + 'Pix aprovado</span>', 'qr'),
-    mini(icon('download'), 'Seu link chegou', '7 dias para baixar', '<span class="mini-botao">Baixar repertório</span>'),
-    mini(pendriveMini, 'Seu pendrive', folders.length + ' estilos, ' + fmt(total) + ' músicas', barraMini('Copiando as pastas'))
-  ]
+// Como funciona: linha do tempo. A linha corre ate o numero e o cartao
+// surge dele; deitada no computador, em pe no tablet e no celular.
+const traco = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const icones = {
+  qr: traco('<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5M20.5 14v3M14 20.5h2M20.5 20.5h-1.5"/>'),
+  pendrive: traco('<path d="M8.5 9V3h7v6"/><rect x="6.5" y="9" width="11" height="12" rx="2.5"/><path d="M11 5.8v.5M13 5.8v.5"/>'),
+  som: '<span class="som-barras">' + '<i></i>'.repeat(5) + '</span>'
 };
 const delivery = {
   download: [
-    ['Pagamento', 'Pague com Pix', 'Informe nome e WhatsApp e pague R$ 11,90. A aprovação é na hora.'],
-    ['Acesso', 'Receba o link', 'O download libera na tela e o link também vai para o seu WhatsApp, com 7 dias para baixar.'],
-    ['Som', 'Passe para o pendrive', 'Descompacte o arquivo .zip e copie as pastas para o pendrive. Pronto para tocar no paredão.']
+    [icones.qr, 'Pague com Pix', '<strong>' + money(cfg.download) + ', uma vez só.</strong> A aprovação é na hora.'],
+    [icon('download'), 'Baixe o repertório', 'O download libera na tela. Você tem <strong>' + cfg.dias + ' dias</strong> para baixar, em até 2 aparelhos.'],
+    [icones.pendrive, 'Passe para o pendrive', 'Extraia o .zip, copie as pastas e é só tocar no paredão.']
   ],
   app: [
-    ['Pagamento', 'Realize o pagamento', 'Informe seus dados e pague com cartão ou Pix aqui mesmo, sem precisar chamar no WhatsApp.'],
-    ['Acesso', 'Seu acesso está pronto', 'Pagamento confirmado, o JR Player libera na hora no seu celular, iPhone ou Android.'],
-    ['Som', 'Curta a sua atualização', 'Toda atualização nova chega direto no app, todo mês, sem baixar nem copiar arquivo.']
+    [icon('card'), 'Assine no cartão ou Pix', '<strong>' + money(cfg.app) + ' por mês.</strong> Cancele quando quiser.'],
+    [icon('app'), 'Entre no JR Player', 'Pagamento confirmado, o acesso libera <strong>na hora</strong>, no iPhone ou Android.'],
+    [icones.som, 'Solte o som', '<strong>Toda atualização nova</strong> chega sozinha no app, sem copiar arquivo.']
   ]
 };
-const guiaSecao = $('#guia'), etapasEl = $('#etapas'), playBtn = $('#guia-play');
+const etapasEl = $('#etapas');
 const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
-let modoGuia = 'app', etapaAtiva = 0, progresso = 0, reproduzindo = false, secaoVisivel = false;
-let pausadoHover = false, pausadoFoco = false, quadroAnterior = null;
-const podeAnimar = () => !movimentoReduzido.matches && !navigator.connection?.saveData;
-function montarEtapas() {
-  etapasEl.innerHTML = delivery[modoGuia].map(([rotulo, titulo, texto], i) =>
-    '<li class="etapa" tabindex="0" data-etapa="' + i + '">' +
-    '<span class="etapa-rotulo"><b><span class="sr-only">Etapa </span>' + (i + 1) + '</b>' + rotulo + '</span>' +
-    '<span class="etapa-barra" aria-hidden="true"><i></i></span>' +
-    miniTelas[modoGuia][i] +
-    '<h3>' + titulo + '</h3><p>' + texto + '</p></li>').join('');
-  etapasEl.querySelectorAll('.etapa').forEach((card) => {
-    card.addEventListener('click', () => { pararAvanco(); ativarEtapa(Number(card.dataset.etapa)); });
-    card.addEventListener('keydown', (ev) => {
-      const i = Number(card.dataset.etapa);
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pararAvanco(); ativarEtapa(i); }
-      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
-        ev.preventDefault();
-        const proxima = (i + (ev.key === 'ArrowRight' ? 1 : 2)) % 3;
-        pararAvanco(); ativarEtapa(proxima);
-        etapasEl.children[proxima].focus();
-      }
-    });
-  });
-}
-function pintarEtapas() {
-  [...etapasEl.children].forEach((card, i) => {
-    card.classList.toggle('ativa', i === etapaAtiva);
-    if (i === etapaAtiva) card.setAttribute('aria-current', 'step'); else card.removeAttribute('aria-current');
-    card.querySelector('.etapa-barra i').style.transform = 'scaleX(' + (i === etapaAtiva ? progresso : 0) + ')';
-  });
-}
-function ativarEtapa(i) {
-  etapaAtiva = i; progresso = 0;
-  pintarEtapas();
-}
-// Celular: linha do tempo. Cada etapa entra na fila quando chega na tela;
-// a linha corre até o número dela e só então o cartão surge.
-const telaCelular = matchMedia('(max-width: 599px)');
+const emPe = matchMedia('(max-width: 959px)');
 let olheiro = null, relogio = 0, vistas = -1, soltas = 0;
-const alturaNo = (i) => etapasEl.children[i].offsetTop;
+function montarEtapas(mode) {
+  etapasEl.innerHTML = delivery[mode].map(([figura, titulo, texto], i) =>
+    '<li class="etapa" data-etapa="' + i + '"><b class="etapa-num"><span class="sr-only">Etapa </span>' + (i + 1) + '</b>' +
+    '<div class="etapa-cartao"><span class="etapa-icone">' + figura + '</span><h3>' + titulo + '</h3><p>' + texto + '</p></div></li>').join('');
+}
 function medirLinha() {
-  if (!etapasEl.children.length) return;
-  const trilho = alturaNo(etapasEl.children.length - 1) - alturaNo(0);
+  const nos = [...etapasEl.children].map((li) => emPe.matches ? li.offsetTop : li.offsetLeft);
+  if (!nos.length) return;
+  const trilho = nos.at(-1) - nos[0];
   etapasEl.style.setProperty('--trilho', trilho + 'px');
-  if (soltas) etapasEl.style.setProperty('--corrida', trilho ? (alturaNo(soltas - 1) - alturaNo(0)) / trilho : 0);
+  etapasEl.style.setProperty('--corrida', soltas && trilho ? (nos[soltas - 1] - nos[0]) / trilho : 0);
+}
+function surgir(i) {
+  [...etapasEl.children].forEach((li, n) => {
+    if (n === i) li.classList.add('surgiu');
+    li.classList.toggle('ativa', n === i);
+  });
 }
 function soltarEtapa() {
   if (relogio || soltas > vistas) return;
   const i = soltas++;
   medirLinha();
+  if (movimentoReduzido.matches) { surgir(i); soltarEtapa(); return; }
   relogio = setTimeout(() => {
-    etapasEl.children[i].classList.add('surgiu');
-    if (telaCelular.matches) ativarEtapa(i);
+    surgir(i);
     relogio = setTimeout(() => { relogio = 0; soltarEtapa(); }, 450);
   }, i ? 620 : 120);
 }
 function iniciarLinha() {
   olheiro?.disconnect(); clearTimeout(relogio);
   relogio = 0; vistas = -1; soltas = 0;
-  etapasEl.style.setProperty('--corrida', 0);
   medirLinha();
   olheiro = new IntersectionObserver((itens) => {
     for (const item of itens) if (item.isIntersecting) vistas = Math.max(vistas, Number(item.target.dataset.etapa));
     soltarEtapa();
   }, { rootMargin: '0px 0px -22% 0px', threshold: 0.15 });
-  for (const card of etapasEl.children) olheiro.observe(card);
+  for (const li of etapasEl.children) olheiro.observe(li);
 }
 new ResizeObserver(medirLinha).observe(etapasEl);
-function atualizarPlayBtn() {
-  playBtn.setAttribute('aria-pressed', String(reproduzindo));
-  playBtn.setAttribute('aria-label', reproduzindo ? 'Pausar avanço automático' : 'Reproduzir avanço automático');
-  playBtn.querySelector('.icone-pause').hidden = !reproduzindo;
-  playBtn.querySelector('.icone-play').hidden = reproduzindo;
-}
-function pararAvanco() {
-  if (!reproduzindo || telaCelular.matches) return;
-  reproduzindo = false;
-  progresso = 1;
-  atualizarPlayBtn(); pintarEtapas();
-}
-function lacoGuia(agora) {
-  requestAnimationFrame(lacoGuia);
-  if (quadroAnterior === null) { quadroAnterior = agora; return; }
-  const delta = Math.min(agora - quadroAnterior, 100);
-  quadroAnterior = agora;
-  if (telaCelular.matches || !reproduzindo || !secaoVisivel || pausadoHover || pausadoFoco || document.hidden || !podeAnimar()) return;
-  progresso += delta / 5000;
-  if (progresso >= 1) { ativarEtapa((etapaAtiva + 1) % 3); return; }
-  pintarEtapas();
-}
 function guide(mode) {
-  modoGuia = mode;
   for (const b of document.querySelectorAll('[data-mode]')) {
     const ativo = b.dataset.mode === mode;
     b.setAttribute('aria-selected', String(ativo));
     b.tabIndex = ativo ? 0 : -1;
   }
-  etapasEl.classList.remove('trocando');
-  void etapasEl.offsetWidth;
-  montarEtapas();
-  etapaAtiva = 0; progresso = 0;
-  pintarEtapas(); iniciarLinha();
-  if (!movimentoReduzido.matches) etapasEl.classList.add('trocando');
+  montarEtapas(mode);
+  iniciarLinha();
   $('#start').innerHTML = plans[mode].cta + icon('arrow');
   $('#start').onclick = () => checkout(mode);
 }
@@ -196,22 +124,6 @@ for (const b of document.querySelectorAll('[data-mode]')) {
     document.querySelector('[data-mode="' + modos[proximo] + '"]').focus();
   });
 }
-playBtn.onclick = () => {
-  if (!podeAnimar()) return;
-  reproduzindo = !reproduzindo;
-  if (reproduzindo && progresso >= 1) progresso = 0;
-  atualizarPlayBtn(); pintarEtapas();
-};
-guiaSecao.addEventListener('mouseenter', () => { pausadoHover = true; });
-guiaSecao.addEventListener('mouseleave', () => { pausadoHover = false; });
-guiaSecao.addEventListener('focusin', (ev) => { pausadoFoco = !!ev.target.closest('.etapa, [data-mode]'); });
-guiaSecao.addEventListener('focusout', (ev) => { if (!guiaSecao.contains(ev.relatedTarget)) pausadoFoco = false; });
-etapasEl.addEventListener('touchstart', () => pararAvanco(), { passive: true });
-new IntersectionObserver(([e]) => { secaoVisivel = e.isIntersecting; }, { threshold: 0.4 }).observe(guiaSecao);
-movimentoReduzido.addEventListener?.('change', () => { if (movimentoReduzido.matches) pararAvanco(); atualizarPlayBtn(); });
-reproduzindo = podeAnimar();
-atualizarPlayBtn();
-requestAnimationFrame(lacoGuia);
 for (const b of document.querySelectorAll('[data-buy]')) b.onclick = () => checkout(b.dataset.buy);
 guide(source.oferta === 'download' ? 'download' : 'app');
 function checkout(plan) {
