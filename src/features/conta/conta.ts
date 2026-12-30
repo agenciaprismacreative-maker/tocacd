@@ -234,6 +234,11 @@ export function pagamento<T>(acao: string, dados: Record<string, unknown> = {}):
   return chamarFuncao<T>('pagamento', acao, dados);
 }
 
+/** Compras da atualização via link (só o dono). */
+export function comprasLink<T>(acao: 'pedidos' | 'enviado', dados: Record<string, unknown> = {}): Promise<T> {
+  return chamarFuncao<T>('link', acao, dados);
+}
+
 async function chamarFuncao<T>(funcao: string, acao: string, dados: Record<string, unknown>): Promise<T> {
   const t = await token();
   if (!t) throw new ErroServidor('sem_login', 'Entre com seu e-mail.', 401);

@@ -33,16 +33,20 @@ function atribuicaoLimpa(bruta: unknown): Record<string, string> {
   }
   return saida;
 }
+/** Só conta como aceite o "sim" explícito do aviso de cookies. */
+const medicaoAceita = (bruta: unknown) =>
+  !!bruta && typeof bruta === 'object' && (bruta as Record<string, unknown>).medicao === 'sim';
 async function sha256Hex(texto: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
   return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+/** Devolve true só quando a Meta aceitou o evento. */
 async function enviarPurchaseCapi(opts: {
-  eventId: string; valor: number; contentName: string;
+  eventId: string; valor: number; quando: Date; contentName: string;
   email?: string | null; telefone?: string | null; externalId?: string;
   atribuicao?: Record<string, string | null | undefined>; ip?: string | null; userAgent?: string | null;
-}) {
-  if (!META_CAPI_TOKEN || !META_PIXEL_ID) return;
+}): Promise<boolean> {
+  if (!META_CAPI_TOKEN || !META_PIXEL_ID) return false;
   try {
     const userData: Record<string, unknown> = {};
     if (opts.email) userData.em = [await sha256Hex(opts.email.trim().toLowerCase())];
@@ -61,7 +65,7 @@ async function enviarPurchaseCapi(opts: {
     const corpo: Record<string, unknown> = {
       data: [{
         event_name: 'Purchase',
-        event_time: Math.floor(Date.now() / 1000),
+        event_time: Math.floor(opts.quando.getTime() / 1000),
         event_id: opts.eventId,
         action_source: 'website',
         event_source_url: at.landing_page || APP,
@@ -76,10 +80,15 @@ async function enviarPurchaseCapi(opts: {
       body: JSON.stringify(corpo),
     });
     if (!res.ok) console.error('CAPI Purchase recusado', res.status, (await res.text()).slice(0, 300));
+    return res.ok;
   } catch (e) {
     console.error('CAPI Purchase falhou (compra segue normal)', e);
+    return false;
   }
 }
+
+// A Meta recusa eventos com mais de 7 dias.
+const dentroDaJanelaCapi = (quando: Date) => Date.now() - quando.getTime() < 7 * 864e5;
 
 const adm = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
@@ -106,6 +115,7 @@ interface Pagamento {
   id: number;
   status: string;
   transaction_amount: number;
+  currency_id?: string;
   payment_type_id?: string;
   payment_method_id?: string;
   external_reference?: string;
@@ -113,6 +123,37 @@ interface Pagamento {
   date_approved?: string;
   metadata?: Record<string, unknown>;
   point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string; subscription_id?: string } };
+}
+
+/** Purchase pelo servidor, uma vez por pagamento, só para quem aceitou a medição. */
+async function medirCompra(p: Pagamento, email: string) {
+  const quando = p.date_approved ? new Date(p.date_approved) : new Date();
+  if (!META_CAPI_TOKEN || !dentroDaJanelaCapi(quando)) return;
+  const id = String(p.id);
+  const { data: pg } = await adm.from('pagamentos').select('*').eq('id', id).maybeSingle();
+  if (!pg || pg.capi_enviado_em) return;
+  let origem = pg as Record<string, unknown>;
+  if (origem.medicao_aceita == null) {
+    // cobrança do cartão: a atribuição e o aceite ficam no cadastro
+    const { data: cli } = await adm.from('clientes').select('*').eq('email', email).maybeSingle();
+    if (cli) origem = cli as Record<string, unknown>;
+  }
+  if (origem.medicao_aceita !== true) return;
+  const { data: reivindicado } = await adm.from('pagamentos')
+    .update({ capi_enviado_em: new Date().toISOString() })
+    .eq('id', id).is('capi_enviado_em', null).select('id').maybeSingle();
+  if (!reivindicado) return;
+  const enviado = await enviarPurchaseCapi({
+    eventId: `purchase_app_${id}`,
+    valor: Number(p.transaction_amount),
+    quando,
+    contentName: 'Assinatura JR Player',
+    email,
+    externalId: email,
+    atribuicao: origem as Record<string, string | null>,
+  });
+  // Falhou: solta a marca para o próximo aviso tentar de novo.
+  if (!enviado) await adm.from('pagamentos').update({ capi_enviado_em: null }).eq('id', id);
 }
 
 /** Pagamento aprovado -> estende o acesso (uma vez só por pagamento). */
@@ -123,42 +164,31 @@ async function aplicar(p: Pagamento, assinatura?: string | null) {
   // Pix usa o e-mail como referência; a assinatura no cartão NÃO pode (o Mercado Pago
   // recusa dado pessoal em external_reference: 400 invalid_field_content). Nesse caso o
   // cliente é localizado pelo id da assinatura gravado na criação, ou pelo e-mail do pagador.
-  let email = (p.external_reference ?? '').toLowerCase();
-  if (!email.includes('@') && sub) {
+  // Só vale pagamento criado para o app: e-mail na referência (Pix) ou assinatura nossa.
+  // A mesma conta do Mercado Pago recebe o link avulso ("link:<uuid>") e outras vendas,
+  // que não podem liberar mês de assinatura pelo e-mail do pagador.
+  const ref = (p.external_reference ?? '').toLowerCase();
+  if (ref.startsWith('link:')) return null;
+  if (p.currency_id && p.currency_id !== 'BRL') return null;
+  let email = ref.includes('@') ? ref : '';
+  if (email && !sub) {
+    // Pix: o valor tem que ser o que foi cobrado na criação (ou o preço atual, se não houver registro).
+    const { data: registro } = await adm.from('pagamentos').select('valor').eq('id', String(p.id)).maybeSingle();
+    const esperado = Number(registro?.valor ?? await preco());
+    if (!(esperado > 0) || Number(p.transaction_amount) + 0.001 < esperado) {
+      console.error('Pagamento com valor abaixo do esperado, não aplicado', p.id);
+      return null;
+    }
+  }
+  if (!email && sub) {
     const { data: cli } = await adm.from('clientes').select('email').eq('assinatura_id', sub).maybeSingle();
     email = (cli?.email ?? '').toLowerCase();
   }
-  if (!email.includes('@')) email = (p.payer?.email ?? '').toLowerCase();
+  if (!email && ref.startsWith('jr-assinatura-')) email = (p.payer?.email ?? '').toLowerCase();
   if (!email.includes('@')) return null;
   const { data, error } = await adm.rpc('aplicar_pagamento', { p_id: String(p.id), p_email: email, p_tipo: tipo, p_valor: p.transaction_amount, p_assinatura: sub });
   if (error) throw error;
-  // Purchase server-side uma vez por pagamento (claim atomico na linha).
-  try {
-    await adm.from('pagamentos').upsert(
-      { id: String(p.id), email, tipo, status: 'approved', valor: p.transaction_amount, assinatura_id: sub },
-      { onConflict: 'id', ignoreDuplicates: true },
-    );
-    const { data: reivindicado } = await adm.from('pagamentos')
-      .update({ capi_enviado_em: new Date().toISOString(), status: 'approved' })
-      .eq('id', String(p.id)).is('capi_enviado_em', null).select('*').maybeSingle();
-    if (reivindicado) {
-      let atribuicao: Record<string, string | null> = reivindicado as Record<string, string | null>;
-      if (!atribuicao.utm_source && !atribuicao.fbp && !atribuicao.fbclid) {
-        const { data: cli } = await adm.from('clientes').select('*').eq('email', email).maybeSingle();
-        if (cli) atribuicao = cli as Record<string, string | null>;
-      }
-      await enviarPurchaseCapi({
-        eventId: `purchase_app_${p.id}`,
-        valor: Number(p.transaction_amount),
-        contentName: 'Assinatura JR Player',
-        email,
-        externalId: email,
-        atribuicao,
-      });
-    }
-  } catch (e) {
-    console.error('CAPI assinatura falhou (acesso segue normal)', e);
-  }
+  await medirCompra(p, email).catch((e) => console.error('CAPI assinatura falhou (acesso segue normal)', e));
   return data as string;
 }
 
@@ -252,7 +282,7 @@ Deno.serve(async (req) => {
           date_of_expiration: expira.toISOString().replace('Z', '+00:00'),
         }),
       });
-      await adm.from('pagamentos').upsert({ id: String(p.id), email, tipo: 'pix', status: p.status, valor, ...atribuicaoLimpa(corpo.atribuicao) });
+      await adm.from('pagamentos').upsert({ id: String(p.id), email, tipo: 'pix', status: p.status, valor, ...atribuicaoLimpa(corpo.atribuicao), medicao_aceita: medicaoAceita(corpo.atribuicao) });
       const t = p.point_of_interaction?.transaction_data;
       return json({ id: String(p.id), copiaECola: t?.qr_code, qrBase64: t?.qr_code_base64, expira: expira.toISOString(), valor });
     }
@@ -290,7 +320,7 @@ Deno.serve(async (req) => {
           auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: valor, currency_id: 'BRL' },
         }),
       });
-      await adm.from('clientes').update({ assinatura_id: s.id, assinatura_status: 'pending', ...atribuicaoLimpa(corpo.atribuicao) }).eq('email', email);
+      await adm.from('clientes').update({ assinatura_id: s.id, assinatura_status: 'pending', ...atribuicaoLimpa(corpo.atribuicao), medicao_aceita: medicaoAceita(corpo.atribuicao) }).eq('email', email);
       return json({ link: s.init_point });
     }
 

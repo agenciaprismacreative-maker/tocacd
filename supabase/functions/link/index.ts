@@ -2,7 +2,7 @@
 // Separada da função `pagamento` (assinatura): external_reference "link:<uuid>"
 // nunca é e-mail, então o fluxo da assinatura ignora estes pagamentos.
 // Ações públicas (POST JSON): criar | estado | baixar
-// Ação restrita (login de admin): mensagem
+// Ações restritas (login de admin): pedidos | enviado
 // Webhook do Mercado Pago: POST ?aviso=1 — nunca confia no aviso: busca o pagamento na API.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { assinarVarias, type R2Cred } from './presign.ts';
@@ -37,16 +37,20 @@ function atribuicaoLimpa(bruta: unknown): Record<string, string> {
   }
   return saida;
 }
+/** Só conta como aceite o "sim" explícito do aviso de cookies. */
+const medicaoAceita = (bruta: unknown) =>
+  !!bruta && typeof bruta === 'object' && (bruta as Record<string, unknown>).medicao === 'sim';
 async function sha256Hex(texto: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
   return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+/** Devolve true só quando a Meta aceitou o evento. */
 async function enviarPurchaseCapi(opts: {
-  eventId: string; valor: number; contentName: string;
+  eventId: string; valor: number; quando: Date; contentName: string;
   email?: string | null; telefone?: string | null; externalId?: string;
   atribuicao?: Record<string, string | null | undefined>; ip?: string | null; userAgent?: string | null;
-}) {
-  if (!META_CAPI_TOKEN || !META_PIXEL_ID) return;
+}): Promise<boolean> {
+  if (!META_CAPI_TOKEN || !META_PIXEL_ID) return false;
   try {
     const userData: Record<string, unknown> = {};
     if (opts.email) userData.em = [await sha256Hex(opts.email.trim().toLowerCase())];
@@ -65,7 +69,7 @@ async function enviarPurchaseCapi(opts: {
     const corpo: Record<string, unknown> = {
       data: [{
         event_name: 'Purchase',
-        event_time: Math.floor(Date.now() / 1000),
+        event_time: Math.floor(opts.quando.getTime() / 1000),
         event_id: opts.eventId,
         action_source: 'website',
         event_source_url: at.landing_page || APP,
@@ -80,10 +84,15 @@ async function enviarPurchaseCapi(opts: {
       body: JSON.stringify(corpo),
     });
     if (!res.ok) console.error('CAPI Purchase recusado', res.status, (await res.text()).slice(0, 300));
+    return res.ok;
   } catch (e) {
     console.error('CAPI Purchase falhou (compra segue normal)', e);
+    return false;
   }
 }
+
+// A Meta recusa eventos com mais de 7 dias.
+const dentroDaJanelaCapi = (quando: Date) => Date.now() - quando.getTime() < 7 * 864e5;
 
 const adm = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
@@ -150,6 +159,27 @@ interface Pedido {
 const buscarPedido = async (id: string) =>
   (await adm.from('pedidos_link').select('*').eq('id', id).maybeSingle()).data as Pedido | null;
 
+/** Purchase pelo servidor, uma vez por pedido, só para quem aceitou a medição. */
+async function medirCompra(pedido: Pedido, quando: Date) {
+  if (!META_CAPI_TOKEN || pedido.medicao_aceita !== true || !dentroDaJanelaCapi(quando)) return;
+  const { data: reivindicado } = await adm.from('pedidos_link')
+    .update({ capi_enviado_em: new Date().toISOString() })
+    .eq('id', pedido.id).is('capi_enviado_em', null).select('id').maybeSingle();
+  if (!reivindicado) return;
+  const enviado = await enviarPurchaseCapi({
+    eventId: `purchase_link_${pedido.id}`,
+    valor: Number(pedido.valor),
+    quando,
+    contentName: 'Atualização via link',
+    email: pedido.email,
+    telefone: pedido.whatsapp,
+    externalId: pedido.id,
+    atribuicao: pedido as Record<string, string | null>,
+  });
+  // Falhou: solta a marca para o próximo aviso tentar de novo.
+  if (!enviado) await adm.from('pedidos_link').update({ capi_enviado_em: null }).eq('id', pedido.id);
+}
+
 /** Pagamento aprovado e conferido -> marca pago uma vez só, abre janela de 7 dias. */
 async function aplicarPagamento(p: Pagamento) {
   const ref = p.external_reference ?? '';
@@ -161,30 +191,15 @@ async function aplicarPagamento(p: Pagamento) {
     if (p.currency_id && p.currency_id !== 'BRL') return null;
     if (pedido.status !== 'pago') {
       const pagoEm = p.date_approved ? new Date(p.date_approved) : new Date();
-      const { data: atualizado } = await adm.from('pedidos_link').update({
+      await adm.from('pedidos_link').update({
         status: 'pago',
         mp_payment_id: String(p.id),
         pago_em: pagoEm.toISOString(),
         expira_download_em: new Date(pagoEm.getTime() + 7 * 864e5).toISOString(),
-      }).eq('id', pedido.id).neq('status', 'pago').select('*').maybeSingle();
-      // Purchase server-side uma vez so: quem vence a transicao reivindica o envio.
-      if (atualizado) {
-        const { data: reivindicado } = await adm.from('pedidos_link')
-          .update({ capi_enviado_em: new Date().toISOString() })
-          .eq('id', pedido.id).is('capi_enviado_em', null).select('id').maybeSingle();
-        if (reivindicado) {
-          await enviarPurchaseCapi({
-            eventId: `purchase_link_${pedido.id}`,
-            valor: Number(pedido.valor),
-            contentName: 'Atualização via link',
-            email: pedido.email,
-            telefone: pedido.whatsapp,
-            externalId: pedido.id,
-            atribuicao: pedido as Record<string, string | null>,
-          });
-        }
-      }
+      }).eq('id', pedido.id).neq('status', 'pago');
     }
+    await medirCompra(pedido, p.date_approved ? new Date(p.date_approved) : new Date())
+      .catch((e) => console.error('CAPI link falhou (compra segue normal)', e));
   } else if (['cancelled', 'rejected'].includes(p.status) && pedido.status === 'pendente') {
     await adm.from('pedidos_link').update({ status: 'cancelado', mp_payment_id: String(p.id) }).eq('id', pedido.id);
   } else if (p.status === 'refunded' && pedido.status === 'pago') {
@@ -338,7 +353,7 @@ Deno.serve(async (req) => {
       const existente = await acessoExistente(edicao, whatsapp, email);
       if (existente) return await respostaAcessoExistente(existente);
       const { data: pedido, error } = await adm.from('pedidos_link')
-        .insert({ edicao, valor, nome: nome || null, whatsapp, email: email || null, origem: String(corpo.origem ?? 'lp').slice(0, 60), ...atribuicaoLimpa(corpo.atribuicao) })
+        .insert({ edicao, valor, nome: nome || null, whatsapp, email: email || null, origem: String(corpo.origem ?? 'lp').slice(0, 60), ...atribuicaoLimpa(corpo.atribuicao), medicao_aceita: medicaoAceita(corpo.atribuicao) })
         .select('*').single();
       if (error) throw error;
       const expira = new Date(Date.now() + 30 * 60_000);
@@ -410,18 +425,7 @@ Deno.serve(async (req) => {
       }
       const objeto = await config(`link_objeto_${pedido.edicao}`, '');
       if (!objeto) return erro('arquivo_indisponivel', 'Arquivo em preparação. Fale com a gente no WhatsApp.', 503);
-      const dispositivo = String(corpo.dispositivo ?? '').trim().slice(0, 80);
-      if (!dispositivo) return erro('sem_dispositivo', 'Não foi possível identificar este aparelho.');
-      const { data: dispositivos } = await adm.from('pedidos_link_dispositivos').select('dispositivo_id').eq('pedido_id', id);
-      const jaRegistrado = (dispositivos ?? []).some((d) => d.dispositivo_id === dispositivo);
-      if (!jaRegistrado && (dispositivos ?? []).length >= 2) {
-        return erro('limite_dispositivos', 'Este link já foi usado em 2 dispositivos. Fale com a gente no WhatsApp para liberar.', 403);
-      }
-      const agora = new Date().toISOString();
-      await adm.from('pedidos_link_dispositivos').upsert(
-        { pedido_id: id, dispositivo_id: dispositivo, nome: String(corpo.nomeAparelho ?? '').slice(0, 80) || null, ip: ipDe(req), user_agent: req.headers.get('user-agent'), ultimo_acesso: agora },
-        { onConflict: 'pedido_id,dispositivo_id' },
-      );
+      // Confere o arquivo antes de registrar o aparelho: falha nossa não gasta vaga do cliente.
       const cred: R2Cred = {
         conta: Deno.env.get('R2_ACCOUNT_ID') ?? 'f9b54576b2d65b79c8a8d252400265f9',
         bucket: await config('link_bucket', 'jr-atualizacoes'),
@@ -429,23 +433,51 @@ Deno.serve(async (req) => {
         segredo: Deno.env.get('R2_SECRET_ACCESS_KEY') ?? '',
       };
       if (!cred.chave || !cred.segredo) return erro('arquivo_indisponivel', 'Download indisponível no momento.', 503);
+      const dispositivo = String(corpo.dispositivo ?? '').trim().slice(0, 80);
+      if (!dispositivo) return erro('sem_dispositivo', 'Não foi possível identificar este aparelho.');
+      const { data: dispositivos } = await adm.from('pedidos_link_dispositivos').select('dispositivo_id').eq('pedido_id', id);
+      const jaRegistrado = (dispositivos ?? []).some((d) => d.dispositivo_id === dispositivo);
+      if (!jaRegistrado && (dispositivos ?? []).length >= 2) {
+        return erro('limite_dispositivos', 'Este link já foi usado em 2 aparelhos. Fale com a gente no WhatsApp para liberar.', 403);
+      }
+      const agora = new Date().toISOString();
+      await adm.from('pedidos_link_dispositivos').upsert(
+        { pedido_id: id, dispositivo_id: dispositivo, nome: String(corpo.nomeAparelho ?? '').slice(0, 80) || null, ip: ipDe(req), user_agent: req.headers.get('user-agent'), ultimo_acesso: agora },
+        { onConflict: 'pedido_id,dispositivo_id' },
+      );
       const [link] = await assinarVarias(cred, [objeto], 2 * 3600);
       await adm.from('pedidos_link_downloads').insert({ pedido_id: id, dispositivo_id: dispositivo, ip: ipDe(req) });
       return json({ link, expiraDownloadEm: pedido.expira_download_em, dispositivosUsados: jaRegistrado ? (dispositivos ?? []).length : (dispositivos ?? []).length + 1 });
     }
 
-    if (acao === 'mensagem') {
+    if (acao === 'pedidos' || acao === 'enviado') {
       const token = (req.headers.get('Authorization') ?? '').replace('Bearer ', '');
       const { data: u } = await adm.auth.getUser(token);
       const email = u?.user?.email?.toLowerCase();
       if (!email) return erro('sem_login', 'Entre com seu e-mail.', 401);
       const { data: admin } = await adm.from('admins').select('email').eq('email', email).maybeSingle();
       if (!admin) return erro('sem_permissao', 'Acesso restrito.', 403);
-      const pedido = await buscarPedido(String(corpo.pedido ?? ''));
-      if (!pedido) return erro('nao_encontrado', 'Pedido não encontrado.', 404);
-      const linkPessoal = `${APP}/atualizacao/?baixar=${pedido.id}.${await tokenDoPedido(pedido.id)}`;
-      const texto = `Fala meu brother! Pagamento aprovado ✅ Sua atualização de dezembro do JR Player está liberada. Você tem até 7 dias para baixar, em até 2 aparelhos. Seu link pessoal: ${linkPessoal} Baixou, é só passar as pastas pro pendrive. Qualquer dúvida chama aqui!`;
-      return json({ whatsapp: pedido.whatsapp, texto, linkPessoal, status: pedido.status });
+
+      if (acao === 'enviado') {
+        const { error } = await adm.from('pedidos_link')
+          .update({ link_enviado_em: new Date().toISOString() }).eq('id', String(corpo.pedido ?? '')).eq('status', 'pago');
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      const { data, error } = await adm.from('pedidos_link').select('*')
+        .eq('status', 'pago').order('pago_em', { ascending: false }).limit(50);
+      if (error) throw error;
+      const pedidos = await Promise.all(((data ?? []) as Pedido[]).map(async (p) => {
+        const linkPessoal = `${APP}/atualizacao/?baixar=${p.id}.${await tokenDoPedido(p.id)}`;
+        const w = p.whatsapp.length <= 11 ? `55${p.whatsapp}` : p.whatsapp;
+        return {
+          id: p.id, nome: p.nome, whatsapp: w, pagoEm: p.pago_em,
+          expiraEm: p.expira_download_em, enviadoEm: p.link_enviado_em ?? null,
+          texto: `Fala meu brother! Pagamento aprovado ✅\n\nSua atualização do JR Player está liberada. Você tem 7 dias para baixar, em até 2 aparelhos.\n\nSeu link pessoal: ${linkPessoal}\n\nBaixou, é só passar as pastas pro pendrive. Qualquer dúvida chama aqui!`,
+        };
+      }));
+      return json({ pedidos });
     }
 
     return erro('acao_invalida', 'Ação inválida.');

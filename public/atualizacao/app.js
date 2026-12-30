@@ -42,18 +42,26 @@ for (const [k, plan] of Object.entries(plans)) {
 // progresso, pausa em hover, foco, aba oculta e fora da tela. Clique num
 // card para o avanco; o botao reproduzir retoma. Alternador troca textos,
 // mini telas e CTA. Movimento reduzido: nada anima e nada avanca sozinho.
-const qrMini = '<svg class="mini-qr" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="4" fill="#fff"/><g fill="#0A1824"><rect x="5" y="5" width="12" height="12"/><rect x="31" y="5" width="12" height="12"/><rect x="5" y="31" width="12" height="12"/><rect x="8" y="8" width="6" height="6" fill="#fff"/><rect x="34" y="8" width="6" height="6" fill="#fff"/><rect x="8" y="34" width="6" height="6" fill="#fff"/><rect x="22" y="6" width="4" height="4"/><rect x="22" y="14" width="4" height="8"/><rect x="6" y="22" width="8" height="4"/><rect x="18" y="22" width="4" height="4"/><rect x="26" y="20" width="8" height="4"/><rect x="38" y="22" width="4" height="8"/><rect x="22" y="28" width="4" height="10"/><rect x="30" y="28" width="12" height="4"/><rect x="30" y="36" width="4" height="6"/><rect x="38" y="36" width="5" height="5"/></g></svg>';
+// Todas as mini telas usam o mesmo esqueleto (icone, titulo, apoio e rodape
+// de 44px), para os tres cards alinharem linha a linha.
+const qrMini = '<svg viewBox="0 0 38 38" aria-hidden="true"><g fill="#0A1824"><path d="M0 0h12v12H0zM26 0h12v12H26zM0 26h12v12H0z"/><path fill="#fff" d="M3 3h6v6H3zM29 3h6v6h-6zM3 29h6v6H3z"/><path d="M17 1h4v4h-4zM17 9h4v8h-4zM1 17h8v4H1zM13 17h4v4h-4zM21 15h8v4h-8zM33 17h4v8h-4zM17 23h4v10h-4zM25 23h12v4H25zM25 31h4v6h-4zM33 31h5v5h-5z"/></g></svg>';
 const checkMini = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const pendriveMini = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 9V2.5h7V9"/><rect x="6.5" y="9" width="11" height="12.5" rx="2.5"/><path d="M11 5.2v1M13 5.2v1M12 13v4.5"/></svg>';
+const mini = (figura, titulo, apoio, rodape, classe = '') =>
+  '<div class="mini" aria-hidden="true"><div class="mini-topo"><span class="mini-figura ' + classe + '">' + figura + '</span>' +
+  '<span class="mini-texto"><strong>' + titulo + '</strong><small>' + apoio + '</small></span></div>' +
+  '<div class="mini-rodape">' + rodape + '</div></div>';
+const barraMini = (texto) => '<span class="mini-progresso"><span>' + texto + '</span><i><b></b></i></span>';
 const miniTelas = {
   app: [
-    '<div class="mini mini-checkout" aria-hidden="true"><span class="mini-metodo selecionado"><i class="mini-radio"></i>Cartão<em>Recomendado</em></span><span class="mini-metodo"><i class="mini-radio"></i>Pix</span><span class="mini-botao">Assinar por R$ 35,90/mês</span></div>',
-    '<div class="mini mini-celular" aria-hidden="true"><span class="mini-phone"><span class="mini-check">' + checkMini + '</span><strong>Acesso liberado</strong><small>JR Player no seu celular</small></span></div>',
-    '<div class="mini mini-player" aria-hidden="true"><img src="' + coverUrl('penetras-8-320') + '" width="320" height="320" loading="lazy" decoding="async" alt=""><span class="mini-faixa"><strong>Atualização de dezembro</strong><small>JR Player</small><span class="mini-espectro"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span></div>'
+    mini(icon('card'), 'Cartão ou Pix', money(cfg.app) + ' por mês', '<span class="mini-botao pagar">Assinar o app</span>'),
+    mini(icon('app'), 'Acesso liberado', 'iPhone ou Android', '<span class="mini-botao">Abrir o JR Player</span>'),
+    mini('<img src="' + coverUrl('penetras-8-320') + '" width="320" height="320" loading="lazy" decoding="async" alt="">', 'Tocando agora', 'Atualização de dezembro', '<span class="mini-espectro">' + '<i></i>'.repeat(24) + '</span>', 'capa')
   ],
   download: [
-    '<div class="mini mini-pix" aria-hidden="true">' + qrMini + '<span class="mini-pix-texto"><strong>Pix com aprovação na hora</strong><span class="mini-copiado">' + checkMini + 'Código copiado</span></span></div>',
-    '<div class="mini mini-whats" aria-hidden="true"><span class="mini-balao"><strong>Seu link chegou</strong><small>Atualização de dezembro, 7 dias para baixar</small><span class="mini-baixar">Baixar .zip</span></span></div>',
-    '<div class="mini mini-pendrive" aria-hidden="true"><span class="mini-pastas"><span class="mini-pasta">' + icon('folder') + 'Forró Novo</span><span class="mini-pasta">' + icon('folder') + 'Piseiro e Pisadinha</span><span class="mini-pasta">' + icon('folder') + 'Arrocha Sofrência</span></span><span class="mini-usb"><i></i></span></div>'
+    mini(qrMini, 'Pix de ' + money(cfg.download), 'Aprovação na hora', '<span class="mini-botao pagar">' + checkMini + 'Pix aprovado</span>', 'qr'),
+    mini(icon('download'), 'Seu link chegou', '7 dias para baixar', '<span class="mini-botao">Baixar repertório</span>'),
+    mini(pendriveMini, 'Seu pendrive', folders.length + ' estilos, ' + fmt(total) + ' músicas', barraMini('Copiando as pastas'))
   ]
 };
 const delivery = {
@@ -76,8 +84,8 @@ const podeAnimar = () => !movimentoReduzido.matches && !navigator.connection?.sa
 function montarEtapas() {
   etapasEl.innerHTML = delivery[modoGuia].map(([rotulo, titulo, texto], i) =>
     '<li class="etapa" tabindex="0" data-etapa="' + i + '">' +
+    '<span class="etapa-rotulo"><b><span class="sr-only">Etapa </span>' + (i + 1) + '</b>' + rotulo + '</span>' +
     '<span class="etapa-barra" aria-hidden="true"><i></i></span>' +
-    '<span class="etapa-rotulo"><b>' + (i + 1) + '</b>Etapa ' + (i + 1) + ' · ' + rotulo + '</span>' +
     miniTelas[modoGuia][i] +
     '<h3>' + titulo + '</h3><p>' + texto + '</p></li>').join('');
   indicadoresEl.innerHTML = delivery[modoGuia].map(([rotulo], i) =>

@@ -29,7 +29,7 @@ const termos = `<p class="termos">Ao pagar, você aceita os <a href="/termos/" t
 
 // ---------- modal acessivel ----------
 let ultimoFoco = null;
-let fecharAtual = null;
+let limpezaModal = null; // desliga os ouvintes globais do modal aberto
 
 function fecharModal() {
   const d = document.getElementById('jr-checkout');
@@ -37,7 +37,8 @@ function fecharModal() {
   document.body.classList.remove('checkout-aberto');
   document.documentElement.classList.remove('checkout-aberto');
   document.documentElement.style.paddingRight = '';
-  fecharAtual = null;
+  limpezaModal?.abort();
+  limpezaModal = null;
   if (ultimoFoco && document.contains(ultimoFoco)) ultimoFoco.focus({ preventScroll: true });
 }
 
@@ -45,6 +46,10 @@ function modal(html, { larga = false, tituloId = 'jr-titulo' } = {}) {
   const anterior = document.getElementById('jr-checkout');
   if (!anterior) ultimoFoco = document.activeElement;
   if (anterior) anterior.remove();
+  limpezaModal?.abort();
+  limpezaModal = new AbortController();
+  // Mede a barra de rolagem antes de travar a página: depois ela já sumiu.
+  const barra = window.innerWidth - document.documentElement.clientWidth;
   const d = document.createElement('div');
   d.id = 'jr-checkout';
   d.className = 'checkout';
@@ -60,12 +65,11 @@ function modal(html, { larga = false, tituloId = 'jr-titulo' } = {}) {
       const oculto = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
       document.documentElement.style.setProperty('--jr-teclado', oculto + 'px');
     };
-    window.visualViewport.addEventListener('resize', ajustarTeclado);
+    window.visualViewport.addEventListener('resize', ajustarTeclado, { signal: limpezaModal.signal });
     ajustarTeclado();
   }
   document.body.classList.add('checkout-aberto');
   document.documentElement.classList.add('checkout-aberto');
-  const barra = window.innerWidth - document.documentElement.clientWidth;
   if (barra > 0) document.documentElement.style.paddingRight = barra + 'px';
 
   const caixa = d.querySelector('.cx');
@@ -88,7 +92,6 @@ function modal(html, { larga = false, tituloId = 'jr-titulo' } = {}) {
     }
     fecharModal();
   };
-  fecharAtual = pedirFechar;
   d.querySelector('.fechar-x').onclick = () => pedirFechar('x');
   d.addEventListener('click', (e) => { if (e.target === d) pedirFechar('fundo'); });
   d.addEventListener('keydown', (e) => {
@@ -218,12 +221,15 @@ async function telaDownload(pedido, token, jaLiberado = false) {
   };
 }
 
-async function aguardarPagamento(pedido, token) {
-  for (let i = 0; i < 120; i++) {
+// Confere enquanto a tela deste Pix estiver aberta. O servidor marca "expirado"
+// aos 31 minutos, entao a conferencia passa da validade do codigo.
+async function aguardarPagamento(pedido, token, fim, tela) {
+  while (Date.now() < fim + 5 * 60_000) {
     await new Promise((r) => setTimeout(r, 5000));
-    if (!document.getElementById('jr-checkout')) return;
+    if (!document.body.contains(tela)) return;
     try {
       const e = await chamar({ acao: 'estado', pedido, token });
+      if (!document.body.contains(tela)) return;
       if (e.status === 'pago') {
         // Purchase somente com pagamento confirmado pelo servidor, uma vez por pedido.
         const chave = 'jr_purchase_link_' + pedido;
@@ -297,45 +303,53 @@ function telaPix(r, whatsapp) {
   };
   const timerValidade = setInterval(atualizarValidade, 1000);
   atualizarValidade();
-  aguardarPagamento(r.pedido, r.token);
+  aguardarPagamento(r.pedido, r.token, fim, d);
 }
 
 // ---------- checkout do link ----------
 function abrirCheckout(whatsappPreenchido = '') {
   track('InitiateCheckout', { value: VALOR, currency: 'BRL', content_name: 'Atualização via link', content_category: 'link' });
   const d = modal(`
-    <header class="cx-topo">
-      <p class="rotulo">Seu pedido</p>
-      <h3 id="jr-titulo">Atualização via link</h3>
-      <span class="produto">Repertório de dezembro de 2026 · download em arquivo .zip</span>
-    </header>
+    <div class="cx-topo">
+      <p class="rotulo">Falta pouco</p>
+      <h3 id="jr-titulo">Sua atualização está quase pronta</h3>
+      <p class="cx-sub">Preencha seus dados e pague com Pix. O download libera na hora.</p>
+    </div>
     <div class="resumo-compacto" aria-hidden="true">
       <span>Atualização via link · dezembro de 2026</span><strong>R$ 11,90</strong>
     </div>
     <div class="cx-corpo">
       <div class="colunas">
         <div>
-          <section class="etapa" aria-label="Seus dados">
-            <div class="etapa-titulo"><span class="etapa-num" aria-hidden="true">1</span> Seus dados</div>
-            <label for="jr-nome">Seu nome</label>
-            <input id="jr-nome" name="nome" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Como podemos te chamar?" aria-describedby="jr-erro-nome">
-            <p class="erro-campo" id="jr-erro-nome" role="alert"></p>
-            <label for="jr-whats">Seu WhatsApp</label>
-            <input id="jr-whats" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" placeholder="(84) 99999-0000" value="${esc(whatsappPreenchido)}" aria-describedby="jr-ajuda-whats jr-erro-whats">
-            <p class="ajuda" id="jr-ajuda-whats">Com DDD. É para esse número que o link vai.</p>
-            <p class="erro-campo" id="jr-erro-whats" role="alert"></p>
-            <label for="jr-email">E-mail (opcional)</label>
-            <input id="jr-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="done" placeholder="voce@email.com" aria-describedby="jr-ajuda-email jr-erro-email">
-            <p class="ajuda" id="jr-ajuda-email">Para receber o comprovante.</p>
-            <p class="erro-campo" id="jr-erro-email" role="alert"></p>
+          <section class="passo" aria-labelledby="jr-passo-dados">
+            <h4 class="passo-titulo" id="jr-passo-dados"><span class="passo-num" aria-hidden="true">1</span> Seus dados</h4>
+            <div class="campos">
+              <div>
+                <label for="jr-nome">Seu nome</label>
+                <input id="jr-nome" name="nome" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Nome e sobrenome" aria-describedby="jr-erro-nome">
+                <p class="erro-campo" id="jr-erro-nome" role="alert"></p>
+              </div>
+              <div>
+                <label for="jr-whats">Seu WhatsApp</label>
+                <input id="jr-whats" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" placeholder="(84) 99999-0000" value="${esc(whatsappPreenchido)}" aria-describedby="jr-ajuda-whats jr-erro-whats">
+                <p class="ajuda" id="jr-ajuda-whats">Com DDD. O link vai para ele.</p>
+                <p class="erro-campo" id="jr-erro-whats" role="alert"></p>
+              </div>
+              <div class="campo-largo">
+                <label for="jr-email">E-mail (opcional)</label>
+                <input id="jr-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="done" placeholder="voce@email.com" aria-describedby="jr-ajuda-email jr-erro-email">
+                <p class="ajuda" id="jr-ajuda-email">Para receber o comprovante.</p>
+                <p class="erro-campo" id="jr-erro-email" role="alert"></p>
+              </div>
+            </div>
           </section>
-          <section class="etapa" aria-label="Pagamento">
-            <div class="etapa-titulo"><span class="etapa-num" aria-hidden="true">2</span> Pagamento</div>
+          <section class="passo" aria-labelledby="jr-passo-pagamento">
+            <h4 class="passo-titulo" id="jr-passo-pagamento"><span class="passo-num" aria-hidden="true">2</span> Pagamento</h4>
             <div class="metodo-info">
               <span class="pix-titulo">${iconePix}<span class="tag">Aprovação na hora</span></span>
-              <span class="metodo-desc">Pagou, o download libera aqui na tela. O link também vai para o seu WhatsApp, com 7 dias para baixar em até 2 aparelhos.</span>
+              <p class="metodo-desc">Pagou, o download libera aqui na tela. O link também vai para o seu WhatsApp, com 7 dias para baixar em até 2 aparelhos.</p>
             </div>
-            <p class="dica">Pagamento único desta atualização, sem mensalidade. Cada atualização nova é um pagamento novo.</p>
+            <p class="dica">Pagamento único. Cada atualização nova é um pagamento novo.</p>
           </section>
         </div>
         <aside class="resumo-pedido" aria-label="Resumo do pedido">
@@ -348,11 +362,11 @@ function abrirCheckout(whatsappPreenchido = '') {
           ${seloSeguro}
         </aside>
       </div>
-      <footer class="cx-rodape">
+      <div class="cx-rodape">
         <button type="button" class="link-texto" id="jr-ja-pagou">Já pagou? Baixar meu repertório</button>
         <span aria-hidden="true">·</span>
         <a class="link-texto" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Dúvida? Falar no WhatsApp</a>
-      </footer>
+      </div>
     </div>`, { larga: true });
   const nomeEl = d.querySelector('#jr-nome');
   const whatsEl = d.querySelector('#jr-whats');

@@ -3,6 +3,7 @@ import { Loader2, Plus, Smartphone } from 'lucide-react';
 import { CabecalhoTela } from './comum';
 import { config } from '@/lib/config';
 import { token, useConta } from '@/features/conta/conta';
+import { ComprasLink } from './ComprasLink';
 import { toast } from '@/components/ui/Toast';
 
 /** Painel do dono: clientes, validade, aparelhos e qual atualização está no ar. */
@@ -178,6 +179,8 @@ export default function Admin() {
             </button>
           </div>
         </section>
+
+        <ComprasLink />
 
         <section className="chanfro bg-carbono p-4">
           <p className="rotulo text-texto-2">Assinatura</p>

@@ -119,6 +119,19 @@ select {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
+  .rolagem-fina {
+    scrollbar-width: thin;
+    scrollbar-color: #24506c transparent;
+  }
+  @supports not (scrollbar-color: auto) {
+    .rolagem-fina::-webkit-scrollbar {
+      width: 6px;
+    }
+    .rolagem-fina::-webkit-scrollbar-thumb {
+      background: #24506c;
+      border-radius: 999px;
+    }
+  }
   .sem-barra::-webkit-scrollbar {
     display: none;
   }

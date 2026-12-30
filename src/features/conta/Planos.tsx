@@ -99,7 +99,8 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   useEffect(() => {
     if (!pix) return;
     const t = setInterval(async () => {
-      if (Date.now() > new Date(pix.expira).getTime()) { clearInterval(t); return; }
+      // margem depois do vencimento: quem pagou no último minuto ainda é conferido
+      if (Date.now() > new Date(pix.expira).getTime() + 3 * 60_000) { clearInterval(t); return; }
       try {
         const r = await pagamento<{ status: string }>('status', { id: pix.id });
         if (r.status === 'approved') {
@@ -144,7 +145,6 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     setOcupado('pix');
     setErro(null);
     track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'pix' });
-    track('Subscribe', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'pix' });
     try {
       setPix(await pagamento<Pix>('pix', { atribuicao: atribuicao() }));
     } catch (e) {
@@ -160,7 +160,6 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     // abre a janela já no toque (iPhone bloqueia janela aberta depois de esperar o servidor)
     const janela = window.open('', '_blank');
     track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'cartao' });
-    track('Subscribe', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'cartao' });
     try {
       const r = await pagamento<{ link: string }>('cartao', { atribuicao: atribuicao() });
       setAguardandoCartao(true);
@@ -218,21 +217,26 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   }, [pix]);
 
 
+  const cabecalho = sucesso
+    ? { rotulo: 'Tudo certo', titulo: 'Seu JR Player está liberado', texto: 'Pagamento aprovado. É só abrir e curtir.' }
+    : { rotulo: 'Falta pouco', titulo: 'Seu JR Player está quase pronto', texto: 'Assine e o app libera na hora no seu celular.' };
+  // Na janela: cabeçalho fixo e só o corpo rola. Na tela de entrada: fluxo normal.
+  const naJanela = !!onFechar;
+
   return (
-    <div className="relative w-full">
+    <div className={naJanela ? 'relative flex min-h-0 w-full flex-1 flex-col' : 'relative w-full'}>
       {onFechar && (
-        <button aria-label="Fechar" onClick={onFechar} className="alvo absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-texto-2 transition-colors hover:bg-white/10 hover:text-white">
-          <X size={22} />
+        <button aria-label="Fechar" onClick={onFechar} className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#24506C] bg-white/[0.08] text-[#EEF5FA] transition-colors after:absolute after:-inset-1 hover:bg-white/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ciano-brilho">
+          <X size={20} aria-hidden />
         </button>
       )}
-      <div className="border-b border-white/10 pb-4 pr-14">
-        <div>
-          <p className="rotulo text-ciano-brilho">Seu pedido</p>
-          <h2 id="jr-planos-titulo" className="mt-1.5 text-[26px] font-extrabold leading-tight tracking-tight text-white">Assinatura JR Player</h2>
-          <span className="mt-1.5 block text-sm leading-relaxed text-texto-2">Acesso completo ao repertório, direto no celular, iPhone ou Android.</span>
-        </div>
+      <div className={`shrink-0 border-b border-[#1B3A50] ${naJanela ? 'bg-[#0A1824] pb-4 pl-5 pr-[72px] pt-5 md:pl-8' : 'pb-4'}`}>
+        <p className="rotulo text-ciano-brilho">{cabecalho.rotulo}</p>
+        <h2 id="jr-planos-titulo" className="mt-1.5 text-[21px] font-extrabold leading-tight tracking-tight text-white md:text-[26px]">{cabecalho.titulo}</h2>
+        <p className="mt-1 text-[14.5px] leading-relaxed text-texto-2">{cabecalho.texto}</p>
       </div>
-      <ul className="mt-4 grid gap-x-5 gap-y-2 text-[13.5px] leading-snug sm:grid-cols-2">
+      <div className={naJanela ? 'rolagem rolagem-fina min-h-0 flex-1 px-5 pb-28 pt-6 min-[720px]:pb-6 md:px-8' : 'pt-6'}>
+      <ul className="grid gap-x-5 gap-y-2 text-[13.5px] leading-snug md:grid-cols-2">
         {['Todas as músicas e pastas do pendrive', 'Atualização nova todo mês, direto no app', 'Baixe para ouvir sem internet', 'Até 2 aparelhos'].map((b) => (
           <li key={b} className="flex items-start gap-2">
             <Check size={16} className="mt-0.5 shrink-0 text-ciano-brilho" aria-hidden /> <span>{b}</span>
@@ -248,14 +252,14 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
 
       {sucesso ? (
         <div className="mx-auto mt-6 max-w-md space-y-4 text-center">
-          <p className="text-[15px] leading-relaxed text-texto-2">Pagamento aprovado. Seu acesso ao JR Player está liberado em até 2 aparelhos.</p>
+          <p className="text-[15px] leading-relaxed text-texto-2">Você pode usar em até 2 aparelhos.</p>
           <button onClick={() => void liberado()} className="flex min-h-14 w-full items-center justify-center rounded-xl bg-[#22c55e] px-4 text-[17px] font-extrabold text-[#04120a] transition hover:brightness-110">
             Começar a ouvir
           </button>
           <SeloPagamentoSeguro />
         </div>
       ) : !pix ? (
-        <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_336px] md:gap-7">
+        <div className="mt-7 grid gap-6 min-[720px]:grid-cols-[minmax(0,1fr)_320px] min-[720px]:gap-8">
           <section aria-label="Pagamento">
             <h3 className="flex items-start gap-3 text-[17px] font-extrabold leading-snug tracking-tight text-white">
               <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">1</span>
@@ -273,10 +277,10 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                     aria-checked={selecionado}
                     disabled={!!ocupado}
                     onClick={() => setMetodo(m.id)}
-                    className={`flex min-h-[72px] w-full items-center gap-3.5 rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 sm:p-5 ${
+                    className={`flex min-h-[72px] w-full items-center gap-3.5 rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 md:p-5 ${
                       selecionado
-                        ? 'border-ciano-brilho bg-ciano-brilho/10'
-                        : 'border-white/12 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.06]'
+                        ? 'border-ciano-brilho bg-[#18B8F2]/10'
+                        : 'border-[#24506C] bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.06]'
                     }`}
                   >
                     <span
@@ -289,8 +293,8 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                     </span>
                     <span
                       aria-hidden
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                        selecionado ? 'bg-ciano-brilho/20 text-ciano-brilho' : 'bg-white/[0.06] text-texto-2'
+                      className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-full md:flex ${
+                        selecionado ? 'bg-[#18B8F2]/20 text-ciano-brilho' : 'bg-white/[0.06] text-texto-2'
                       }`}
                     >
                       <Icone size={20} />
@@ -299,7 +303,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                       <span className="flex flex-wrap items-center gap-2 font-semibold">
                         {m.titulo}
                         {m.selo && (
-                          <span className="rounded-full bg-ciano-brilho/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ciano-brilho">
+                          <span className="rounded-full bg-[#18B8F2]/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ciano-brilho">
                             {m.selo}
                           </span>
                         )}
@@ -322,7 +326,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             )}
           </section>
 
-          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/10 bg-[#0a1824] p-5 text-white md:sticky md:top-0">
+          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/10 bg-[#0a1824] p-5 text-white min-[720px]:sticky min-[720px]:top-0">
             <h4 className="text-[17px] font-extrabold tracking-tight text-white">Resumo do pedido</h4>
             <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-texto-2">
               <span>
@@ -336,7 +340,6 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               <span>{preco ? reais(preco) : 'R$ 35,90'}</span>
             </div>
 
-
             <button
               disabled={!preco || !!ocupado}
               onClick={() => {
@@ -344,7 +347,10 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                 if (metodo === 'cartao') void assinarCartao();
                 else void gerarPix();
               }}
-              className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-3 py-2 text-center text-[16px] font-extrabold leading-tight text-[#04120a] transition hover:brightness-110 disabled:opacity-50"
+              className={`flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-3 py-2 text-center text-[16px] font-extrabold leading-tight text-[#04120a] transition hover:brightness-110 disabled:opacity-60 min-[720px]:static min-[720px]:mt-4 min-[720px]:w-full ${
+                // celular: botão de pagar sempre à mão, como no checkout do link
+                naJanela ? 'fixed inset-x-4 bottom-[calc(14px+env(safe-area-inset-bottom))] z-10 shadow-2xl min-[720px]:shadow-none' : 'mt-4 w-full'
+              }`}
             >
               {ocupado === 'cartao' || ocupado === 'pix' ? (
                 <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden />
@@ -378,8 +384,8 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         <div className="mx-auto mt-6 max-w-md space-y-4 text-center">
           <p className="text-[15px] leading-relaxed text-texto-2">Valor: <strong className="text-white">{reais(pix.valor)}</strong>. Assim que aprovar, o acesso libera automaticamente.</p>
           <div className="flex flex-col items-center gap-4">
-            <img src={`data:image/png;base64,${pix.qrBase64}`} alt="QR Code do Pix" width={220} height={220} className="h-[200px] w-[200px] rounded-2xl bg-white p-3 sm:h-[220px] sm:w-[220px]" />
-            <button onClick={copiar} className="order-first flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-4 text-[17px] font-extrabold text-[#04120a] transition hover:brightness-110 sm:order-none">
+            <img src={`data:image/png;base64,${pix.qrBase64}`} alt="QR Code do Pix" width={220} height={220} className="h-[200px] w-[200px] rounded-2xl bg-white p-3 md:h-[220px] md:w-[220px]" />
+            <button onClick={copiar} className="order-first flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-4 text-[17px] font-extrabold text-[#04120a] transition hover:brightness-110 md:order-none">
               {copiado ? <Check size={18} /> : <Copy size={18} />}
               {copiado ? 'Código copiado' : 'Copiar código Pix'}
             </button>
@@ -414,6 +420,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
           <SeloPagamentoSeguro />
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -448,8 +455,8 @@ export function PlanosModal() {
   if (!aberto) return null;
   const fechar = () => useConta.setState({ mostrarPlanos: false });
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="jr-planos-titulo" className="fixed inset-0 z-[70] flex items-stretch justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-6" onClick={fechar}>
-      <div ref={caixaRef} className="h-dvh max-h-dvh w-full max-w-[880px] overflow-y-auto border-white/10 bg-[#0e2132] p-5 pb-safe shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-3xl sm:border sm:p-7 sm:pb-7" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-labelledby="jr-planos-titulo" className="fixed inset-0 z-[70] flex items-stretch justify-center bg-black/75 backdrop-blur-sm md:items-center md:p-4" onClick={fechar}>
+      <div ref={caixaRef} className="flex h-dvh max-h-dvh w-full max-w-[880px] flex-col overflow-hidden border-[#1B3A50] bg-[#0e2132] pb-safe shadow-2xl md:h-auto md:max-h-[calc(100dvh-32px)] md:rounded-[22px] md:border md:border-t-2 md:border-t-ciano md:pb-0" onClick={(e) => e.stopPropagation()}>
         <Planos onFechar={fechar} />
       </div>
     </div>

@@ -48,6 +48,8 @@
     if (!fbc && a.fbclid) fbc = 'fb.1.' + Date.now() + '.' + a.fbclid;
     if (fbc) a.fbc = fbc;
     a.pagina = location.origin + location.pathname;
+    // O servidor so envia a compra para a Meta quando a pessoa aceitou a medicao.
+    a.medicao = consentiu === 'sim' ? 'sim' : 'nao';
     return a;
   }
 
@@ -151,9 +153,10 @@
     if (consentiu !== null || document.getElementById('jr-consentimento')) return;
     var estilo = document.createElement('style');
     estilo.textContent = '#jr-consentimento{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9990;max-width:520px;margin-inline:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border:1px solid #1b3a50;border-radius:14px;background:#0a1824;color:#c9d9e8;font:14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.45)}'
-      + '#jr-consentimento p{flex:1 1 220px;margin:0}'
-      + '#jr-consentimento button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #24506c;background:transparent;color:#eef5fa;font:inherit;font-weight:700;cursor:pointer}'
-      + '#jr-consentimento .jr-consent-sim{background:#22c55e;border-color:#22c55e;color:#04120a}'
+      + '#jr-consentimento p{flex:1 1 100%;margin:0}'
+      + '#jr-consentimento button{flex:1 1 0;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #24506c;background:transparent;color:#eef5fa;font:inherit;font-weight:700;cursor:pointer}'
+      + '#jr-consentimento .jr-consent-sim{background:#00a0d8;border-color:#00a0d8;color:#041527}'
+      + '@media(min-width:560px){#jr-consentimento p{flex:1 1 220px}#jr-consentimento button{flex:none}}'
       + 'body.checkout-aberto #jr-consentimento{display:none}';
     document.head.appendChild(estilo);
     var barra = document.createElement('div');
@@ -181,11 +184,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicio);
   else inicio();
 
-  // Clique em WhatsApp vira Lead e Contact (suporte, nunca venda direta).
+  // Clique em WhatsApp vira Contact (suporte, nao e lead nem venda).
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
     if (!a) return;
-    track('Lead', { content_name: 'WhatsApp suporte' });
     track('Contact', { content_name: 'WhatsApp suporte' });
   }, true);
 })();
