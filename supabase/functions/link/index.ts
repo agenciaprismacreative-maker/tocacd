@@ -5,7 +5,7 @@
 // Ações restritas (login de admin): pedidos | enviado
 // Webhook do Mercado Pago: POST ?aviso=1, nunca confia no aviso: busca o pagamento na API.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { assinarVarias, type R2Cred } from './presign.ts';
+import { arquivoAbre, assinarVarias, type R2Cred } from './presign.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -442,7 +442,6 @@ Deno.serve(async (req) => {
       }
       const objeto = await config(`link_objeto_${pedido.edicao}`, '');
       if (!objeto) return erro('arquivo_indisponivel', 'Arquivo em preparação. Fale com a gente no WhatsApp.', 503);
-      // Confere o arquivo antes de registrar o aparelho: falha nossa não gasta vaga do cliente.
       const cred: R2Cred = {
         conta: Deno.env.get('R2_ACCOUNT_ID') ?? 'f9b54576b2d65b79c8a8d252400265f9',
         bucket: await config('link_bucket', 'jr-atualizacoes'),
@@ -457,12 +456,18 @@ Deno.serve(async (req) => {
       if (!jaRegistrado && (dispositivos ?? []).length >= 2) {
         return erro('limite_dispositivos', 'Este link já foi usado em 2 aparelhos. Fale com a gente no WhatsApp para liberar.', 403);
       }
+      // Abre o arquivo antes de registrar o aparelho: falha nossa não gasta vaga do cliente.
+      const [link] = await assinarVarias(cred, [objeto], 2 * 3600, new Date(), `JR-Atualizacao-${pedido.edicao}.zip`);
+      const teste = await arquivoAbre(link);
+      if (!teste.ok) {
+        console.error('DOWNLOAD INDISPONIVEL', objeto, teste.status, teste.detalhe);
+        return erro('arquivo_indisponivel', 'Seu pagamento está confirmado, mas o arquivo não abriu agora. Tente de novo em instantes ou fale com a gente no WhatsApp. Você não perde o prazo nem a vaga deste aparelho.', 503);
+      }
       const agora = new Date().toISOString();
       await adm.from('pedidos_link_dispositivos').upsert(
         { pedido_id: id, dispositivo_id: dispositivo, nome: String(corpo.nomeAparelho ?? '').slice(0, 80) || null, ip: ipDe(req), user_agent: req.headers.get('user-agent'), ultimo_acesso: agora },
         { onConflict: 'pedido_id,dispositivo_id' },
       );
-      const [link] = await assinarVarias(cred, [objeto], 2 * 3600);
       await adm.from('pedidos_link_downloads').insert({ pedido_id: id, dispositivo_id: dispositivo, ip: ipDe(req) });
       return json({ link, expiraDownloadEm: pedido.expira_download_em, dispositivosUsados: jaRegistrado ? (dispositivos ?? []).length : (dispositivos ?? []).length + 1 });
     }

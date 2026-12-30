@@ -18,7 +18,7 @@ export interface R2Cred {
 }
 
 /** Gera várias URLs assinadas de uma vez (mesma data/escopo, chave derivada só uma vez). */
-export async function assinarVarias(c: R2Cred, objetos: string[], segundos: number, agora = new Date()): Promise<string[]> {
+export async function assinarVarias(c: R2Cred, objetos: string[], segundos: number, agora = new Date(), nomeArquivo = ''): Promise<string[]> {
   const host = `${c.conta}.r2.cloudflarestorage.com`;
   const amz = agora.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); // 20261206T120000Z
   const dia = amz.slice(0, 8);
@@ -29,7 +29,9 @@ export async function assinarVarias(c: R2Cred, objetos: string[], segundos: numb
   const kAss = await crypto.subtle.importKey('raw', await hmac(k, 'aws4_request'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const qs =
     `X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=${codificar(`${c.chave}/${escopo}`)}` +
-    `&X-Amz-Date=${amz}&X-Amz-Expires=${segundos}&X-Amz-SignedHeaders=host`;
+    `&X-Amz-Date=${amz}&X-Amz-Expires=${segundos}&X-Amz-SignedHeaders=host` +
+    // Força o navegador a baixar com nome de .zip em vez de tentar abrir o arquivo.
+    (nomeArquivo ? `&response-content-disposition=${codificar(`attachment; filename="${nomeArquivo}"`)}&response-content-type=${codificar('application/zip')}` : '');
   return Promise.all(
     objetos.map(async (obj) => {
       const caminho = `/${c.bucket}/` + obj.split('/').map(codificar).join('/');
@@ -39,4 +41,26 @@ export async function assinarVarias(c: R2Cred, objetos: string[], segundos: numb
       return `https://${host}${caminho}?${qs}&X-Amz-Signature=${sig}`;
     }),
   );
+}
+
+/** O link abre mesmo? Pede só o primeiro byte. Tenta 2 vezes para não barrar por oscilação. */
+export async function arquivoAbre(link: string): Promise<{ ok: boolean; status: number; detalhe: string }> {
+  let status = 0;
+  let detalhe = '';
+  for (let i = 0; i < 2; i++) {
+    try {
+      const res = await fetch(link, { headers: { Range: 'bytes=0-0' }, signal: AbortSignal.timeout(6000) });
+      status = res.status;
+      if (status === 206) {
+        await res.body?.cancel();
+        return { ok: true, status, detalhe: '' };
+      }
+      // Só lê o texto quando é erro: um 200 aqui seria o arquivo inteiro.
+      if (res.ok) await res.body?.cancel();
+      else detalhe = (await res.text()).match(/<Code>(\w+)<\/Code>/)?.[1] ?? '';
+    } catch {
+      detalhe = 'sem_resposta';
+    }
+  }
+  return { ok: false, status, detalhe };
 }
