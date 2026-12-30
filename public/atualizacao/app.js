@@ -76,7 +76,7 @@ const delivery = {
     ['Som', 'Curta a sua atualização', 'Toda atualização nova chega direto no app, todo mês, sem baixar nem copiar arquivo.']
   ]
 };
-const guiaSecao = $('#guia'), etapasEl = $('#etapas'), indicadoresEl = $('#etapas-indicadores'), playBtn = $('#guia-play');
+const guiaSecao = $('#guia'), etapasEl = $('#etapas'), playBtn = $('#guia-play');
 const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
 let modoGuia = 'app', etapaAtiva = 0, progresso = 0, reproduzindo = false, secaoVisivel = false;
 let pausadoHover = false, pausadoFoco = false, quadroAnterior = null;
@@ -88,23 +88,18 @@ function montarEtapas() {
     '<span class="etapa-barra" aria-hidden="true"><i></i></span>' +
     miniTelas[modoGuia][i] +
     '<h3>' + titulo + '</h3><p>' + texto + '</p></li>').join('');
-  indicadoresEl.innerHTML = delivery[modoGuia].map(([rotulo], i) =>
-    '<button type="button" data-indicador="' + i + '" aria-label="Mostrar etapa ' + (i + 1) + ': ' + rotulo + '"></button>').join('');
   etapasEl.querySelectorAll('.etapa').forEach((card) => {
-    card.addEventListener('click', () => { pararAvanco(); ativarEtapa(Number(card.dataset.etapa), false); });
+    card.addEventListener('click', () => { pararAvanco(); ativarEtapa(Number(card.dataset.etapa)); });
     card.addEventListener('keydown', (ev) => {
       const i = Number(card.dataset.etapa);
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pararAvanco(); ativarEtapa(i, false); }
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pararAvanco(); ativarEtapa(i); }
       if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
         ev.preventDefault();
         const proxima = (i + (ev.key === 'ArrowRight' ? 1 : 2)) % 3;
-        pararAvanco(); ativarEtapa(proxima, false);
+        pararAvanco(); ativarEtapa(proxima);
         etapasEl.children[proxima].focus();
       }
     });
-  });
-  indicadoresEl.querySelectorAll('button').forEach((b) => {
-    b.addEventListener('click', () => { pararAvanco(); ativarEtapa(Number(b.dataset.indicador), true); });
   });
 }
 function pintarEtapas() {
@@ -113,22 +108,44 @@ function pintarEtapas() {
     if (i === etapaAtiva) card.setAttribute('aria-current', 'step'); else card.removeAttribute('aria-current');
     card.querySelector('.etapa-barra i').style.transform = 'scaleX(' + (i === etapaAtiva ? progresso : 0) + ')';
   });
-  [...indicadoresEl.children].forEach((b, i) => {
-    b.classList.toggle('ativo', i === etapaAtiva);
-    if (i === etapaAtiva) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-  });
 }
-function rolarParaEtapa(suave) {
-  if (!matchMedia('(max-width: 599px)').matches) return;
-  const card = etapasEl.children[etapaAtiva];
-  if (!card) return;
-  etapasEl.scrollTo({ left: card.offsetLeft - (etapasEl.clientWidth - card.clientWidth) / 2, behavior: suave && !movimentoReduzido.matches ? 'smooth' : 'auto' });
-}
-function ativarEtapa(i, rolar) {
+function ativarEtapa(i) {
   etapaAtiva = i; progresso = 0;
   pintarEtapas();
-  if (rolar) rolarParaEtapa(true);
 }
+// Celular: linha do tempo. Cada etapa entra na fila quando chega na tela;
+// a linha corre até o número dela e só então o cartão surge.
+const telaCelular = matchMedia('(max-width: 599px)');
+let olheiro = null, relogio = 0, vistas = -1, soltas = 0;
+const alturaNo = (i) => etapasEl.children[i].offsetTop;
+function medirLinha() {
+  if (!etapasEl.children.length) return;
+  const trilho = alturaNo(etapasEl.children.length - 1) - alturaNo(0);
+  etapasEl.style.setProperty('--trilho', trilho + 'px');
+  if (soltas) etapasEl.style.setProperty('--corrida', trilho ? (alturaNo(soltas - 1) - alturaNo(0)) / trilho : 0);
+}
+function soltarEtapa() {
+  if (relogio || soltas > vistas) return;
+  const i = soltas++;
+  medirLinha();
+  relogio = setTimeout(() => {
+    etapasEl.children[i].classList.add('surgiu');
+    if (telaCelular.matches) ativarEtapa(i);
+    relogio = setTimeout(() => { relogio = 0; soltarEtapa(); }, 450);
+  }, i ? 620 : 120);
+}
+function iniciarLinha() {
+  olheiro?.disconnect(); clearTimeout(relogio);
+  relogio = 0; vistas = -1; soltas = 0;
+  etapasEl.style.setProperty('--corrida', 0);
+  medirLinha();
+  olheiro = new IntersectionObserver((itens) => {
+    for (const item of itens) if (item.isIntersecting) vistas = Math.max(vistas, Number(item.target.dataset.etapa));
+    soltarEtapa();
+  }, { rootMargin: '0px 0px -22% 0px', threshold: 0.15 });
+  for (const card of etapasEl.children) olheiro.observe(card);
+}
+new ResizeObserver(medirLinha).observe(etapasEl);
 function atualizarPlayBtn() {
   playBtn.setAttribute('aria-pressed', String(reproduzindo));
   playBtn.setAttribute('aria-label', reproduzindo ? 'Pausar avanço automático' : 'Reproduzir avanço automático');
@@ -136,7 +153,7 @@ function atualizarPlayBtn() {
   playBtn.querySelector('.icone-play').hidden = reproduzindo;
 }
 function pararAvanco() {
-  if (!reproduzindo) return;
+  if (!reproduzindo || telaCelular.matches) return;
   reproduzindo = false;
   progresso = 1;
   atualizarPlayBtn(); pintarEtapas();
@@ -146,9 +163,9 @@ function lacoGuia(agora) {
   if (quadroAnterior === null) { quadroAnterior = agora; return; }
   const delta = Math.min(agora - quadroAnterior, 100);
   quadroAnterior = agora;
-  if (!reproduzindo || !secaoVisivel || pausadoHover || pausadoFoco || document.hidden || !podeAnimar()) return;
+  if (telaCelular.matches || !reproduzindo || !secaoVisivel || pausadoHover || pausadoFoco || document.hidden || !podeAnimar()) return;
   progresso += delta / 5000;
-  if (progresso >= 1) { ativarEtapa((etapaAtiva + 1) % 3, true); return; }
+  if (progresso >= 1) { ativarEtapa((etapaAtiva + 1) % 3); return; }
   pintarEtapas();
 }
 function guide(mode) {
@@ -162,7 +179,7 @@ function guide(mode) {
   void etapasEl.offsetWidth;
   montarEtapas();
   etapaAtiva = 0; progresso = 0;
-  pintarEtapas(); rolarParaEtapa(false);
+  pintarEtapas(); iniciarLinha();
   if (!movimentoReduzido.matches) etapasEl.classList.add('trocando');
   $('#start').innerHTML = plans[mode].cta + icon('arrow');
   $('#start').onclick = () => checkout(mode);
@@ -539,17 +556,13 @@ secoesNav.forEach((sel) => {
   }, { rootMargin: '-40% 0px -55% 0px' }).observe(el);
 });
 
-// Barra fixa do celular: aparece depois do hero e some com as opcoes
-// visiveis. Gaveta e checkout escondem via CSS (body.gaveta-aberta e
-// body.checkout-aberto).
-let passouHero = false, opcoesVisiveis = true;
-function pintarDock() {
-  const mostrar = passouHero && !opcoesVisiveis;
-  $('.dock').classList.toggle('visible', mostrar);
-  document.body.classList.toggle('dock-visivel', mostrar);
-}
-new IntersectionObserver(([e]) => { passouHero = e.boundingClientRect.bottom < 70; pintarDock(); }, { rootMargin: '-70px 0px 0px 0px' }).observe($('#opcoes'));
-new IntersectionObserver(([e]) => { opcoesVisiveis = e.isIntersecting; pintarDock(); }, { threshold: 0.12 }).observe($('#opcoes'));
+// Celular: o WhatsApp some enquanto um botão de compra passa no canto dele.
+const noCanto = new Set();
+const olhoCanto = new IntersectionObserver((itens) => {
+  for (const { target, isIntersecting } of itens) noCanto[isIntersecting ? 'add' : 'delete'](target);
+  $('.wa').classList.toggle('cede', noCanto.size > 0);
+}, { rootMargin: '-86% 0px 0px 0px' });
+document.querySelectorAll('main .cta, main .secundario').forEach((b) => olhoCanto.observe(b));
 // Comparativo: pendrive e celular entram uma vez, quando a imagem aparece.
 const vitrine = $('.vitrine');
 if (!movimentoReduzido.matches) {
