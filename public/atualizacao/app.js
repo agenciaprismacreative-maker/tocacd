@@ -20,8 +20,10 @@ const money = (n) => 'R$ ' + (n / 100).toFixed(2).replace('.', ',');
 const params = new URLSearchParams(location.search);
 const source = Object.fromEntries([...params].filter(([k, v]) => /^(utm_(campaign|content|medium|source|term)|conjunto|anuncio|criativo|ref|oferta)$/.test(k) && /^[\w.-]{1,80}$/.test(v)));
 $('#edition').textContent = cfg.edicao;
-$('#nSongs').textContent = fmt(total) + ' músicas';
-$('#nFolders').textContent = folders.length + ' estilos';
+// Destaques arredondados para baixo, sempre a partir do catalogo real.
+const totalPastas = folders.reduce((soma, f) => soma + 1 + (f.children?.length || 0), 0);
+if (total >= 1000) $('#nSongs').textContent = '+' + Math.floor(total / 1000) + ' mil músicas';
+if (totalPastas >= 10) $('#nFolders').textContent = '+' + fmt(Math.floor(totalPastas / 10) * 10) + ' pastas';
 $('#days').textContent = cfg.dias;
 for (const b of document.querySelectorAll('[data-price]')) b.textContent = money(cfg[b.dataset.price]);
 const plans = {
