@@ -47,3 +47,13 @@ export function lerInicio(conta: string, agora = Date.now()): Inicio | null {
     return null;
   }
 }
+
+/** WhatsApp do Brasil com DDD, no formato 55DDDNUMERO. null = número inválido. */
+export function normalizarWhatsapp(texto: string): string | null {
+  let n = texto.replace(/\D/g, '').replace(/^0+/, '');
+  if (n.length === 13 && n.startsWith('55')) n = n.slice(2);
+  return /^[1-9]\d9\d{8}$/.test(n) ? '55' + n : null;
+}
+
+/** 5584999998888 -> (84) 99999-8888 */
+export const mostrarWhatsapp = (n: string) => n.replace(/^55(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { config } from '@/lib/config';
+import { emailDoToken } from './checkout';
 
 /**
  * Conta do cliente (Supabase Auth por código no e-mail) + servidor do JR Player (função "jr").
@@ -236,6 +237,28 @@ export function servidor<T>(acao: string, dados: Record<string, unknown> = {}): 
 /** Pagamentos (Mercado Pago). */
 export function pagamento<T>(acao: string, dados: Record<string, unknown> = {}): Promise<T> {
   return chamarFuncao<T>('pagamento', acao, dados);
+}
+
+/** Nome e WhatsApp do comprador (só da própria conta: o banco confere pelo login). */
+export async function buscarContato(): Promise<{ nome: string | null; whatsapp: string | null } | null> {
+  const t = await token();
+  const email = useConta.getState().email ?? emailDoToken(t ?? undefined);
+  if (!t || !email) return null;
+  const res = await fetch(`${config.supabaseUrl}/rest/v1/clientes?select=nome,whatsapp&email=eq.${encodeURIComponent(email.toLowerCase())}`, {
+    headers: { apikey: config.supabaseKey, Authorization: `Bearer ${t}` },
+  });
+  return res.ok ? ((await res.json())[0] ?? null) : null;
+}
+
+export async function salvarContato(nome: string, whatsapp: string) {
+  const t = await token();
+  if (!t) throw new ErroServidor('sem_login', 'Entre com seu e-mail.', 401);
+  const res = await fetch(`${config.supabaseUrl}/rest/v1/rpc/salvar_contato`, {
+    method: 'POST',
+    headers: { apikey: config.supabaseKey, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_nome: nome, p_whatsapp: whatsapp }),
+  });
+  if (!res.ok) throw new ErroServidor('contato', 'Não foi possível salvar seus dados. Tente de novo.', res.status);
 }
 
 /** Compras da atualização via link (só o dono). */

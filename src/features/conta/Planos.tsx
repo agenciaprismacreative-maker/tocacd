@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, CreditCard, Loader2, QrCode, ShieldCheck, X } from 'lucide-react';
-import { entrarNoServidor, pagamento, useConta } from './conta';
-import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarInicio, lerInicio } from './checkout';
+import { buscarContato, entrarNoServidor, pagamento, salvarContato, useConta } from './conta';
+import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarInicio, lerInicio, mostrarWhatsapp, normalizarWhatsapp } from './checkout';
 
 interface Pix {
   id: string;
@@ -83,6 +83,35 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const [sucesso, setSucesso] = useState<'pagamento' | 'acesso' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const emailConta = emailDoToken(sessao?.access);
+  const [nome, setNome] = useState('');
+  const [whats, setWhats] = useState('');
+  const [faltando, setFaltando] = useState<{ nome?: string; whats?: string }>({});
+  const nomeRef = useRef<HTMLInputElement>(null);
+  const whatsRef = useRef<HTMLInputElement>(null);
+
+  // quem já informou não digita de novo
+  useEffect(() => {
+    if (!logado) return;
+    buscarContato()
+      .then((c) => {
+        if (c?.nome) setNome((n) => n || c.nome!);
+        if (c?.whatsapp) setWhats((w) => w || mostrarWhatsapp(c.whatsapp!));
+      })
+      .catch(() => undefined);
+  }, [logado]);
+
+  /** Nome e WhatsApp preenchidos? Senão mostra o erro no campo e leva até ele. */
+  const contatoOk = () => {
+    const f = {
+      nome: nome.trim().length < 2 ? 'Digite seu nome.' : undefined,
+      whats: normalizarWhatsapp(whats) ? undefined : 'Confira o número com DDD.',
+    };
+    setFaltando(f);
+    const alvo = f.nome ? nomeRef.current : f.whats ? whatsRef.current : null;
+    alvo?.focus({ preventScroll: true });
+    alvo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return !alvo;
+  };
   const validoAte = useConta((s) => s.validoAte);
   const ativo = useConta((s) => s.plano === 'pago') && logado && acessoAtivo(validoAte);
   const semCobranca = useConta((s) => s.admin || s.assinatura === 'authorized') && ativo;
@@ -174,6 +203,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'pix' });
     try {
       if (jaPago(await pagamento<Conferencia>('conferir'))) return setSucesso('acesso');
+      await salvarContato(nome, normalizarWhatsapp(whats)!);
       setPix(await pagamento<Pix>('pix', { atribuicao: atribuicao() }));
     } catch (e) {
       setErro((e as Error).message);
@@ -195,6 +225,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         janela?.close();
         return setSucesso('acesso');
       }
+      await salvarContato(nome, normalizarWhatsapp(whats)!);
       const r = await pagamento<{ link: string }>('cartao', { atribuicao: atribuicao() });
       guardarInicio(contaDoToken(useConta.getState().sessao?.access), antes.validoAte);
       setAguardandoCartao(true);
@@ -313,8 +344,27 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       ) : !pix ? (
         <div className="mt-7 grid gap-6 min-[720px]:grid-cols-[minmax(0,1fr)_320px] min-[720px]:gap-8">
           <section aria-label="Pagamento">
+            {logado && (
+              <fieldset className="mb-7">
+                <legend className="flex items-start gap-3 text-[17px] font-extrabold leading-snug tracking-tight text-white">
+                  <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">1</span>
+                  Seus dados
+                </legend>
+                <label className="mt-4 block">
+                  <span className="mb-1.5 block text-sm font-semibold text-white">Nome</span>
+                  <input ref={nomeRef} value={nome} onChange={(e) => { setNome(e.target.value); setFaltando((f) => ({ ...f, nome: undefined })); }} autoComplete="name" maxLength={120} aria-invalid={!!faltando.nome} aria-describedby="jr-erro-nome" className="h-12 w-full rounded-xl border border-[#24506C] bg-white/[0.04] px-4 text-base text-white outline-none placeholder:text-texto-2/60 focus:border-ciano-brilho aria-[invalid=true]:border-pico" />
+                  <span id="jr-erro-nome" role="alert" className="mt-1 block text-sm text-pico empty:hidden">{faltando.nome}</span>
+                </label>
+                <label className="mt-3 block">
+                  <span className="mb-1.5 block text-sm font-semibold text-white">WhatsApp com DDD</span>
+                  <input ref={whatsRef} value={whats} onChange={(e) => { setWhats(e.target.value); setFaltando((f) => ({ ...f, whats: undefined })); }} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder="(84) 99999-9999" aria-invalid={!!faltando.whats} aria-describedby="jr-erro-whats" className="h-12 w-full rounded-xl border border-[#24506C] bg-white/[0.04] px-4 text-base text-white outline-none placeholder:text-texto-2/60 focus:border-ciano-brilho aria-[invalid=true]:border-pico" />
+                  <span id="jr-erro-whats" role="alert" className="mt-1 block text-sm text-pico empty:hidden">{faltando.whats}</span>
+                </label>
+                <p className="mt-2 text-[13px] leading-snug text-texto-2">Usamos para avisar sobre sua compra e dar suporte.</p>
+              </fieldset>
+            )}
             <h3 className="flex items-start gap-3 text-[17px] font-extrabold leading-snug tracking-tight text-white">
-              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">1</span>
+              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">{logado ? 2 : 1}</span>
               Selecione o método de pagamento desejado
             </h3>
             {metodo === 'cartao' && emailConta && (
@@ -402,6 +452,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               disabled={!preco || !!ocupado}
               onClick={() => {
                 if (!logado) { onFechar?.(); return; }
+                if (!contatoOk()) return;
                 if (metodo === 'cartao') void assinarCartao();
                 else void gerarPix();
               }}
