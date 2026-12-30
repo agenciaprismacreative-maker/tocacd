@@ -826,9 +826,18 @@ nav a.active:after{display:block}
 .jr-op-card{display:flex;flex-direction:column;min-width:0;padding:20px;border:1px solid #E3EBF1;border-radius:var(--r-lg);background:#fff;color:#14232E;box-shadow:0 18px 40px rgba(0,0,0,.28)}
 .jr-op-person{display:flex;gap:12px;align-items:center;min-width:0}
 .jr-op-avatar{flex:0 0 40px;height:40px;display:grid;place-items:center;border:1px solid #BFE6F7;border-radius:50%;background:#E6F5FC;color:#0077A8;font-size:14px;font-weight:700}
-.jr-op-card:nth-child(4n+2) .jr-op-avatar{background:#EAF0FA;color:#33527E;border-color:#CBD9EE}
-.jr-op-card:nth-child(4n+3) .jr-op-avatar{background:#E7F6EC;color:#177245;border-color:#BFE8CF}
-.jr-op-card:nth-child(4n) .jr-op-avatar{background:#FBEFE7;color:#9A5B33;border-color:#F0D9C4}
+.jr-op-card:nth-child(1) .jr-op-avatar{background:#E6F5FC;color:#0077A8;border-color:#BFE6F7}
+.jr-op-card:nth-child(2) .jr-op-avatar{background:#FBEFE7;color:#9A5B33;border-color:#F0D9C4}
+.jr-op-card:nth-child(3) .jr-op-avatar{background:#E7F6EC;color:#177245;border-color:#BFE8CF}
+.jr-op-card:nth-child(4) .jr-op-avatar{background:#F1EAFB;color:#6B3FA0;border-color:#DCCBF5}
+.jr-op-card:nth-child(5) .jr-op-avatar{background:#FFF4D6;color:#8A6200;border-color:#F2DFA3}
+.jr-op-card:nth-child(6) .jr-op-avatar{background:#FDE8EE;color:#A61E4D;border-color:#F6C6D6}
+.jr-op-card:nth-child(7) .jr-op-avatar{background:#EAF0FA;color:#33527E;border-color:#CBD9EE}
+.jr-op-card:nth-child(8) .jr-op-avatar{background:#E4F6F3;color:#0E6B5E;border-color:#B9E6DD}
+.jr-op-card:nth-child(9) .jr-op-avatar{background:#FDECEA;color:#A63A2E;border-color:#F5CBC5}
+.jr-op-card:nth-child(10) .jr-op-avatar{background:#EEF3E2;color:#5A6B1F;border-color:#D8E4B8}
+.jr-op-card:nth-child(11) .jr-op-avatar{background:#E8F0FE;color:#1A56A8;border-color:#C2D7F8}
+.jr-op-card:nth-child(12) .jr-op-avatar{background:#F3E9F7;color:#7E2E8F;border-color:#E2C6EC}
 .jr-op-person strong,.jr-op-tag{display:block}
 .jr-op-person strong{color:#10222E;font-size:15px;line-height:1.35;font-weight:700;overflow-wrap:anywhere}
 .jr-op-tag{margin-top:2px;color:#5A6E7C;font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
