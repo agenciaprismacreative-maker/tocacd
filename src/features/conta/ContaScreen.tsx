@@ -61,6 +61,12 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
     else setEtapa('codigo');
   };
 
+  const jaTenhoCodigo = () => {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErro('Digite o e-mail que recebeu o código.');
+    setErro(null);
+    setEtapa('codigo');
+  };
+
   const enviarCodigo = async (e: React.FormEvent) => {
     e.preventDefault();
     setOcupado(true);
@@ -125,6 +131,21 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
               {ocupado && <Loader2 size={20} className="animate-spin" />}
               Receber código
             </button>
+            {erro && (
+              <div className="grid gap-3">
+                <button type="button" onClick={jaTenhoCodigo} className="btn-sec h-12 w-full text-sm">
+                  Já tenho um código
+                </button>
+                <a
+                  href="https://wa.me/5584999250865?text=Oi%2C%20n%C3%A3o%20consegui%20receber%20o%20c%C3%B3digo%20do%20JR%20Player"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-sec flex h-12 w-full items-center justify-center text-sm"
+                >
+                  Falar no WhatsApp
+                </a>
+              </div>
+            )}
             <p className="text-center text-xs text-texto-2">Primeira vez? Digite seu e-mail: a conta é criada na hora. Assine para liberar o repertório. Já assinou? Use o mesmo e-mail.</p>
           </form>
         )}
@@ -132,7 +153,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
         {etapa === 'codigo' && (
           <form onSubmit={enviarCodigo} className="space-y-4" noValidate>
             <p className="text-center text-sm text-texto-2">
-              Mandamos um e-mail para <b className="text-texto">{email.trim().toLowerCase()}</b>. Digite o código ou toque no link dele. Confira também o spam.
+              Digite o código que chegou em <b className="text-texto">{email.trim().toLowerCase()}</b> ou toque no link do e-mail. Confira também o spam.
             </p>
             <label className="block">
               <span className="rotulo mb-2 block text-texto-2">Código</span>

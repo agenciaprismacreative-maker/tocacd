@@ -140,6 +140,10 @@ const auth = (caminho: string, corpo: unknown, token?: string) =>
 const msgAuth = async (res: Response, padrao: string) => {
   const j = await res.json().catch(() => ({}));
   const m = String(j.msg ?? j.error_description ?? j.message ?? '');
+  // limite de envio do projeto inteiro, não deste e-mail
+  if (j.error_code === 'over_email_send_rate_limit' || /email rate limit/i.test(m)) {
+    return 'O envio de códigos está no limite agora. Se você já recebeu um código, toque em "Já tenho um código". Senão, tente de novo em 1 hora ou chame no WhatsApp.';
+  }
   if (res.status === 429 || /rate limit|security purposes/i.test(m)) return 'Muitas tentativas agora. Espere alguns minutos e tente de novo. Se já pediu um código, confira a caixa de entrada e o spam.';
   if (/expired|invalid/i.test(m)) return 'Código errado ou vencido. Confira ou peça outro.';
   return padrao;
