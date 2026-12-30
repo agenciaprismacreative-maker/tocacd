@@ -23,7 +23,7 @@ const checkSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" st
 const fecharSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
 
 // Selo discreto de uma linha, sem caixa e sem cara de botao.
-const seloSeguro = `<p class="selo">${cadeado}<span>Pagamento seguro via Mercado Pago</span></p>`;
+const seloSeguro = `<p class="selo">${cadeado}<span>Pagamento seguro via</span><img class="logo-mp" src="/atualizacao/mercado-pago.svg" alt="Mercado Pago" width="116" height="56"></p>`;
 const suporte = `<p class="suporte">Precisa de ajuda? <a href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a></p>`;
 const termos = `<p class="termos">Ao pagar, você aceita os <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</p>`;
 
@@ -491,7 +491,7 @@ function abrirJaPagou(whatsappPreenchido = '') {
 function criarSelo() {
   const selo = document.createElement('p');
   selo.className = 'selo-compra';
-  selo.innerHTML = `${cadeado} <strong>Pagamento seguro via Mercado Pago</strong> · Pix e cartão`;
+  selo.innerHTML = `${cadeado} <strong>Pagamento seguro via</strong> <img class="logo-mp" src="/atualizacao/mercado-pago.svg" alt="Mercado Pago" width="116" height="56">`;
   return selo;
 }
 function criarJaPagou() {

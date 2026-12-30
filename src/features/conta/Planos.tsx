@@ -34,7 +34,8 @@ function SeloPagamentoSeguro() {
   return (
     <p className="mt-4 flex min-w-0 items-center gap-2 text-[13px] leading-snug text-texto-2">
       <ShieldCheck size={16} className="shrink-0 text-ciano-brilho" aria-hidden />
-      <span className="min-w-0">Pagamento seguro via Mercado Pago</span>
+      <span className="min-w-0">Pagamento seguro via</span>
+      <img src="/atualizacao/mercado-pago.svg" alt="Mercado Pago" width={79} height={38} className="h-[38px] w-auto shrink-0" />
     </p>
   );
 }

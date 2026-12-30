@@ -589,6 +589,7 @@ body.checkout-aberto .dock,body.checkout-aberto .wa{display:none !important}
 /* Selo e atalho fora do modal, junto aos botões de compra */
 .selo-compra{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;color:#d7e6f2;font-size:14.5px;line-height:1.5;text-align:center}
 .selo-compra svg{color:var(--cyan-bright)}
+.logo-mp{flex:none;width:auto;height:38px}
 .ja-pagou-link{display:flex;align-items:center;justify-content:center;min-height:44px;margin:6px auto 0;background:none;border:0;color:#7fd4ff;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px 12px}
 
 /* Seção de pastas: grade de cards iguais e gaveta de detalhe */
@@ -761,7 +762,7 @@ nav a.active:after{display:block}
 .features tbody tr:last-child>:last-child{border-radius:0 0 var(--r-md) var(--r-md);box-shadow:inset 1px 0 rgba(24,184,242,.35),inset -1px 0 rgba(24,184,242,.35),inset 0 -1px rgba(24,184,242,.35)}
 .features-preco>*{padding-block:16px}
 .features td svg{width:22px;height:22px;vertical-align:middle}
-.features .sim{color:var(--cyan-bright)}
+.features .sim{color:var(--green-bright)}
 .features .nao{color:var(--text-3)}
 .features b,.features small{display:block;white-space:nowrap}
 .features b{color:var(--text);font-size:19px;font-weight:800;letter-spacing:-.02em}
@@ -788,7 +789,6 @@ nav a.active:after{display:block}
  .features tr>:not(:first-child){width:80px}
  .deviceActions{flex-direction:column}
  .deviceActions>button{flex:none;width:100%}
- .selo-extra{display:none}
 }
 .selo-compra svg{flex:none}
 
@@ -889,7 +889,6 @@ nav a.active:after{display:block}
 .rodape-links a,.rodape-ja-comprei{display:inline-flex;align-items:center;min-height:44px;color:var(--cyan-bright);font-weight:600}
 .rodape-ja-comprei{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .rodape-contato a{display:inline-flex;align-items:center;min-height:44px;color:var(--text);font-weight:600}
-.rodape-responsavel{margin-top:6px;color:var(--text-3);font-size:13px}
 @media(max-width:740px){.rodape{padding-bottom:calc(30px + env(safe-area-inset-bottom))}}
 
 /* Movimento reduzido: nada anima, nada avanca sozinho (5.4 e 8) */
