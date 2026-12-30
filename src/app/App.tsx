@@ -150,12 +150,16 @@ export function App() {
   useEffect(() => {
     if (!config.contas) return;
     const params = new URLSearchParams(location.search);
-    if (params.has('assinar')) {
-      sessionStorage.setItem('jr-assinar', '1');
+    if (params.has('assinar') || params.has('assinatura')) {
+      if (params.has('assinar')) sessionStorage.setItem('jr-assinar', '1');
+      // retorno do checkout do cartão: a tela de planos confere a liberação sozinha
+      if (params.has('assinatura')) sessionStorage.setItem('jr-assinatura-retorno', '1');
       params.delete('assinar');
+      params.delete('assinatura');
       const resto = params.toString();
       history.replaceState(null, '', location.pathname + (resto ? `?${resto}` : '') + location.hash);
     }
+    if (sessionStorage.getItem('jr-assinatura-retorno')) useConta.setState({ mostrarPlanos: true });
     if (sessionStorage.getItem('jr-assinar')) {
       // Visitante sem login também vê a tela de planos primeiro; a intenção
       // só é consumida depois do login, para reabrir os planos ao entrar.

@@ -62,8 +62,9 @@ const METODOS: { id: Metodo; titulo: string; descricao: string; selo?: string }[
 export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: () => void }) {
   const plano = useConta((s) => s.plano);
   const sessao = useConta((s) => s.sessao);
-  const emailConta = useConta((s) => s.email);
-  const logado = !!(sessao && emailConta);
+  // Só a sessão conta: quem está vencido chega aqui com o e-mail limpo pelo App
+  // (é assim que ele cai na tela de entrada), mas continua logado para renovar.
+  const logado = !!sessao;
   const testeAte = useConta((s) => s.testeAte);
   const porPasta = useConta((s) => s.porPasta);
   const [preco, setPreco] = useState<number | null>(null);
@@ -101,6 +102,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   useEffect(() => {
     if (!pix) return;
     const t = setInterval(async () => {
+      if (Date.now() > new Date(pix.expira).getTime()) { clearInterval(t); return; }
       try {
         const r = await pagamento<{ status: string }>('status', { id: pix.id });
         if (r.status === 'approved') {
@@ -128,6 +130,18 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     return () => document.removeEventListener('visibilitychange', f);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aguardandoCartao]);
+
+  // voltou do checkout do cartão (?assinatura=1): confere a liberação sem esperar toque
+  const retornoConferido = useRef(false);
+  useEffect(() => {
+    if (retornoConferido.current || !sessao) return;
+    if (!sessionStorage.getItem('jr-assinatura-retorno')) return;
+    retornoConferido.current = true;
+    sessionStorage.removeItem('jr-assinatura-retorno');
+    setAguardandoCartao(true);
+    void conferir(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessao]);
 
   const gerarPix = async () => {
     setOcupado('pix');
@@ -166,7 +180,8 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const conferir = async (silencioso = false) => {
     setOcupado('conferir');
     try {
-      const r = await pagamento<{ validoAte: string | null; pagamentoId?: string | null; valor?: number }>('conferir');
+      const r = await pagamento<{ validoAte: string | null; pagamentoId?: string | null; valor?: number; assinatura?: string | null }>('conferir');
+      if (r.assinatura) useConta.setState({ assinatura: r.assinatura });
       if (r.validoAte && new Date(r.validoAte) > new Date()) {
         if (r.pagamentoId) {
           const chave = 'jr_purchase_app_' + r.pagamentoId;
@@ -388,12 +403,23 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               ? `Este código vale por mais ${Math.floor(restantePix / 60)}:${String(restantePix % 60).padStart(2, '0')} (validade de 30 minutos).`
               : 'Este código vale por 30 minutos.'}
           </p>
-          <p className="flex items-center justify-center gap-2 text-sm text-texto-2">
-            <Loader2 size={16} className="animate-spin" /> Aguardando pagamento…
-          </p>
-          <button onClick={() => setPix(null)} className="text-sm text-texto-2 underline">
-            Escolher outra forma
-          </button>
+          {restantePix === 0 ? (
+            <>
+              <p className="text-sm text-texto-2">Este código venceu e não aceita mais pagamento. Gere um novo para continuar.</p>
+              <button onClick={() => setPix(null)} className="flex min-h-14 w-full items-center justify-center rounded-xl bg-[#22c55e] px-4 text-[17px] font-extrabold text-[#04120a] transition hover:brightness-110">
+                Gerar novo código
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="flex items-center justify-center gap-2 text-sm text-texto-2">
+                <Loader2 size={16} className="animate-spin" /> Aguardando pagamento…
+              </p>
+              <button onClick={() => setPix(null)} className="text-sm text-texto-2 underline">
+                Escolher outra forma
+              </button>
+            </>
+          )}
           <SeloPagamentoSeguro />
         </div>
       )}

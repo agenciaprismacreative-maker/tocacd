@@ -265,6 +265,17 @@ Deno.serve(async (req) => {
     }
 
     if (acao === 'cartao') {
+      // já tem assinatura ativa? não cria outra (cobrança dobrada): confere no Mercado Pago
+      const { data: atual } = await adm.from('clientes').select('assinatura_id').eq('email', email).maybeSingle();
+      if (atual?.assinatura_id) {
+        const existente = await mp<{ status: string }>(`/preapproval/${atual.assinatura_id}`).catch(() => null);
+        if (existente) {
+          await adm.from('clientes').update({ assinatura_status: existente.status }).eq('email', email);
+          if (existente.status === 'authorized') {
+            return erro('ja_assinante', 'Você já tem uma assinatura ativa no cartão. Se o acesso não liberou, toque em conferir ou fale no WhatsApp.', 409);
+          }
+        }
+      }
       const s = await mp<{ id: string; init_point: string }>('/preapproval', {
         method: 'POST',
         body: JSON.stringify({

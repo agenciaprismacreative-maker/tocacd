@@ -125,7 +125,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
               {ocupado && <Loader2 size={20} className="animate-spin" />}
               Receber código
             </button>
-            <p className="text-center text-xs text-texto-2">Use o e-mail cadastrado na compra da atualização.</p>
+            <p className="text-center text-xs text-texto-2">Primeira vez? Digite seu e-mail: a conta é criada na hora e o teste grátis começa ao entrar. Já assinou? Use o mesmo e-mail.</p>
           </form>
         )}
 

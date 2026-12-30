@@ -140,7 +140,7 @@ const auth = (caminho: string, corpo: unknown, token?: string) =>
 const msgAuth = async (res: Response, padrao: string) => {
   const j = await res.json().catch(() => ({}));
   const m = String(j.msg ?? j.error_description ?? j.message ?? '');
-  if (res.status === 429 || /rate limit|security purposes/i.test(m)) return 'Muitas tentativas. Espere um minuto e tente de novo.';
+  if (res.status === 429 || /rate limit|security purposes/i.test(m)) return 'Muitas tentativas agora. Espere alguns minutos e tente de novo. Se já pediu um código, confira a caixa de entrada e o spam.';
   if (/expired|invalid/i.test(m)) return 'Código errado ou vencido. Confira ou peça outro.';
   return padrao;
 };
