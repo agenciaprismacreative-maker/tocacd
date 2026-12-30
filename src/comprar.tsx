@@ -8,7 +8,7 @@ if (window.parent === window) {
   location.replace('/?assinar=1');
 } else {
   const avisar = (tipo: 'jr-app-pronto' | 'jr-app-fechar') => window.parent.postMessage(tipo, location.origin);
-  // mesma medição da página: não duplica visita nem pede o aceite de cookies outra vez
+  // mesma medição da página: não duplica a visita
   window.JRTrack = (window.parent as Window).JRTrack;
   useConta.setState({ mostrarPlanos: true });
   ReactDOM.createRoot(document.getElementById('jr-comprar')!).render(

@@ -5,7 +5,10 @@
 (function () {
   'use strict';
   var CONFIG = {
-    metaPixelId: '419289056703195', // conta CA - JR 3D
+    metaPixelIds: [
+      '2388845731969572', // JR Player | Atualização de Pendrive (pixel do projeto)
+      '419289056703195', // tráfego (antigo): tirar quando a campanha estiver no pixel novo
+    ],
     ga4Id: '', // ex.: 'G-XXXXXXXXXX'
     googleAdsId: '', // ex.: 'AW-XXXXXXXXX'
     googleAdsPurchaseLabel: '', // rotulo da conversao de compra do Google Ads
@@ -14,10 +17,10 @@
 
   var CHAVE_CONSENT = 'jr_consentimento_medicao';
   var CHAVE_ATRIB = 'jr_atribuicao';
-  var fila = [];
   var carregado = { meta: false, google: false };
-  var consentiu = null;
-  try { consentiu = localStorage.getItem(CHAVE_CONSENT); } catch (e) { /* sem storage */ }
+  // Medicao automatica, sem aviso na tela. So fica de fora quem ja tinha tocado em Recusar no aviso antigo.
+  var recusou = false;
+  try { recusou = localStorage.getItem(CHAVE_CONSENT) === 'nao'; } catch (e) { /* sem storage */ }
 
   // ---- atribuicao: UTMs e cliques de anuncio persistem entre LP e Player ----
   var CAMPOS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid', 'ref'];
@@ -48,14 +51,14 @@
     if (!fbc && a.fbclid) fbc = 'fb.1.' + Date.now() + '.' + a.fbclid;
     if (fbc) a.fbc = fbc;
     a.pagina = location.origin + location.pathname;
-    // O servidor so envia a compra para a Meta quando a pessoa aceitou a medicao.
-    a.medicao = consentiu === 'sim' ? 'sim' : 'nao';
+    // O servidor so envia a compra para a Meta quando vem 'sim'.
+    a.medicao = recusou ? 'nao' : 'sim';
     return a;
   }
 
-  // ---- carregamento das plataformas (so com consentimento e ID preenchido) ----
+  // ---- carregamento das plataformas (so com ID preenchido) ----
   function carregarMeta() {
-    if (carregado.meta || !CONFIG.metaPixelId) return;
+    if (carregado.meta || !CONFIG.metaPixelIds.length) return;
     carregado.meta = true;
     var f = window; var b = document; var e = 'script';
     if (!f.fbq) {
@@ -65,7 +68,7 @@
       var t = b.createElement(e); t.async = true; t.src = 'https://connect.facebook.net/en_US/fbevents.js';
       var s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
     }
-    window.fbq('init', CONFIG.metaPixelId);
+    CONFIG.metaPixelIds.forEach(function (id) { window.fbq('init', id); });
   }
   function carregarGoogle() {
     var id = CONFIG.ga4Id || CONFIG.googleAdsId;
@@ -94,7 +97,7 @@
   function disparar(evento, dados, opcoes) {
     dados = dados || {}; opcoes = opcoes || {};
     var eventId = opcoes.eventId || dados.event_id || undefined;
-    if (CONFIG.metaPixelId && window.fbq) {
+    if (CONFIG.metaPixelIds.length && window.fbq) {
       var params = Object.assign({}, dados);
       delete params.event_id;
       var metodo = PADRAO_META.indexOf(evento) >= 0 ? 'track' : 'trackCustom';
@@ -124,62 +127,22 @@
   }
 
   function track(evento, dados, opcoes) {
-    if (consentiu === 'sim') { carregarTudo(); disparar(evento, dados, opcoes); }
-    else if (consentiu === null) fila.push([evento, dados, opcoes]);
-    // consentiu === 'nao': nao dispara nada
+    if (recusou) return;
+    carregarTudo();
+    disparar(evento, dados, opcoes);
   }
   track.ultimos = [];
   track.atribuicao = atribuicaoCompleta;
   track.config = CONFIG;
-  track.consentimento = function () { return consentiu; };
   window.JRTrack = track;
-
-  // ---- consentimento simples ----
-  function decidir(valor) {
-    consentiu = valor;
-    try { localStorage.setItem(CHAVE_CONSENT, valor); } catch (e) { /* ignora */ }
-    var barra = document.getElementById('jr-consentimento');
-    if (barra) barra.remove();
-    if (valor === 'sim') {
-      carregarTudo();
-      fila.splice(0).forEach(function (item) { disparar(item[0], item[1], item[2]); });
-    } else {
-      fila.length = 0;
-    }
-  }
-  track.decidirConsentimento = decidir;
-
-  function mostrarConsentimento() {
-    if (consentiu !== null || document.getElementById('jr-consentimento')) return;
-    var estilo = document.createElement('style');
-    estilo.textContent = '#jr-consentimento{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9990;max-width:520px;margin-inline:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border:1px solid #1b3a50;border-radius:14px;background:#0a1824;color:#c9d9e8;font:14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.45)}'
-      + '#jr-consentimento p{flex:1 1 100%;margin:0}'
-      + '#jr-consentimento button{flex:1 1 0;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #24506c;background:transparent;color:#eef5fa;font:inherit;font-weight:700;cursor:pointer}'
-      + '#jr-consentimento .jr-consent-sim{background:#00a0d8;border-color:#00a0d8;color:#041527}'
-      + '@media(min-width:560px){#jr-consentimento p{flex:1 1 220px}#jr-consentimento button{flex:none}}'
-      + 'body.checkout-aberto #jr-consentimento{display:none}';
-    document.head.appendChild(estilo);
-    var barra = document.createElement('div');
-    barra.id = 'jr-consentimento';
-    barra.setAttribute('role', 'region');
-    barra.setAttribute('aria-label', 'Consentimento de medição');
-    barra.innerHTML = '<p>Usamos cookies de medição para entender os anúncios e melhorar a página. Você aceita?</p>'
-      + '<button type="button" class="jr-consent-nao">Recusar</button>'
-      + '<button type="button" class="jr-consent-sim">Aceitar</button>';
-    barra.querySelector('.jr-consent-sim').addEventListener('click', function () { decidir('sim'); });
-    barra.querySelector('.jr-consent-nao').addEventListener('click', function () { decidir('nao'); });
-    document.body.appendChild(barra);
-  }
 
   // ---- eventos automaticos ----
   var naLP = location.pathname.indexOf('/atualizacao') === 0;
   function inicio() {
-    if (consentiu === 'sim') carregarTudo();
     track('PageView', { content_name: naLP ? 'LP atualização' : 'JR Player' });
     if (naLP) {
       track('ViewContent', { content_name: 'Atualização dezembro 2026', content_category: 'atualização', value: 11.9, currency: 'BRL' });
     }
-    mostrarConsentimento();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicio);
   else inicio();
