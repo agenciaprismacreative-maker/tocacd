@@ -220,7 +220,6 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
           <h2 id="jr-planos-titulo" className="mt-1.5 text-[26px] font-extrabold leading-tight tracking-tight text-white">Assinatura JR Player</h2>
           <span className="mt-1.5 block text-sm leading-relaxed text-texto-2">Acesso completo ao repertório, direto no celular, iPhone ou Android.</span>
         </div>
-        </span>
       </div>
       <ul className="mt-4 grid gap-x-5 gap-y-2 text-[13.5px] leading-snug sm:grid-cols-2">
         {['Todas as músicas e pastas do pendrive', 'Atualização nova todo mês, direto no app', 'Baixe para ouvir sem internet', 'Até 2 aparelhos'].map((b) => (
