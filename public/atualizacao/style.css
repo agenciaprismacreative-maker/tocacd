@@ -222,7 +222,7 @@ h1{font-size:clamp(50px,5.2vw,80px);line-height:1.07;margin:18px 0 14px}
 .cta:hover,.deal.app .cta:hover{filter:brightness(1.08);box-shadow:0 6px 24px #00f77b55}
 .cta:active{transform:translateY(1px)}
 .cta:focus-visible{outline:2px solid var(--cyan-bright);outline-offset:2px}
-.compareLink{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;color:#e6f6ff;margin-top:9px;min-height:44px}
+.compareLink{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;color:#e6f6ff;min-height:44px}
 .compareLink i{color:var(--a)}
 .compareLink:hover{color:var(--a)}
 .scene{overflow:hidden}
@@ -264,7 +264,7 @@ h1{font-size:clamp(50px,5.2vw,80px);line-height:1.07;margin:18px 0 14px}
  .deal .price strong{font-size:38px}
  .deal .price span{font-size:12px;width:auto;border:0;padding:0;margin-top:0}
  .deal .cta{margin:0;min-height:50px;font-size:16px}
- .compareLink{justify-content:center;margin:4px 0}
+ .compareLink{justify-content:center}
 }
 @media(max-width:370px){
  .deal{padding:12px}
@@ -342,7 +342,6 @@ h1 em{display:inline-block;color:#3ee3ff;font-size:1.18em;text-shadow:0 4px 0 #0
  .deal,.deal.app{padding:13px 15px}
  .deal li{font-size:14px}
  .deal .price{margin-bottom:0}
- .compareLink{margin-top:5px}
  .experience{padding:32px 0}
  .ways{display:flex}
  .ways button{flex:1;min-width:0;font-size:15px}
@@ -666,14 +665,23 @@ nav a.active:after{display:block}
 .pair{align-items:stretch}
 .deal{height:100%}
 /* Cartões de oferta: ícone e selo na primeira linha, textos embaixo */
+.deal,.deal.app{margin:0;padding:var(--space-5);row-gap:var(--space-5)}
 .deal .heading{display:block;margin:0}
-.deal .heading-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.deal ul{align-content:start;gap:var(--space-3);margin:0}
+.deal li{padding:0}
+.deal .price,.deal .cta{margin:0}
+@media(min-width:741px){
+ .deal{display:grid;grid-row:span 5;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr)}
+ .deal .heading,.deal ul,.deal .price,.deal .cta,.deal-nota{grid-column:1;grid-row:auto}
+}
+.deal .heading-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:var(--space-4)}
 .deal .heading i{display:grid;place-items:center}
-.deal .heading small{max-width:none}
+.deal .heading small{max-width:none;margin-bottom:var(--space-2)}
 .deal h3{min-height:0}
 .deal .heading p{margin:8px 0 0;color:var(--text-2);font-size:15px;line-height:1.45}
 .selo-oferta{padding:6px 12px;border-radius:999px;background:rgba(34,197,94,.14);color:#4ADE80;font:400 12px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-.deal-nota{margin-top:10px;color:var(--text-2);font-size:14px;line-height:1.4;text-align:center}
+.deal-nota{margin-top:calc(-1*var(--space-2));color:var(--text-2);font-size:14px;line-height:1.4;text-align:center}
+#opcoes .compareLink{margin:var(--space-6) 0 var(--space-4)}
 .etapa-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .etapa-chips span{padding:4px 10px;border:1px solid var(--line-strong);border-radius:999px;color:var(--text);font-size:12.5px;line-height:1.3}
 /* Pulso leve só nos botões que levam ao app */
@@ -751,7 +759,7 @@ nav a.active:after{display:block}
 .features-preco>*{padding-block:16px}
 .features td svg{width:22px;height:22px;vertical-align:middle}
 .features .sim{color:var(--green-bright)}
-.features .nao{color:var(--text-3)}
+.features .nao{color:#F87171}
 .features b,.features small{display:block;white-space:nowrap}
 .features b{color:var(--text);font-size:19px;font-weight:800;letter-spacing:-.02em}
 .features small{color:var(--text-2);font-size:13px}
