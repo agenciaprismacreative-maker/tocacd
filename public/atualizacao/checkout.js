@@ -492,8 +492,9 @@ function inserirSelo() {
   document.querySelectorAll('.deviceActions').forEach((grupo) => {
     if (grupo.dataset.jrSelo) return;
     grupo.dataset.jrSelo = '1';
+    // O comparativo ja traz o selo estatico no HTML: nao duplicar.
+    if (grupo.nextElementSibling?.classList.contains('selo-compra')) return;
     grupo.insertAdjacentElement('afterend', criarSelo());
-    grupo.nextElementSibling.insertAdjacentElement('afterend', criarJaPagou());
   });
   document.querySelectorAll('[data-buy="download"], [data-buy="app"]').forEach((b) => {
     if (b.closest('.deviceActions') || b.dataset.jrSelo) return;
@@ -502,12 +503,9 @@ function inserirSelo() {
   });
 }
 function inserirJaPagou() {
+  // O atalho "ja comprei" mora no rodape da pagina e dentro do checkout,
+  // nao mais junto aos botoes do comparativo.
   inserirSelo();
-  document.querySelectorAll('[data-buy="download"]').forEach((b) => {
-    if (b.closest('.deviceActions') || b.dataset.jrJaPagou) return;
-    b.dataset.jrJaPagou = '1';
-    b.insertAdjacentElement('afterend', criarJaPagou());
-  });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inserirJaPagou);
 else inserirJaPagou();

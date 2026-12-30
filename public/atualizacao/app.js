@@ -38,25 +38,155 @@ for (const [k, plan] of Object.entries(plans)) {
   a.querySelector('button').onclick = () => checkout(k);
   $('#offers').append(a);
 }
-const delivery = {
-  download: [
-    ['card','Realize o pagamento','Clique no botão, informe seus dados e gere o código do Pix'],
-    ['download','Seu download está pronto','Após seu pagamento ser confirmado, o download libera imediatamente na sua tela. Seu link também é enviado via WhatsApp e você tem até 7 dias para realizar seu download.'],
-    ['chat','Envie para o seu pendrive','Baixe seu arquivo, descompacte e é só enviar para o seu pendrive e curtir a sua atualização!']
-  ],
+// Como funciona: tres cards com mini telas, avanco de 5s com barra de
+// progresso, pausa em hover, foco, aba oculta e fora da tela. Clique num
+// card para o avanco; o botao reproduzir retoma. Alternador troca textos,
+// mini telas e CTA. Movimento reduzido: nada anima e nada avanca sozinho.
+const qrMini = '<svg class="mini-qr" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="4" fill="#fff"/><g fill="#0A1824"><rect x="5" y="5" width="12" height="12"/><rect x="31" y="5" width="12" height="12"/><rect x="5" y="31" width="12" height="12"/><rect x="8" y="8" width="6" height="6" fill="#fff"/><rect x="34" y="8" width="6" height="6" fill="#fff"/><rect x="8" y="34" width="6" height="6" fill="#fff"/><rect x="22" y="6" width="4" height="4"/><rect x="22" y="14" width="4" height="8"/><rect x="6" y="22" width="8" height="4"/><rect x="18" y="22" width="4" height="4"/><rect x="26" y="20" width="8" height="4"/><rect x="38" y="22" width="4" height="8"/><rect x="22" y="28" width="4" height="10"/><rect x="30" y="28" width="12" height="4"/><rect x="30" y="36" width="4" height="6"/><rect x="38" y="36" width="5" height="5"/></g></svg>';
+const checkMini = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const miniTelas = {
   app: [
-    ['card','Realize o pagamento','Clique no botão, informe seus dados e escolha como pagar: cartão ou Pix, direto na página, sem precisar chamar no WhatsApp.'],
-    ['app','Seu acesso está pronto','Após seu pagamento ser confirmado, o JR Player libera imediatamente no seu celular, iPhone ou Android.'],
-    ['music','Curta a sua atualização!','Receba todas as atualizações direto no celular, todo mês, sem precisar baixar nem copiar arquivos pro pendrive.']
+    '<div class="mini mini-checkout" aria-hidden="true"><span class="mini-metodo selecionado"><i class="mini-radio"></i>Cartão<em>Recomendado</em></span><span class="mini-metodo"><i class="mini-radio"></i>Pix</span><span class="mini-botao">Assinar por R$ 35,90/mês</span></div>',
+    '<div class="mini mini-celular" aria-hidden="true"><span class="mini-phone"><span class="mini-check">' + checkMini + '</span><strong>Acesso liberado</strong><small>JR Player no seu celular</small></span></div>',
+    '<div class="mini mini-player" aria-hidden="true"><img src="' + coverUrl('penetras-8-320') + '" width="320" height="320" loading="lazy" decoding="async" alt=""><span class="mini-faixa"><strong>Atualização de dezembro</strong><small>JR Player</small><span class="mini-espectro"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span></div>'
+  ],
+  download: [
+    '<div class="mini mini-pix" aria-hidden="true">' + qrMini + '<span class="mini-pix-texto"><strong>Pix com aprovação na hora</strong><span class="mini-copiado">' + checkMini + 'Código copiado</span></span></div>',
+    '<div class="mini mini-whats" aria-hidden="true"><span class="mini-balao"><strong>Seu link chegou</strong><small>Atualização de dezembro, 7 dias para baixar</small><span class="mini-baixar">Baixar .zip</span></span></div>',
+    '<div class="mini mini-pendrive" aria-hidden="true"><span class="mini-pastas"><span class="mini-pasta">' + icon('folder') + 'Forró Novo</span><span class="mini-pasta">' + icon('folder') + 'Piseiro e Pisadinha</span><span class="mini-pasta">' + icon('folder') + 'Arrocha Sofrência</span></span><span class="mini-usb"><i></i></span></div>'
   ]
 };
+const delivery = {
+  download: [
+    ['Pagamento', 'Pague com Pix', 'Informe nome e WhatsApp e pague R$ 11,90. A aprovação é na hora.'],
+    ['Acesso', 'Receba o link', 'O download libera na tela e o link também vai para o seu WhatsApp, com 7 dias para baixar.'],
+    ['Som', 'Passe para o pendrive', 'Descompacte o arquivo .zip e copie as pastas para o pendrive. Pronto para tocar no paredão.']
+  ],
+  app: [
+    ['Pagamento', 'Realize o pagamento', 'Informe seus dados e pague com cartão ou Pix aqui mesmo, sem precisar chamar no WhatsApp.'],
+    ['Acesso', 'Seu acesso está pronto', 'Pagamento confirmado, o JR Player libera na hora no seu celular, iPhone ou Android.'],
+    ['Som', 'Curta a sua atualização', 'Toda atualização nova chega direto no app, todo mês, sem baixar nem copiar arquivo.']
+  ]
+};
+const guiaSecao = $('#guia'), etapasEl = $('#etapas'), indicadoresEl = $('#etapas-indicadores'), playBtn = $('#guia-play');
+const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
+let modoGuia = 'app', etapaAtiva = 0, progresso = 0, reproduzindo = false, secaoVisivel = false;
+let pausadoHover = false, pausadoFoco = false, quadroAnterior = null;
+const podeAnimar = () => !movimentoReduzido.matches && !navigator.connection?.saveData;
+function montarEtapas() {
+  etapasEl.innerHTML = delivery[modoGuia].map(([rotulo, titulo, texto], i) =>
+    '<li class="etapa" tabindex="0" data-etapa="' + i + '">' +
+    '<span class="etapa-barra" aria-hidden="true"><i></i></span>' +
+    '<span class="etapa-rotulo"><b>' + (i + 1) + '</b>Etapa ' + (i + 1) + ' · ' + rotulo + '</span>' +
+    miniTelas[modoGuia][i] +
+    '<h3>' + titulo + '</h3><p>' + texto + '</p></li>').join('');
+  indicadoresEl.innerHTML = delivery[modoGuia].map(([rotulo], i) =>
+    '<button type="button" data-indicador="' + i + '" aria-label="Mostrar etapa ' + (i + 1) + ': ' + rotulo + '"></button>').join('');
+  etapasEl.querySelectorAll('.etapa').forEach((card) => {
+    card.addEventListener('click', () => { pararAvanco(); ativarEtapa(Number(card.dataset.etapa), false); });
+    card.addEventListener('keydown', (ev) => {
+      const i = Number(card.dataset.etapa);
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pararAvanco(); ativarEtapa(i, false); }
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        const proxima = (i + (ev.key === 'ArrowRight' ? 1 : 2)) % 3;
+        pararAvanco(); ativarEtapa(proxima, false);
+        etapasEl.children[proxima].focus();
+      }
+    });
+  });
+  indicadoresEl.querySelectorAll('button').forEach((b) => {
+    b.addEventListener('click', () => { pararAvanco(); ativarEtapa(Number(b.dataset.indicador), true); });
+  });
+}
+function pintarEtapas() {
+  [...etapasEl.children].forEach((card, i) => {
+    card.classList.toggle('ativa', i === etapaAtiva);
+    if (i === etapaAtiva) card.setAttribute('aria-current', 'step'); else card.removeAttribute('aria-current');
+    card.querySelector('.etapa-barra i').style.transform = 'scaleX(' + (i === etapaAtiva ? progresso : 0) + ')';
+  });
+  [...indicadoresEl.children].forEach((b, i) => {
+    b.classList.toggle('ativo', i === etapaAtiva);
+    if (i === etapaAtiva) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+}
+function rolarParaEtapa(suave) {
+  if (!matchMedia('(max-width: 599px)').matches) return;
+  const card = etapasEl.children[etapaAtiva];
+  if (!card) return;
+  etapasEl.scrollTo({ left: card.offsetLeft - (etapasEl.clientWidth - card.clientWidth) / 2, behavior: suave && !movimentoReduzido.matches ? 'smooth' : 'auto' });
+}
+function ativarEtapa(i, rolar) {
+  etapaAtiva = i; progresso = 0;
+  pintarEtapas();
+  if (rolar) rolarParaEtapa(true);
+}
+function atualizarPlayBtn() {
+  playBtn.setAttribute('aria-pressed', String(reproduzindo));
+  playBtn.setAttribute('aria-label', reproduzindo ? 'Pausar avanço automático' : 'Reproduzir avanço automático');
+  playBtn.querySelector('.icone-pause').hidden = !reproduzindo;
+  playBtn.querySelector('.icone-play').hidden = reproduzindo;
+}
+function pararAvanco() {
+  if (!reproduzindo) return;
+  reproduzindo = false;
+  progresso = 1;
+  atualizarPlayBtn(); pintarEtapas();
+}
+function lacoGuia(agora) {
+  requestAnimationFrame(lacoGuia);
+  if (quadroAnterior === null) { quadroAnterior = agora; return; }
+  const delta = Math.min(agora - quadroAnterior, 100);
+  quadroAnterior = agora;
+  if (!reproduzindo || !secaoVisivel || pausadoHover || pausadoFoco || document.hidden || !podeAnimar()) return;
+  progresso += delta / 5000;
+  if (progresso >= 1) { ativarEtapa((etapaAtiva + 1) % 3, true); return; }
+  pintarEtapas();
+}
 function guide(mode) {
-  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
-  $('.journey').innerHTML = delivery[mode].map(([ic, t, p], i) => '<li><span>' + icon(ic) + '<b>' + (i + 1) + '</b></span><h3>' + t + '</h3><p>' + p + '</p></li>').join('');
+  modoGuia = mode;
+  for (const b of document.querySelectorAll('[data-mode]')) {
+    const ativo = b.dataset.mode === mode;
+    b.setAttribute('aria-selected', String(ativo));
+    b.tabIndex = ativo ? 0 : -1;
+  }
+  etapasEl.classList.remove('trocando');
+  void etapasEl.offsetWidth;
+  montarEtapas();
+  etapaAtiva = 0; progresso = 0;
+  pintarEtapas(); rolarParaEtapa(false);
+  if (!movimentoReduzido.matches) etapasEl.classList.add('trocando');
   $('#start').innerHTML = plans[mode].cta + icon('arrow');
   $('#start').onclick = () => checkout(mode);
 }
-for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => guide(b.dataset.mode);
+for (const b of document.querySelectorAll('[data-mode]')) {
+  b.onclick = () => guide(b.dataset.mode);
+  b.addEventListener('keydown', (ev) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(ev.key)) return;
+    ev.preventDefault();
+    const modos = ['download', 'app'];
+    const atual = modos.indexOf(b.dataset.mode);
+    const proximo = ev.key === 'Home' ? 0 : ev.key === 'End' ? 1 : (atual + (ev.key === 'ArrowRight' ? 1 : 1)) % 2;
+    guide(modos[proximo]);
+    document.querySelector('[data-mode="' + modos[proximo] + '"]').focus();
+  });
+}
+playBtn.onclick = () => {
+  if (!podeAnimar()) return;
+  reproduzindo = !reproduzindo;
+  if (reproduzindo && progresso >= 1) progresso = 0;
+  atualizarPlayBtn(); pintarEtapas();
+};
+guiaSecao.addEventListener('mouseenter', () => { pausadoHover = true; });
+guiaSecao.addEventListener('mouseleave', () => { pausadoHover = false; });
+guiaSecao.addEventListener('focusin', (ev) => { pausadoFoco = !!ev.target.closest('.etapa, [data-mode]'); });
+guiaSecao.addEventListener('focusout', (ev) => { if (!guiaSecao.contains(ev.relatedTarget)) pausadoFoco = false; });
+etapasEl.addEventListener('touchstart', () => pararAvanco(), { passive: true });
+new IntersectionObserver(([e]) => { secaoVisivel = e.isIntersecting; }, { threshold: 0.4 }).observe(guiaSecao);
+movimentoReduzido.addEventListener?.('change', () => { if (movimentoReduzido.matches) pararAvanco(); atualizarPlayBtn(); });
+reproduzindo = podeAnimar();
+atualizarPlayBtn();
+requestAnimationFrame(lacoGuia);
 for (const b of document.querySelectorAll('[data-buy]')) b.onclick = () => checkout(b.dataset.buy);
 guide(source.oferta === 'download' ? 'download' : 'app');
 function checkout(plan) {
@@ -75,7 +205,7 @@ function checkout(plan) {
 
 // Vitrine do hero: capas em arquivo, troca suave entre quadros.
 const covers = 'bob-douradossom-9 penetras charl2 f250-cesinha-3 chefao-3 maguila-paredinha-1 paredao-cid-1 bob-pers-0-1 uno-transform-3 rack-lds-1 chefao-1 paredinha-lk-4 charl1 f250-cesinha penetras-8 bob-pers-0-4 paredao-cid-4 uno-transform-1 rack-lds-3 paredinha-lk-1 chefao-3 f250-cesinha-3 charl2 penetras maguila-paredinha-1 bob-douradossom-9'.split(' ');
-const video = $('video'), scene = $('.scene');
+const scene = $('.scene');
 let current = 0, timer, visible = true, serial = 0;
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
 let auto = !preference.matches && !navigator.connection?.saveData;
@@ -87,13 +217,12 @@ function schedule() {
 }
 async function changeImage(i) {
   const id = ++serial;
-  video.pause(); video.classList.remove('playing');
   const img = new Image();
-  img.src = coverUrl(covers[frames[i]]); img.alt = '';
+  img.src = coverUrl(covers[frames[i]]); img.srcset = coverSrcset(covers[frames[i]]); img.sizes = '100vw'; img.width = 640; img.height = 640; img.decoding = 'async'; img.alt = ''; img.setAttribute('aria-hidden', 'true');
   try { await img.decode(); } catch { schedule(); return; }
   if (serial !== id) return;
   const old = scene.querySelector('img:last-of-type');
-  scene.insertBefore(img, video);
+  scene.append(img);
   if (!preference.matches) img.animate([{opacity: 0}, {opacity: 1}], {duration: 550});
   setTimeout(() => old.remove(), 600);
   current = i;
@@ -101,7 +230,7 @@ async function changeImage(i) {
 }
 preference.onchange = () => { auto = false; schedule(); };
 document.addEventListener('visibilitychange', schedule);
-new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (!visible) video.pause(); schedule(); }).observe(scene);
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; schedule(); }).observe(scene);
 schedule();
 
 // Seção de pastas: cards iguais, filtros por gênero, busca e gaveta de detalhe.
@@ -382,8 +511,35 @@ for (const a of document.querySelectorAll('a[href^="#"]')) {
 }
 rota();
 
-const watch = new IntersectionObserver((entries) => {
-  $('.dock').classList.toggle('visible', entries[0].boundingClientRect.bottom < 70);
-}, {rootMargin: '-70px 0px 0px 0px'});
-watch.observe($('#opcoes'));
+// Cabecalho ganha blur e borda depois de rolar 24px; o link ativo da
+// navegacao acompanha a secao visivel.
+const cabecalho = document.querySelector('header');
+addEventListener('scroll', () => cabecalho.classList.toggle('rolado', scrollY > 24), { passive: true });
+cabecalho.classList.toggle('rolado', scrollY > 24);
+const secoesNav = ['#opcoes', '#comparar', '#guia', '#faq', '#repertorio'];
+secoesNav.forEach((sel) => {
+  const el = $(sel); if (el) new IntersectionObserver((entradas) => {
+    for (const e of entradas) {
+      if (!e.isIntersecting) continue;
+      document.querySelector('.folders')?.classList.toggle('active', sel === '#repertorio');
+      for (const a of document.querySelectorAll('nav a')) {
+        const ativo = a.hash === sel;
+        a.classList.toggle('active', ativo);
+        if (ativo) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      }
+    }
+  }, { rootMargin: '-40% 0px -55% 0px' }).observe(el);
+});
+
+// Barra fixa do celular: aparece depois do hero e some com as opcoes
+// visiveis. Gaveta e checkout escondem via CSS (body.gaveta-aberta e
+// body.checkout-aberto).
+let passouHero = false, opcoesVisiveis = true;
+function pintarDock() {
+  const mostrar = passouHero && !opcoesVisiveis;
+  $('.dock').classList.toggle('visible', mostrar);
+  document.body.classList.toggle('dock-visivel', mostrar);
+}
+new IntersectionObserver(([e]) => { passouHero = e.boundingClientRect.bottom < 70; pintarDock(); }, { rootMargin: '-70px 0px 0px 0px' }).observe($('#opcoes'));
+new IntersectionObserver(([e]) => { opcoesVisiveis = e.isIntersecting; pintarDock(); }, { threshold: 0.12 }).observe($('#opcoes'));
 new IntersectionObserver(([entry]) => entry.target.classList.toggle('in-view', entry.isIntersecting), {rootMargin: '70px 0px 0px 0px'}).observe(document.querySelector('.deviceActions'));
