@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, CreditCard, Loader2, QrCode, ShieldCheck, X } from 'lucide-react';
 import { entrarNoServidor, pagamento, useConta } from './conta';
+import { acessoAtivo, acessoAumentou, contaDoToken, guardarInicio, lerInicio } from './checkout';
 
 interface Pix {
   id: string;
@@ -10,6 +11,14 @@ interface Pix {
   valor: number;
 }
 
+interface Conferencia {
+  validoAte: string | null;
+  pagamentoId?: string | null;
+  valor?: number;
+  assinatura?: string | null;
+}
+
+const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 // Eventos: camada unica em public/atualizacao/tracking.js (window.JRTrack).
@@ -70,7 +79,12 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const [ocupado, setOcupado] = useState<'pix' | 'cartao' | 'conferir' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [metodo, setMetodo] = useState<Metodo>('cartao');
-  const [sucesso, setSucesso] = useState(false);
+  // 'pagamento': o servidor confirmou um pagamento novo. 'acesso': a conta já estava liberada.
+  const [sucesso, setSucesso] = useState<'pagamento' | 'acesso' | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const validoAte = useConta((s) => s.validoAte);
+  const ativo = useConta((s) => s.plano === 'pago') && logado && acessoAtivo(validoAte);
+  const semCobranca = useConta((s) => s.admin || s.assinatura === 'authorized') && ativo;
   const [restantePix, setRestantePix] = useState<number | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [aguardandoCartao, setAguardandoCartao] = useState(false);
@@ -91,7 +105,14 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const liberado = async () => {
     if (pago.current) return;
     pago.current = true;
-    await entrarNoServidor().catch(() => undefined);
+    try {
+      await entrarNoServidor();
+    } catch (e) {
+      // sem confirmação do servidor não abre o app: mostra o motivo e deixa tentar de novo
+      pago.current = false;
+      setErro((e as Error).message);
+      return;
+    }
     useConta.setState({ mostrarPlanos: false });
     onPago?.();
   };
@@ -111,7 +132,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             localStorage.setItem(chave, '1');
             track('Purchase', { value: pix.valor, currency: 'BRL', content_name: 'Assinatura JR Player', content_type: 'product' }, { eventId: 'purchase_app_' + pix.id, transactionId: pix.id });
           }
-          setSucesso(true);
+          setSucesso('pagamento');
         }
       } catch {
         /* tenta de novo */
@@ -142,11 +163,16 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessao]);
 
+  /** Antes de cobrar: algum pagamento já feito liberou a conta sem o app saber? Então não cobra de novo. */
+  const jaPago = (r: Conferencia) => !!r.pagamentoId && acessoAtivo(r.validoAte) && !acessoAtivo(useConta.getState().validoAte);
+
   const gerarPix = async () => {
     setOcupado('pix');
     setErro(null);
+    setAviso(null);
     track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'pix' });
     try {
+      if (jaPago(await pagamento<Conferencia>('conferir'))) return setSucesso('acesso');
       setPix(await pagamento<Pix>('pix', { atribuicao: atribuicao() }));
     } catch (e) {
       setErro((e as Error).message);
@@ -158,11 +184,18 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const assinarCartao = async () => {
     setOcupado('cartao');
     setErro(null);
+    setAviso(null);
     // abre a janela já no toque (iPhone bloqueia janela aberta depois de esperar o servidor)
     const janela = window.open('', '_blank');
     track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'cartao' });
     try {
+      const antes = await pagamento<Conferencia>('conferir');
+      if (jaPago(antes)) {
+        janela?.close();
+        return setSucesso('acesso');
+      }
       const r = await pagamento<{ link: string }>('cartao', { atribuicao: atribuicao() });
+      guardarInicio(contaDoToken(useConta.getState().sessao?.access), antes.validoAte);
       setAguardandoCartao(true);
       if (janela) janela.location.href = r.link;
       else location.href = r.link;
@@ -176,10 +209,14 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
 
   const conferir = async (silencioso = false) => {
     setOcupado('conferir');
+    setErro(null);
+    setAviso(null);
     try {
-      const r = await pagamento<{ validoAte: string | null; pagamentoId?: string | null; valor?: number; assinatura?: string | null }>('conferir');
+      const r = await pagamento<Conferencia>('conferir');
       if (r.assinatura) useConta.setState({ assinatura: r.assinatura });
-      if (r.validoAte && new Date(r.validoAte) > new Date()) {
+      const inicio = lerInicio(contaDoToken(useConta.getState().sessao?.access));
+      // só a validade que aumentou depois do início prova o pagamento (acesso válido sozinho não prova)
+      if (inicio && acessoAumentou(inicio.antes, r.validoAte)) {
         if (r.pagamentoId) {
           const chave = 'jr_purchase_app_' + r.pagamentoId;
           if (!localStorage.getItem(chave)) {
@@ -187,9 +224,10 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             track('Purchase', { value: r.valor ?? preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', content_type: 'product' }, { eventId: 'purchase_app_' + r.pagamentoId, transactionId: r.pagamentoId });
           }
         }
-        setSucesso(true);
+        setSucesso('pagamento');
+      } else {
+        setAviso('Pagamento ainda não confirmado. Se você já pagou, pode levar alguns minutos. Se não pagou, é só escolher como quer pagar.');
       }
-      else if (!silencioso) setErro('Ainda não recebemos a confirmação. Pode levar alguns minutos no cartão.');
     } catch (e) {
       if (!silencioso) setErro((e as Error).message);
     } finally {
@@ -218,8 +256,13 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   }, [pix]);
 
 
-  const cabecalho = sucesso
+  const jaLiberado = sucesso === 'acesso' || (!sucesso && semCobranca);
+  const cabecalho = sucesso === 'pagamento'
     ? { rotulo: 'Tudo certo', titulo: 'Seu JR Player está liberado', texto: 'Pagamento aprovado. É só abrir e curtir.' }
+    : jaLiberado
+    ? { rotulo: 'Acesso ativo', titulo: 'Esta conta já tem acesso', texto: 'Você não precisa pagar de novo. É só abrir o app.' }
+    : ativo && validoAte
+    ? { rotulo: 'Renovar acesso', titulo: 'Garanta mais um mês', texto: `Seu acesso vale até ${data(validoAte)}. O novo mês soma a partir dessa data.` }
     : { rotulo: 'Falta pouco', titulo: 'Seu JR Player está quase pronto', texto: 'Pague e o app libera na hora no seu celular ou tablet.' };
   // Na janela: cabeçalho fixo e só o corpo rola. Na tela de entrada: fluxo normal.
   const naJanela = !!onFechar;
@@ -252,13 +295,19 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         </p>
       )}
 
-      {sucesso ? (
+      {aviso && !sucesso && (
+        <p role="status" className="chanfro-sm mt-4 border border-[#24506C] bg-white/[0.04] px-3 py-2 text-sm text-texto-2">
+          {aviso}
+        </p>
+      )}
+
+      {sucesso || jaLiberado ? (
         <div className="mx-auto mt-6 max-w-md space-y-4 text-center">
           <p className="text-[15px] leading-relaxed text-texto-2">Você pode usar em até 2 aparelhos.</p>
           <button onClick={() => void liberado()} className="flex min-h-14 w-full items-center justify-center rounded-xl bg-[#22c55e] px-4 text-[17px] font-extrabold text-[#04120a] transition hover:brightness-110">
-            Começar a ouvir
+            {jaLiberado ? 'Abrir o JR Player' : 'Começar a ouvir'}
           </button>
-          <SeloPagamentoSeguro />
+          {!jaLiberado && <SeloPagamentoSeguro />}
         </div>
       ) : !pix ? (
         <div className="mt-7 grid gap-6 min-[720px]:grid-cols-[minmax(0,1fr)_320px] min-[720px]:gap-8">
