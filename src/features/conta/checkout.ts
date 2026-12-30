@@ -20,15 +20,19 @@ export const acessoAtivo = (validoAte: string | null | undefined, agora = Date.n
 /** O servidor somou tempo de acesso desde o início do checkout? */
 export const acessoAumentou = (antes: string | null, depois: string | null | undefined) => ms(depois) > ms(antes) + MARGEM;
 
-/** Id da conta dentro do token, para não misturar o checkout de uma conta com outra. */
-export function contaDoToken(token: string | undefined): string {
+function campoDoToken(token: string | undefined, campo: 'sub' | 'email'): string {
   try {
     const meio = token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return String(JSON.parse(atob(meio)).sub ?? '');
+    return String(JSON.parse(atob(meio))[campo] ?? '');
   } catch {
     return '';
   }
 }
+
+/** Id da conta dentro do token, para não misturar o checkout de uma conta com outra. */
+export const contaDoToken = (token: string | undefined) => campoDoToken(token, 'sub');
+/** E-mail da conta (só para mostrar na tela; quem vale é o servidor). */
+export const emailDoToken = (token: string | undefined) => campoDoToken(token, 'email');
 
 /** Guarda a validade de antes do pagamento (o retorno do Mercado Pago pode abrir em outra aba). */
 export function guardarInicio(conta: string, antes: string | null) {

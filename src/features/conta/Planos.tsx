@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, CreditCard, Loader2, QrCode, ShieldCheck, X } from 'lucide-react';
 import { entrarNoServidor, pagamento, useConta } from './conta';
-import { acessoAtivo, acessoAumentou, contaDoToken, guardarInicio, lerInicio } from './checkout';
+import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarInicio, lerInicio } from './checkout';
 
 interface Pix {
   id: string;
@@ -82,6 +82,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   // 'pagamento': o servidor confirmou um pagamento novo. 'acesso': a conta já estava liberada.
   const [sucesso, setSucesso] = useState<'pagamento' | 'acesso' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const emailConta = emailDoToken(sessao?.access);
   const validoAte = useConta((s) => s.validoAte);
   const ativo = useConta((s) => s.plano === 'pago') && logado && acessoAtivo(validoAte);
   const semCobranca = useConta((s) => s.admin || s.assinatura === 'authorized') && ativo;
@@ -316,6 +317,11 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">1</span>
               Selecione o método de pagamento desejado
             </h3>
+            {metodo === 'cartao' && emailConta && (
+              <p className="mt-3 text-sm leading-relaxed text-texto-2">
+                No Mercado Pago, use este mesmo e-mail: <b className="break-all text-white">{emailConta}</b>. Com outro e-mail o pagamento pode ser recusado.
+              </p>
+            )}
             <div role="radiogroup" aria-label="Método de pagamento" className="mt-4 space-y-3">
               {METODOS.map((m) => {
                 const selecionado = metodo === m.id;

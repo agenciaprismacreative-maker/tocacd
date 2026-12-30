@@ -263,9 +263,19 @@ async function chamarFuncao<T>(funcao: string, acao: string, dados: Record<strin
 export const erroDeConta = (e: unknown) =>
   e instanceof ErroServidor && ['sem_login', 'sem_acesso', 'vencido', 'aparelho_removido', 'limite_aparelhos'].includes(e.codigo);
 
-/** Registra este aparelho e recebe validade + licença dos downloads. */
+/**
+ * Registra este aparelho e recebe validade + licença dos downloads.
+ * Conta vencida: antes de recusar, confere no Mercado Pago se a mensalidade foi paga e o aviso
+ * se perdeu, para quem renovou no cartão não cair na tela de pagamento.
+ */
 export async function entrarNoServidor(): Promise<RespostaEntrar> {
-  const r = await servidor<RespostaEntrar>('entrar', { nome: nomeAparelho() });
+  const entrar = () => servidor<RespostaEntrar>('entrar', { nome: nomeAparelho() });
+  const r = await entrar().catch(async (e) => {
+    if (!(e instanceof ErroServidor) || e.codigo !== 'vencido') throw e;
+    const c = await pagamento<{ validoAte: string | null; pagamentoId?: string | null }>('conferir').catch(() => null);
+    if (!c?.pagamentoId || !c.validoAte || new Date(c.validoAte).getTime() <= Date.now()) throw e;
+    return entrar();
+  });
   if (r.licenca.chave) {
     const { guardarChaveLicenca } = await import('@/features/offline/cifra');
     await guardarChaveLicenca(r.licenca.chave);
