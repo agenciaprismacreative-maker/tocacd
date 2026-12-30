@@ -558,16 +558,28 @@ if (!movimentoReduzido.matches) {
     if (e.isIntersecting) { vitrine.classList.remove('fora'); obs.disconnect(); }
   }, { threshold: 0.25 }).observe(vitrine);
 }
+// Barras de LED: alturas fixas por coluna, só o movimento depende do vídeo.
+const CONECTA = 3.75, PLAYER_ABRE = 5.1, PLAYER_FECHA = 9.4;
+$('.vitrine-leds').innerHTML = Array.from({ length: 26 }, (_, n) => {
+  const onda = Math.abs(Math.sin(n * 1.7) * .6 + Math.sin(n * .63) * .4);
+  return `<i style="--baixo:${Math.round(92 - onda * 22)}%;--alto:${Math.round(62 - onda * 58)}%;--t:${(.42 + (n * 37 % 11) * .045).toFixed(2)}s"></i>`;
+}).join('');
 // Demonstração do app: só baixa quando a imagem aparece e pausa fora da tela. A foto é a reserva.
 const demoApp = $('.vitrine-tela video');
 if (!navigator.connection?.saveData) {
   let demoVisivel = false;
   const tocarDemo = () => {
-    if (!demoVisivel || movimentoReduzido.matches || document.hidden) { demoApp.pause(); return; }
+    if (!demoVisivel || movimentoReduzido.matches || document.hidden) { demoApp.pause(); vitrine.classList.remove('som', 'conecta'); return; }
     if (!demoApp.src) demoApp.src = demoApp.dataset.src;
     demoApp.play().catch(() => {});
   };
   demoApp.addEventListener('playing', () => demoApp.classList.add('tocando'));
+  // A cena segue o vídeo: escolheu a música, o pendrive conecta; abriu o player, tudo toca junto.
+  demoApp.addEventListener('timeupdate', () => {
+    const t = demoApp.paused ? 0 : demoApp.currentTime;
+    vitrine.classList.toggle('conecta', t >= CONECTA && t < PLAYER_ABRE);
+    vitrine.classList.toggle('som', t >= PLAYER_ABRE && t < PLAYER_FECHA);
+  });
   movimentoReduzido.addEventListener('change', () => { if (movimentoReduzido.matches) demoApp.classList.remove('tocando'); tocarDemo(); });
   document.addEventListener('visibilitychange', tocarDemo);
   new IntersectionObserver(([e]) => { demoVisivel = e.isIntersecting; tocarDemo(); }, { threshold: 0.15 }).observe(vitrine);
