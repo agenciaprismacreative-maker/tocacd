@@ -26,7 +26,7 @@ $('#days').textContent = cfg.dias;
 for (const b of document.querySelectorAll('[data-price]')) b.textContent = money(cfg[b.dataset.price]);
 const plans = {
   download: {title:'Atualize direto no pendrive', badge:'Pagamento único por atualização', per:'uma vez, só esta atualização', features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'], cta:'Quero o link por R$ 11,90', nota:'Pague com Pix, direto pela página'},
-  app: {title:'Via app', selo:'Recomendado', badge:'Plano mensal', apoio:'Compatível com iPhone, iPad e Android', per:'por mês', features:['Atualizações recorrentes no app exclusivo','Curta a sua atualização direto do seu celular ou tablet','Libera direto pela página, sem precisar chamar no WhatsApp'], cta:'Quero o app', nota:money(cfg.app) + '/mês, cancele quando quiser'}
+  app: {title:'Via app, direto no celular', selo:'Recomendado', badge:'Plano mensal', apoio:'Compatível com iPhone, iPad e Android', per:'por mês', features:['Atualizações recorrentes no app exclusivo','Curta a sua atualização direto do seu celular ou tablet','Libera direto pela página, sem precisar chamar no WhatsApp'], cta:'Quero o app', nota:money(cfg.app) + '/mês, cancele quando quiser'}
 };
 for (const [k, plan] of Object.entries(plans)) {
   const a = document.createElement('article');
