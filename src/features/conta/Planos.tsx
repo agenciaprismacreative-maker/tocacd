@@ -12,22 +12,30 @@ interface Pix {
 
 const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+// Eventos: camada unica em public/atualizacao/tracking.js (window.JRTrack).
+declare global {
+  interface Window {
+    JRTrack?: ((evento: string, dados?: Record<string, unknown>, opcoes?: Record<string, unknown>) => void) & {
+      atribuicao?: () => Record<string, string>;
+    };
+  }
+}
+const track = (evento: string, dados?: Record<string, unknown>, opcoes?: Record<string, unknown>) => {
+  try { window.JRTrack?.(evento, dados, opcoes); } catch { /* medicao nunca quebra a compra */ }
+};
+const atribuicao = () => { try { return window.JRTrack?.atribuicao?.() ?? {}; } catch { return {}; } };
+
 
 /**
  * Selo de confiança do pagamento: rodapé informativo discreto,
  * sem caixa nem cara de botão (texto limpo, sem certificação inventada).
  */
-function SeloPagamentoSeguro({ claro = false }: { claro?: boolean }) {
+function SeloPagamentoSeguro() {
   return (
-    <footer className={`mt-4 flex items-center gap-2.5 rounded-2xl border p-3.5 text-left ${claro ? 'border-sky-200 bg-sky-50' : 'border-ciano-brilho/30 bg-ciano-brilho/[0.07]'}`}>
-      <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${claro ? 'bg-sky-100 text-sky-600' : 'bg-ciano-brilho/15 text-ciano-brilho'}`}>
-        <ShieldCheck size={20} />
-      </span>
-      <span className="min-w-0">
-        <strong className={`block whitespace-nowrap text-[13.5px] font-bold leading-snug max-[380px]:whitespace-normal max-[380px]:text-balance ${claro ? 'text-slate-900' : 'text-white'}`}>Pagamento seguro via Mercado Pago</strong>
-        <span className={`mt-0.5 block text-[12.5px] leading-normal ${claro ? 'text-slate-600' : 'text-texto-2'}`}>Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido.</span>
-      </span>
-    </footer>
+    <p className="mt-4 flex min-w-0 items-center gap-2 text-[13px] leading-snug text-texto-2">
+      <ShieldCheck size={16} className="shrink-0 text-ciano-brilho" aria-hidden />
+      <span className="min-w-0">Pagamento seguro via Mercado Pago</span>
+    </p>
   );
 }
 
@@ -43,7 +51,7 @@ const METODOS: { id: Metodo; titulo: string; descricao: string; selo?: string }[
   {
     id: 'pix',
     titulo: 'Pix',
-    descricao: 'Aprovação na hora. Paga 1 mês por vez, sem renovação automática.',
+    descricao: 'Aprovação na hora. Você paga 1 mês por vez, sem renovação automática.',
   },
 ];
 
@@ -63,13 +71,19 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const [ocupado, setOcupado] = useState<'pix' | 'cartao' | 'conferir' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [metodo, setMetodo] = useState<Metodo>('cartao');
-  const [aceite, setAceite] = useState(false);
-  const [erroAceite, setErroAceite] = useState(false);
+  const [sucesso, setSucesso] = useState(false);
+  const [restantePix, setRestantePix] = useState<number | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [aguardandoCartao, setAguardandoCartao] = useState(false);
   const pago = useRef(false);
 
+  const checkoutMedido = useRef(false);
   useEffect(() => {
+    if (!checkoutMedido.current) {
+      checkoutMedido.current = true;
+      track('ViewContent', { content_name: 'Assinatura JR Player', value: 35.9, currency: 'BRL' });
+      track('InitiateCheckout', { content_name: 'Assinatura JR Player', content_category: 'app', value: 35.9, currency: 'BRL' });
+    }
     pagamento<{ preco: number }>('planos')
       .then((r) => setPreco(r.preco))
       .catch(() => setPreco(35.9)); // visitante sem login: preço vigente da LP
@@ -91,7 +105,12 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         const r = await pagamento<{ status: string }>('status', { id: pix.id });
         if (r.status === 'approved') {
           clearInterval(t);
-          await liberado();
+          const chave = 'jr_purchase_app_' + pix.id;
+          if (!localStorage.getItem(chave)) {
+            localStorage.setItem(chave, '1');
+            track('Purchase', { value: pix.valor, currency: 'BRL', content_name: 'Assinatura JR Player', content_type: 'product' }, { eventId: 'purchase_app_' + pix.id, transactionId: pix.id });
+          }
+          setSucesso(true);
         }
       } catch {
         /* tenta de novo */
@@ -113,8 +132,10 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const gerarPix = async () => {
     setOcupado('pix');
     setErro(null);
+    track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'pix' });
+    track('Subscribe', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'pix' });
     try {
-      setPix(await pagamento<Pix>('pix'));
+      setPix(await pagamento<Pix>('pix', { atribuicao: atribuicao() }));
     } catch (e) {
       setErro((e as Error).message);
     } finally {
@@ -127,8 +148,10 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     setErro(null);
     // abre a janela já no toque (iPhone bloqueia janela aberta depois de esperar o servidor)
     const janela = window.open('', '_blank');
+    track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'cartao' });
+    track('Subscribe', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'cartao' });
     try {
-      const r = await pagamento<{ link: string }>('cartao');
+      const r = await pagamento<{ link: string }>('cartao', { atribuicao: atribuicao() });
       setAguardandoCartao(true);
       if (janela) janela.location.href = r.link;
       else location.href = r.link;
@@ -143,8 +166,17 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const conferir = async (silencioso = false) => {
     setOcupado('conferir');
     try {
-      const r = await pagamento<{ validoAte: string | null }>('conferir');
-      if (r.validoAte && new Date(r.validoAte) > new Date()) await liberado();
+      const r = await pagamento<{ validoAte: string | null; pagamentoId?: string | null; valor?: number }>('conferir');
+      if (r.validoAte && new Date(r.validoAte) > new Date()) {
+        if (r.pagamentoId) {
+          const chave = 'jr_purchase_app_' + r.pagamentoId;
+          if (!localStorage.getItem(chave)) {
+            localStorage.setItem(chave, '1');
+            track('Purchase', { value: r.valor ?? preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', content_type: 'product' }, { eventId: 'purchase_app_' + r.pagamentoId, transactionId: r.pagamentoId });
+          }
+        }
+        setSucesso(true);
+      }
       else if (!silencioso) setErro('Ainda não recebemos a confirmação. Pode levar alguns minutos no cartão.');
     } catch (e) {
       if (!silencioso) setErro((e as Error).message);
@@ -158,30 +190,36 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     try {
       await navigator.clipboard.writeText(pix.copiaECola);
       setCopiado(true);
-      setTimeout(() => setCopiado(false), 2500);
+      setTimeout(() => setCopiado(false), 2000);
     } catch {
       /* sem permissão: o código fica visível para copiar à mão */
     }
   };
+
+  useEffect(() => {
+    if (!pix?.expira) { setRestantePix(null); return; }
+    const fim = new Date(pix.expira).getTime();
+    const atualizar = () => setRestantePix(Math.max(0, Math.floor((fim - Date.now()) / 1000)));
+    atualizar();
+    const t = setInterval(atualizar, 1000);
+    return () => clearInterval(t);
+  }, [pix]);
 
   const diasTeste = testeAte ? Math.max(0, Math.ceil((new Date(testeAte).getTime() - Date.now()) / 864e5)) : 0;
 
   return (
     <div className="relative w-full">
       {onFechar && (
-        <button aria-label="Fechar" onClick={onFechar} className="alvo absolute right-0 top-0 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-texto-2 transition-colors hover:bg-white/10 hover:text-white">
+        <button aria-label="Fechar" onClick={onFechar} className="alvo absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-texto-2 transition-colors hover:bg-white/10 hover:text-white">
           <X size={22} />
         </button>
       )}
-      <div className="flex items-start justify-between gap-5 border-b border-white/10 pb-4 pr-12">
+      <div className="border-b border-white/10 pb-4 pr-14">
         <div>
           <p className="rotulo text-ciano-brilho">Seu pedido</p>
-          <h2 className="mt-1.5 text-[26px] font-extrabold leading-tight tracking-tight text-white">Assinatura JR Player</h2>
+          <h2 id="jr-planos-titulo" className="mt-1.5 text-[26px] font-extrabold leading-tight tracking-tight text-white">Assinatura JR Player</h2>
           <span className="mt-1.5 block text-sm leading-relaxed text-texto-2">Acesso completo ao repertório, direto no celular, iPhone ou Android.</span>
         </div>
-        <span className="shrink-0 pt-5 text-right text-[27px] font-extrabold leading-none tracking-tight text-white">
-          {preco ? reais(preco) : '—'}
-          <span className="ml-1 text-sm normal-case text-texto-2">/mês</span>
         </span>
       </div>
       <ul className="mt-4 grid gap-x-5 gap-y-2 text-[13.5px] leading-snug sm:grid-cols-2">
@@ -203,7 +241,15 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         </p>
       )}
 
-      {!pix ? (
+      {sucesso ? (
+        <div className="mx-auto mt-6 max-w-md space-y-4 text-center">
+          <p className="text-[15px] leading-relaxed text-texto-2">Pagamento aprovado. Seu acesso ao JR Player está liberado em até 2 aparelhos.</p>
+          <button onClick={() => void liberado()} className="flex min-h-14 w-full items-center justify-center rounded-xl bg-[#22c55e] px-4 text-[17px] font-extrabold text-[#04120a] transition hover:brightness-110">
+            Começar a ouvir
+          </button>
+          <SeloPagamentoSeguro />
+        </div>
+      ) : !pix ? (
         <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_336px] md:gap-7">
           <section aria-label="Pagamento">
             <h3 className="flex items-start gap-3 text-[17px] font-extrabold leading-snug tracking-tight text-white">
@@ -222,7 +268,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                     aria-checked={selecionado}
                     disabled={!!ocupado}
                     onClick={() => setMetodo(m.id)}
-                    className={`flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 sm:p-5 ${
+                    className={`flex min-h-[72px] w-full items-center gap-3.5 rounded-2xl border p-4 text-left transition-colors disabled:opacity-60 sm:p-5 ${
                       selecionado
                         ? 'border-ciano-brilho bg-ciano-brilho/10'
                         : 'border-white/12 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.06]'
@@ -255,7 +301,6 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                       </span>
                       <span className="mt-1 block text-sm leading-relaxed text-texto-2">{m.descricao}</span>
                     </span>
-                    {selecionado && <Check size={20} className="shrink-0 text-ciano-brilho" aria-hidden />}
                   </button>
                 );
               })}
@@ -272,47 +317,29 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             )}
           </section>
 
-          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white bg-white p-5 text-slate-900 shadow-[0_18px_45px_rgba(0,0,0,0.35)] md:sticky md:top-0">
-            <h4 className="text-[17px] font-extrabold tracking-tight text-slate-950">Resumo do pedido</h4>
-            <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-slate-600">
+          <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/10 bg-[#0a1824] p-5 text-white md:sticky md:top-0">
+            <h4 className="text-[17px] font-extrabold tracking-tight text-white">Resumo do pedido</h4>
+            <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-texto-2">
               <span>
                 Assinatura JR Player
-                <span className="block text-xs text-slate-500">{metodo === 'cartao' ? 'Cartão · renova todo mês' : 'Pix · vale por 1 mês'}</span>
+                <span className="block text-xs text-texto-2">{metodo === 'cartao' ? 'Cartão · renova todo mês' : 'Pix · vale por 1 mês'}</span>
               </span>
-              <span>{preco ? reais(preco) : '—'}</span>
+              <span>{preco ? reais(preco) : 'R$ 35,90'}</span>
             </div>
-            <div className="mt-4 flex items-center justify-between gap-4 border-t border-slate-200 pt-4 text-base font-extrabold text-slate-950">
+            <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-4 text-base font-extrabold text-white">
               <span>Total hoje</span>
-              <span>{preco ? reais(preco) : '—'}</span>
+              <span>{preco ? reais(preco) : 'R$ 35,90'}</span>
             </div>
 
-            <label className="mt-5 flex cursor-pointer items-start gap-2.5 text-[13.5px] leading-relaxed text-slate-600">
-              <input
-                type="checkbox"
-                checked={aceite}
-                onChange={(e) => { setAceite(e.target.checked); setErroAceite(false); }}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-ciano-brilho"
-              />
-              <span>
-                Li e aceito os{' '}
-                <a href="/termos/" target="_blank" rel="noopener" className="font-semibold text-sky-700 underline underline-offset-2 hover:text-sky-800">Termos de Uso</a>{' '}
-                e a{' '}
-                <a href="/privacidade/" target="_blank" rel="noopener" className="font-semibold text-sky-700 underline underline-offset-2 hover:text-sky-800">Política de Privacidade</a>.
-              </span>
-            </label>
-            {erroAceite && (
-              <p role="alert" className="mt-2 text-[13px] font-medium text-red-600">Aceite os Termos de Uso e a Política de Privacidade para continuar.</p>
-            )}
 
             <button
               disabled={!preco || !!ocupado}
               onClick={() => {
                 if (!logado) { onFechar?.(); return; }
-                if (!aceite) { setErroAceite(true); return; }
                 if (metodo === 'cartao') void assinarCartao();
                 else void gerarPix();
               }}
-              className="btn-acao mt-4 flex min-h-14 w-full items-center justify-center gap-2 px-3 py-2 text-center text-sm leading-tight whitespace-normal [letter-spacing:0.02em] disabled:opacity-50 sm:text-[15px]"
+              className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-3 py-2 text-center text-[16px] font-extrabold leading-tight text-[#04120a] transition hover:brightness-110 disabled:opacity-50"
             >
               {ocupado === 'cartao' || ocupado === 'pix' ? (
                 <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden />
@@ -321,16 +348,22 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               ) : (
                 <QrCode size={20} className="shrink-0" aria-hidden />
               )}
-              {!logado ? 'Criar conta grátis e assinar' : metodo === 'cartao' ? 'Continuar com cartão' : `Gerar Pix${preco ? ` de ${reais(preco)}` : ''}`}
+              {ocupado === 'pix' ? 'Gerando Pix…' : !logado ? 'Criar conta grátis e assinar' : metodo === 'cartao' ? `Assinar com cartão por ${preco ? reais(preco) : 'R$ 35,90'}/mês` : `Pagar 1 mês com Pix: ${preco ? reais(preco) : 'R$ 35,90'}`}
             </button>
 
-            <p className="mt-3 text-center text-sm text-slate-500">Cancele quando quiser, sem multa.</p>
-            <SeloPagamentoSeguro claro />
+            <p className="mt-3 text-[13px] leading-relaxed text-texto-2">
+              Ao pagar, você aceita os{' '}
+              <a href="/termos/" target="_blank" rel="noopener" className="text-ciano-brilho underline underline-offset-2">Termos de Uso</a>{' '}
+              e a{' '}
+              <a href="/privacidade/" target="_blank" rel="noopener" className="text-ciano-brilho underline underline-offset-2">Política de Privacidade</a>.
+            </p>
+            {metodo === 'cartao' && <p className="mt-2 text-sm text-texto-2">Cancele quando quiser, sem multa.</p>}
+            <SeloPagamentoSeguro />
             <a
               href="https://wa.me/5584999250865"
               target="_blank"
               rel="noopener"
-              className="mt-4 flex h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-100"
+              className="mt-3 inline-block py-2 text-sm font-semibold text-ciano-brilho underline underline-offset-4"
             >
               Dúvida? Falar no WhatsApp
             </a>
@@ -338,14 +371,26 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         </div>
       ) : (
         <div className="mx-auto mt-6 max-w-md space-y-4 text-center">
-          <p className="text-[15px] leading-relaxed text-texto-2">Abra o app do seu banco, escolha Pix e leia o QR Code ou use o copia e cola. Assim que aprovar, o acesso libera automaticamente.</p>
-          <img src={`data:image/png;base64,${pix.qrBase64}`} alt="QR Code do Pix" className="mx-auto h-56 w-56 rounded-2xl bg-white p-2" />
-          <button onClick={copiar} className="btn-acao flex h-12 w-full items-center justify-center gap-2">
-            {copiado ? <Check size={18} /> : <Copy size={18} />}
-            {copiado ? 'Copiado!' : 'Copiar código Pix'}
-          </button>
+          <p className="text-[15px] leading-relaxed text-texto-2">Valor: <strong className="text-white">{reais(pix.valor)}</strong>. Assim que aprovar, o acesso libera automaticamente.</p>
+          <div className="flex flex-col items-center gap-4">
+            <img src={`data:image/png;base64,${pix.qrBase64}`} alt="QR Code do Pix" width={220} height={220} className="h-[200px] w-[200px] rounded-2xl bg-white p-3 sm:h-[220px] sm:w-[220px]" />
+            <button onClick={copiar} className="order-first flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-4 text-[17px] font-extrabold text-[#04120a] transition hover:brightness-110 sm:order-none">
+              {copiado ? <Check size={18} /> : <Copy size={18} />}
+              {copiado ? 'Código copiado' : 'Copiar código Pix'}
+            </button>
+          </div>
+          <ol className="list-decimal space-y-1 pl-6 text-left text-[15px] leading-relaxed text-texto-2">
+            <li>Abra o app do seu banco.</li>
+            <li>Escolha Pix copia e cola e cole o código, ou leia o QR Code.</li>
+            <li>Confira o valor e confirme o pagamento.</li>
+          </ol>
+          <p className="text-sm font-semibold text-ciano-brilho" role="status">
+            {restantePix !== null && restantePix > 0
+              ? `Este código vale por mais ${Math.floor(restantePix / 60)}:${String(restantePix % 60).padStart(2, '0')} (validade de 30 minutos).`
+              : 'Este código vale por 30 minutos.'}
+          </p>
           <p className="flex items-center justify-center gap-2 text-sm text-texto-2">
-            <Loader2 size={16} className="animate-spin" /> Aguardando o pagamento… libera na hora.
+            <Loader2 size={16} className="animate-spin" /> Aguardando pagamento…
           </p>
           <button onClick={() => setPix(null)} className="text-sm text-texto-2 underline">
             Escolher outra forma
@@ -360,11 +405,35 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
 /** Janela de planos por cima do app (aberta ao tocar numa música bloqueada, em "Assinar" etc.). */
 export function PlanosModal() {
   const aberto = useConta((s) => s.mostrarPlanos);
+  const caixaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const anterior = document.activeElement as HTMLElement | null;
+    caixaRef.current?.querySelector<HTMLElement>('[aria-label="Fechar"]')?.focus({ preventScroll: true });
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') useConta.setState({ mostrarPlanos: false });
+      if (e.key !== 'Tab' || !caixaRef.current) return;
+      const focaveis = [...caixaRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])')]
+        .filter((el) => el.offsetParent !== null);
+      if (!focaveis.length) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    };
+    document.addEventListener('keydown', aoTeclar);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', aoTeclar);
+      document.body.style.overflow = '';
+      anterior?.focus?.({ preventScroll: true });
+    };
+  }, [aberto]);
   if (!aberto) return null;
   const fechar = () => useConta.setState({ mostrarPlanos: false });
   return (
-    <div role="dialog" aria-modal="true" aria-label="Assinatura" className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-6" onClick={fechar}>
-      <div className="max-h-[94dvh] w-full max-w-[880px] overflow-y-auto rounded-t-3xl border border-white/10 bg-gradient-to-b from-[#0e263d] via-[#0a1c2e] to-[#081826] p-5 pb-safe shadow-2xl sm:rounded-3xl sm:p-7 sm:pb-7" onClick={(e) => e.stopPropagation()}>
+    <div role="dialog" aria-modal="true" aria-labelledby="jr-planos-titulo" className="fixed inset-0 z-[70] flex items-stretch justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-6" onClick={fechar}>
+      <div ref={caixaRef} className="h-dvh max-h-dvh w-full max-w-[880px] overflow-y-auto border-white/10 bg-[#0e2132] p-5 pb-safe shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-3xl sm:border sm:p-7 sm:pb-7" onClick={(e) => e.stopPropagation()}>
         <Planos onFechar={fechar} />
       </div>
     </div>

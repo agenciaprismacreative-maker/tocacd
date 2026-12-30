@@ -15,6 +15,72 @@ const TOKEN = Deno.env.get('MP_ACCESS_TOKEN') ?? '';
 const APP = Deno.env.get('APP_URL') ?? 'https://pendrive.prismacreative.com.br';
 const AQUI = `${Deno.env.get('SUPABASE_URL')}/functions/v1/pagamento`;
 
+
+// ---- Meta Conversions API (Purchase server-side) ----
+// Token so via secret META_CAPI_TOKEN (cadastrado pelo dono no Supabase).
+// Sem secret: nao envia e nao quebra. Nunca token no front.
+const META_PIXEL_ID = Deno.env.get('META_PIXEL_ID') ?? '419289056703195';
+const META_CAPI_TOKEN = Deno.env.get('META_CAPI_TOKEN') ?? '';
+const META_TEST_EVENT_CODE = Deno.env.get('META_TEST_EVENT_CODE') ?? '';
+
+const CAMPOS_ATRIB = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','gclid','fbp','fbc','referrer','landing_page'] as const;
+function atribuicaoLimpa(bruta: unknown): Record<string, string> {
+  const saida: Record<string, string> = {};
+  if (!bruta || typeof bruta !== 'object') return saida;
+  for (const campo of CAMPOS_ATRIB) {
+    const v = (bruta as Record<string, unknown>)[campo];
+    if (typeof v === 'string' && v.trim()) saida[campo] = v.trim().slice(0, 300);
+  }
+  return saida;
+}
+async function sha256Hex(texto: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+async function enviarPurchaseCapi(opts: {
+  eventId: string; valor: number; contentName: string;
+  email?: string | null; telefone?: string | null; externalId?: string;
+  atribuicao?: Record<string, string | null | undefined>; ip?: string | null; userAgent?: string | null;
+}) {
+  if (!META_CAPI_TOKEN || !META_PIXEL_ID) return;
+  try {
+    const userData: Record<string, unknown> = {};
+    if (opts.email) userData.em = [await sha256Hex(opts.email.trim().toLowerCase())];
+    if (opts.telefone) {
+      let tel = opts.telefone.replace(/\D/g, '');
+      if (tel.length === 10 || tel.length === 11) tel = '55' + tel;
+      if (tel) userData.ph = [await sha256Hex(tel)];
+    }
+    if (opts.externalId) userData.external_id = [await sha256Hex(opts.externalId)];
+    const at = opts.atribuicao ?? {};
+    if (at.fbp) userData.fbp = at.fbp;
+    if (at.fbc) userData.fbc = at.fbc;
+    else if (at.fbclid) userData.fbc = `fb.1.${Date.now()}.${at.fbclid}`;
+    if (opts.ip) userData.client_ip_address = opts.ip;
+    if (opts.userAgent) userData.client_user_agent = opts.userAgent;
+    const corpo: Record<string, unknown> = {
+      data: [{
+        event_name: 'Purchase',
+        event_time: Math.floor(Date.now() / 1000),
+        event_id: opts.eventId,
+        action_source: 'website',
+        event_source_url: at.landing_page || APP,
+        user_data: userData,
+        custom_data: { currency: 'BRL', value: opts.valor, content_name: opts.contentName, content_type: 'product' },
+      }],
+    };
+    if (META_TEST_EVENT_CODE) corpo.test_event_code = META_TEST_EVENT_CODE;
+    const res = await fetch(`https://graph.facebook.com/v21.0/${META_PIXEL_ID}/events?access_token=${encodeURIComponent(META_CAPI_TOKEN)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+    if (!res.ok) console.error('CAPI Purchase recusado', res.status, (await res.text()).slice(0, 300));
+  } catch (e) {
+    console.error('CAPI Purchase falhou (compra segue normal)', e);
+  }
+}
+
 const adm = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -66,17 +132,48 @@ async function aplicar(p: Pagamento, assinatura?: string | null) {
   if (!email.includes('@')) return null;
   const { data, error } = await adm.rpc('aplicar_pagamento', { p_id: String(p.id), p_email: email, p_tipo: tipo, p_valor: p.transaction_amount, p_assinatura: sub });
   if (error) throw error;
+  // Purchase server-side uma vez por pagamento (claim atomico na linha).
+  try {
+    await adm.from('pagamentos').upsert(
+      { id: String(p.id), email, tipo, status: 'approved', valor: p.transaction_amount, assinatura_id: sub },
+      { onConflict: 'id', ignoreDuplicates: true },
+    );
+    const { data: reivindicado } = await adm.from('pagamentos')
+      .update({ capi_enviado_em: new Date().toISOString(), status: 'approved' })
+      .eq('id', String(p.id)).is('capi_enviado_em', null).select('*').maybeSingle();
+    if (reivindicado) {
+      let atribuicao: Record<string, string | null> = reivindicado as Record<string, string | null>;
+      if (!atribuicao.utm_source && !atribuicao.fbp && !atribuicao.fbclid) {
+        const { data: cli } = await adm.from('clientes').select('*').eq('email', email).maybeSingle();
+        if (cli) atribuicao = cli as Record<string, string | null>;
+      }
+      await enviarPurchaseCapi({
+        eventId: `purchase_app_${p.id}`,
+        valor: Number(p.transaction_amount),
+        contentName: 'Assinatura JR Player',
+        email,
+        externalId: email,
+        atribuicao,
+      });
+    }
+  } catch (e) {
+    console.error('CAPI assinatura falhou (acesso segue normal)', e);
+  }
   return data as string;
 }
 
 /** Confere no Mercado Pago os pagamentos recentes deste e-mail (se algum aviso se perdeu). */
-async function conferir(email: string) {
+async function conferir(email: string): Promise<{ pagamentoId: string | null; valor: number | null }> {
+  let ultimo: { pagamentoId: string | null; valor: number | null } = { pagamentoId: null, valor: null };
   const r = await mp<{ results: Pagamento[] }>(
     `/v1/payments/search?external_reference=${encodeURIComponent(email)}&sort=date_created&criteria=desc&limit=10`,
   );
   const limite = Date.now() - 35 * 864e5;
   for (const p of r.results ?? []) {
-    if (p.status === 'approved' && p.date_approved && new Date(p.date_approved).getTime() > limite) await aplicar(p);
+    if (p.status === 'approved' && p.date_approved && new Date(p.date_approved).getTime() > limite) {
+      await aplicar(p);
+      if (!ultimo.pagamentoId) ultimo = { pagamentoId: String(p.id), valor: Number(p.transaction_amount) };
+    }
   }
   // Cobranças da assinatura no cartão não carregam o e-mail na referência: conferir pela assinatura.
   const { data: cli } = await adm.from('clientes').select('assinatura_id').eq('email', email).maybeSingle();
@@ -89,9 +186,11 @@ async function conferir(email: string) {
       const p = await mp<Pagamento>(`/v1/payments/${cobranca.payment.id}`).catch(() => null);
       if (p?.status === 'approved' && p.date_approved && new Date(p.date_approved).getTime() > limite) {
         await aplicar(p, cli.assinatura_id);
+        if (!ultimo.pagamentoId) ultimo = { pagamentoId: String(p.id), valor: Number(p.transaction_amount) };
       }
     }
   }
+  return ultimo;
 }
 
 async function tratarAviso(req: Request, url: URL) {
@@ -153,7 +252,7 @@ Deno.serve(async (req) => {
           date_of_expiration: expira.toISOString().replace('Z', '+00:00'),
         }),
       });
-      await adm.from('pagamentos').upsert({ id: String(p.id), email, tipo: 'pix', status: p.status, valor });
+      await adm.from('pagamentos').upsert({ id: String(p.id), email, tipo: 'pix', status: p.status, valor, ...atribuicaoLimpa(corpo.atribuicao) });
       const t = p.point_of_interaction?.transaction_data;
       return json({ id: String(p.id), copiaECola: t?.qr_code, qrBase64: t?.qr_code_base64, expira: expira.toISOString(), valor });
     }
@@ -180,7 +279,7 @@ Deno.serve(async (req) => {
           auto_recurring: { frequency: 1, frequency_type: 'months', transaction_amount: valor, currency_id: 'BRL' },
         }),
       });
-      await adm.from('clientes').update({ assinatura_id: s.id, assinatura_status: 'pending' }).eq('email', email);
+      await adm.from('clientes').update({ assinatura_id: s.id, assinatura_status: 'pending', ...atribuicaoLimpa(corpo.atribuicao) }).eq('email', email);
       return json({ link: s.init_point });
     }
 
@@ -193,9 +292,9 @@ Deno.serve(async (req) => {
     }
 
     if (acao === 'conferir') {
-      await conferir(email);
+      const ultimo = await conferir(email);
       const { data: cli } = await adm.from('clientes').select('valido_ate, assinatura_status').eq('email', email).maybeSingle();
-      return json({ validoAte: cli?.valido_ate, assinatura: cli?.assinatura_status ?? null });
+      return json({ validoAte: cli?.valido_ate, assinatura: cli?.assinatura_status ?? null, pagamentoId: ultimo.pagamentoId, valor: ultimo.valor });
     }
 
     return erro('acao_invalida', 'Ação inválida.');

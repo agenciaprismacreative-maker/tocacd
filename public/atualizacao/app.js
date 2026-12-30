@@ -60,7 +60,15 @@ for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => guid
 for (const b of document.querySelectorAll('[data-buy]')) b.onclick = () => checkout(b.dataset.buy);
 guide(source.oferta === 'download' ? 'download' : 'app');
 function checkout(plan) {
-  if (plan === 'app') { location.href = 'https://pendrive.prismacreative.com.br/?assinar=1'; return; }
+  const valor = plan === 'app' ? 35.9 : 11.9;
+  window.JRTrack?.('CliqueCompra', { content_name: plan === 'app' ? 'Assinatura JR Player' : 'Atualização via link', content_category: plan, value: valor, currency: 'BRL' });
+  if (plan === 'app') {
+    window.JRTrack?.('InitiateCheckout', { value: 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', content_category: 'app' });
+    const qs = new URLSearchParams(location.search);
+    qs.set('assinar', '1');
+    location.href = 'https://pendrive.prismacreative.com.br/?' + qs.toString();
+    return;
+  }
   if (window.JRCheckoutLink) { window.JRCheckoutLink(); return; }
   document.dispatchEvent(new CustomEvent('jr-abrir-checkout'));
 }

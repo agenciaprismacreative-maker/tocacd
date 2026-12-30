@@ -1,6 +1,9 @@
-// Checkout da atualização via link (R$11,90) — Pix Mercado Pago + download controlado.
+// Checkout da atualizacao via link (R$ 11,90): Pix Mercado Pago e download controlado.
+// Visual em style.css, escopo .checkout. Eventos em tracking.js (window.JRTrack).
 const API = 'https://uprnjjilqzejghzfhkjv.supabase.co/functions/v1/link';
 const WHATS = '5584999250865';
+const VALOR = 11.9;
+const track = (evento, dados, opcoes) => { try { window.JRTrack?.(evento, dados, opcoes); } catch { /* medicao nunca quebra a compra */ } };
 
 function dispositivoId() {
   let id = localStorage.getItem('jr_dispositivo');
@@ -15,36 +18,100 @@ async function chamar(corpo) {
 }
 
 const cadeado = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-const escudo = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
-const iconePix = '<img src="/atualizacao/pix-logo-branca.svg" alt="Pix" width="52" height="19" style="display:block;background:transparent">';
-const check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const iconePix = '<img class="pix-logo" src="/atualizacao/pix-logo-branca.svg" alt="Pix" width="52" height="19">';
+const checkSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const fecharSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
 
-// Selo discreto de rodapé: ícone + texto, sem caixa e sem cara de botão.
-const seloSeguro = `<footer class="selo">
-  <span class="selo-icone" aria-hidden="true">${escudo}</span>
-  <span class="selo-textos">
-    <strong>Pagamento seguro via <span class="mp-marca">mercado&nbsp;pago</span></strong>
-    <span>Seus dados de pagamento são processados pelo Mercado Pago, em ambiente protegido.</span>
-  </span>
-</footer>`;
+// Selo discreto de uma linha, sem caixa e sem cara de botao.
+const seloSeguro = `<p class="selo">${cadeado}<span>Pagamento seguro via Mercado Pago</span></p>`;
 const suporte = `<p class="suporte">Precisa de ajuda? <a href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a></p>`;
+const termos = `<p class="termos">Ao pagar, você aceita os <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</p>`;
 
-function modal(html, larga = false) {
-  document.getElementById('jr-checkout')?.remove();
+// ---------- modal acessivel ----------
+let ultimoFoco = null;
+let fecharAtual = null;
+
+function fecharModal() {
+  const d = document.getElementById('jr-checkout');
+  if (d) d.remove();
+  document.body.classList.remove('checkout-aberto');
+  document.documentElement.classList.remove('checkout-aberto');
+  document.documentElement.style.paddingRight = '';
+  fecharAtual = null;
+  if (ultimoFoco && document.contains(ultimoFoco)) ultimoFoco.focus({ preventScroll: true });
+}
+
+function modal(html, { larga = false, tituloId = 'jr-titulo' } = {}) {
+  const anterior = document.getElementById('jr-checkout');
+  if (!anterior) ultimoFoco = document.activeElement;
+  if (anterior) anterior.remove();
   const d = document.createElement('div');
   d.id = 'jr-checkout';
   d.className = 'checkout';
   d.innerHTML = `
-  <div class="cx${larga ? ' larga' : ''}" role="dialog" aria-modal="true" aria-label="Checkout da atualização">
-    <button type="button" class="fechar-x" aria-label="Fechar" onclick="document.getElementById('jr-checkout').remove()">&times;</button>
+  <div class="cx${larga ? ' larga' : ''}" role="dialog" aria-modal="true" aria-labelledby="${tituloId}">
+    <button type="button" class="fechar-x" aria-label="Fechar">${fecharSvg}</button>
     ${html}
   </div>`;
-  d.addEventListener('click', (e) => { if (e.target === d) d.remove(); });
   document.body.appendChild(d);
+  // Teclado do iOS: o rodape fixo acompanha o visualViewport e nao cobre o campo.
+  if (window.visualViewport) {
+    const ajustarTeclado = () => {
+      const oculto = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+      document.documentElement.style.setProperty('--jr-teclado', oculto + 'px');
+    };
+    window.visualViewport.addEventListener('resize', ajustarTeclado);
+    ajustarTeclado();
+  }
+  document.body.classList.add('checkout-aberto');
+  document.documentElement.classList.add('checkout-aberto');
+  const barra = window.innerWidth - document.documentElement.clientWidth;
+  if (barra > 0) document.documentElement.style.paddingRight = barra + 'px';
+
+  const caixa = d.querySelector('.cx');
+  const temPreenchido = () => [...caixa.querySelectorAll('input')].some((i) => i.value.trim().length > 0);
+  const pedirFechar = (origem) => {
+    // Fundo e Esc so fecham direto se nada foi preenchido. Com dados, confirma dentro do modal.
+    if ((origem === 'fundo' || origem === 'esc') && temPreenchido() && !caixa.querySelector('.confirmar-fechar')) {
+      const aviso = document.createElement('div');
+      aviso.className = 'confirmar-fechar';
+      aviso.setAttribute('role', 'alertdialog');
+      aviso.setAttribute('aria-label', 'Fechar sem pagar?');
+      aviso.innerHTML = '<p>Fechar sem pagar? Seus dados preenchidos serão perdidos.</p>'
+        + '<div><button type="button" class="cf-continuar">Continuar comprando</button>'
+        + '<button type="button" class="cf-fechar">Fechar</button></div>';
+      caixa.appendChild(aviso);
+      aviso.querySelector('.cf-continuar').onclick = () => { aviso.remove(); caixa.querySelector('input')?.focus(); };
+      aviso.querySelector('.cf-fechar').onclick = fecharModal;
+      aviso.querySelector('.cf-continuar').focus();
+      return;
+    }
+    fecharModal();
+  };
+  fecharAtual = pedirFechar;
+  d.querySelector('.fechar-x').onclick = () => pedirFechar('x');
+  d.addEventListener('click', (e) => { if (e.target === d) pedirFechar('fundo'); });
+  d.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); pedirFechar('esc'); return; }
+    if (e.key !== 'Tab') return;
+    const focaveis = [...caixa.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => el.offsetParent !== null || el === document.activeElement);
+    if (!focaveis.length) return;
+    const primeiro = focaveis[0];
+    const ultimo = focaveis[focaveis.length - 1];
+    if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+  });
+  // Desktop: foco no primeiro campo. Celular: foco no titulo, sem abrir o teclado sozinho.
+  const titulo = caixa.querySelector('#' + tituloId);
+  if (titulo) titulo.setAttribute('tabindex', '-1');
+  const primeiroCampo = caixa.querySelector('input');
+  if (window.matchMedia('(min-width: 900px)').matches && primeiroCampo) primeiroCampo.focus({ preventScroll: true });
+  else if (titulo) titulo.focus({ preventScroll: true });
   return d;
 }
 
-// Máscara (99) 99999-9999, aceitando colar com +55.
+// Mascara (99) 99999-9999, aceitando colar com +55.
 function mascaraWhats(valor) {
   let n = String(valor || '').replace(/\D/g, '');
   if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
@@ -64,32 +131,48 @@ function ligarMascaraWhats(input) {
   input.addEventListener('input', () => {
     input.value = mascaraWhats(input.value);
     input.classList.remove('invalido');
+    input.removeAttribute('aria-invalid');
   });
 }
-function marcarErro(input, erroEl, mensagem) {
+function marcarErro(input, erroEl, mensagem, focar = true) {
   input.classList.add('invalido');
+  input.setAttribute('aria-invalid', 'true');
   erroEl.textContent = mensagem;
   erroEl.classList.add('on');
-  input.focus();
+  if (focar) input.focus();
+  return false;
 }
+function limparErro(input, erroEl) {
+  input.classList.remove('invalido');
+  input.removeAttribute('aria-invalid');
+  erroEl.textContent = '';
+  erroEl.classList.remove('on');
+}
+const esc = (s) => String(s || '').replace(/[^0-9+() -]/g, '');
 
+// ---------- sucesso e download ----------
 async function telaDownload(pedido, token, jaLiberado = false) {
-  const titulo = jaLiberado ? 'Você já tem essa atualização liberada ✅' : 'Pagamento aprovado ✅';
+  const titulo = jaLiberado ? 'Você já tem essa atualização liberada' : 'Pagamento aprovado';
   const texto = jaLiberado
-    ? 'Encontramos seu pagamento dentro do prazo de 7 dias, então não geramos uma nova cobrança. Seu download continua liberado, em até 2 dispositivos.'
-    : 'Sua atualização de dezembro está liberada. Você tem até 7 dias para baixar, em até 2 dispositivos.';
-  const d = modal(`<p class="rotulo">Atualização via link</p><h3>${titulo}</h3><p>${texto}</p>
-    <button class="principal" id="jr-baixar">Prossiga para a tela de download</button>${suporte}`);
+    ? 'Encontramos seu pagamento dentro do prazo de 7 dias, então não geramos uma nova cobrança. Seu download continua liberado, em até 2 aparelhos.'
+    : 'Sua atualização de dezembro está liberada. Você tem até 7 dias para baixar, em até 2 aparelhos. O link também vai para o seu WhatsApp.';
+  const d = modal(`<div class="cx-corpo simples">
+    <p class="rotulo">Atualização via link</p><h3 id="jr-titulo">${titulo}</h3><p>${texto}</p>
+    <button class="principal" id="jr-baixar">Baixar meu repertório</button>
+    <p class="erro-geral" id="jr-erro-baixar" role="alert"></p>${suporte}</div>`);
   d.querySelector('#jr-baixar').onclick = async (ev) => {
-    ev.currentTarget.disabled = true;
-    ev.currentTarget.textContent = 'Preparando seu download…';
+    track('DownloadClique', { content_name: 'Atualização via link', value: VALOR, currency: 'BRL' });
+    const botao = ev.currentTarget;
+    botao.disabled = true;
+    botao.innerHTML = '<span class="girando" aria-hidden="true"></span> Preparando seu download…';
     try {
       const r = await chamar({ acao: 'baixar', pedido, token, dispositivo: dispositivoId(), nomeAparelho: navigator.platform });
-      const d2 = modal(`<p class="rotulo">Atualização via link</p><h3>Download liberado</h3>
-        <p>Baixe o arquivo e passe as pastas para o pendrive. Este link de download vale por 2 horas; seu acesso continua válido por 7 dias, em até 2 dispositivos.</p>
+      const d2 = modal(`<div class="cx-corpo simples">
+        <p class="rotulo">Atualização via link</p><h3 id="jr-titulo">Download liberado</h3>
+        <p>Baixe o arquivo e passe as pastas para o pendrive. Este link de download vale por 2 horas; seu acesso continua válido por 7 dias, em até 2 aparelhos.</p>
         <p class="aguardando contagem" id="jr-contagem" role="status">Seu download irá iniciar em 5s</p>
         <a class="dl" id="jr-baixar-agora" href="${r.link}">Baixar agora (.zip)</a>
-        <button class="ja-pagou" id="jr-cancelar-contagem">Cancelar contagem</button>${suporte}`);
+        <button class="link-texto" id="jr-cancelar-contagem">Cancelar contagem</button>${suporte}</div>`);
       let restante = 5;
       let iniciado = false;
       const textoContagem = d2.querySelector('#jr-contagem');
@@ -113,6 +196,7 @@ async function telaDownload(pedido, token, jaLiberado = false) {
         else textoContagem.textContent = `Seu download irá iniciar em ${restante}s`;
       }, 1000);
       d2.querySelector('#jr-baixar-agora').addEventListener('click', () => {
+        track('DownloadClique', { content_name: 'Atualização via link', value: VALOR, currency: 'BRL' });
         iniciado = true;
         clearInterval(timer);
         textoContagem.textContent = 'Download iniciado. Se não começar, toque em “Baixar agora”.';
@@ -124,7 +208,12 @@ async function telaDownload(pedido, token, jaLiberado = false) {
         botaoCancelar.remove();
       };
     } catch (e) {
-      modal(`<p class="rotulo">Atualização via link</p><h3>Quase lá</h3><p>${e.message}</p>${suporte}`);
+      // Erro dentro do modal, sem alert e sem perder a tela de sucesso.
+      botao.disabled = false;
+      botao.textContent = 'Tentar de novo';
+      const erroEl = d.querySelector('#jr-erro-baixar');
+      erroEl.textContent = e.message;
+      erroEl.classList.add('on');
     }
   };
 }
@@ -135,175 +224,271 @@ async function aguardarPagamento(pedido, token) {
     if (!document.getElementById('jr-checkout')) return;
     try {
       const e = await chamar({ acao: 'estado', pedido, token });
-      if (e.status === 'pago') return telaDownload(pedido, token);
+      if (e.status === 'pago') {
+        // Purchase somente com pagamento confirmado pelo servidor, uma vez por pedido.
+        const chave = 'jr_purchase_link_' + pedido;
+        if (!localStorage.getItem(chave)) {
+          localStorage.setItem(chave, '1');
+          track('Purchase',
+            { value: VALOR, currency: 'BRL', content_name: 'Atualização via link', content_type: 'product' },
+            { eventId: 'purchase_link_' + pedido, transactionId: pedido });
+        }
+        return telaDownload(pedido, token);
+      }
       if (['expirado', 'cancelado'].includes(e.status)) {
-        const d = modal(`<p class="rotulo">Atualização via link</p><h3>Pix expirado</h3>
+        const d = modal(`<div class="cx-corpo simples">
+          <p class="rotulo">Atualização via link</p><h3 id="jr-titulo">Pix expirado</h3>
           <p>O prazo desse Pix terminou e nada foi cobrado. Gere um novo para concluir a compra.</p>
           <button class="principal" id="jr-novo-pix">Gerar novo Pix de R$ 11,90</button>
-          <button class="ja-pagou" id="jr-ja-pagou-exp">Já realizou um pagamento? Faça seu download</button>${seloSeguro}`);
+          <button class="link-texto" id="jr-ja-pagou-exp">Já pagou? Baixar meu repertório</button>${seloSeguro}</div>`);
         d.querySelector('#jr-novo-pix').onclick = () => abrirCheckout();
         d.querySelector('#jr-ja-pagou-exp').onclick = () => abrirJaPagou();
         return;
       }
-    } catch { /* tenta de novo no próximo ciclo */ }
+    } catch { /* tenta de novo no proximo ciclo */ }
   }
 }
 
-function abrirCheckout(whatsappPreenchido = '') {
-  const d = modal(`
-    <div class="pedido">
-      <div>
-        <p class="rotulo">Seu pedido</p>
-        <h3>Atualização via link</h3>
-        <span class="produto">Repertório de dezembro de 2026 · download em arquivo .zip</span>
-      </div>
-      <span class="valor">R$ 11,90</span>
+// ---------- tela do Pix ----------
+function telaPix(r, whatsapp) {
+  track('AddPaymentInfo', { value: VALOR, currency: 'BRL', content_name: 'Atualização via link', payment_type: 'pix' });
+  const d = modal(`<div class="cx-corpo simples pix-tela">
+    <p class="rotulo">Atualização via link</p>
+    <h3 id="jr-titulo">Pague com Pix</h3>
+    <p class="pix-valor">Valor: <strong>R$ 11,90</strong>. Assim que o pagamento aprovar, esta tela libera o download automaticamente. Não feche esta janela.</p>
+    <div class="pix-acoes">
+      <button class="principal" id="jr-copiar">Copiar código Pix</button>
+      ${r.qrBase64 ? `<img class="qr" alt="QR Code Pix" width="220" height="220" src="data:image/png;base64,${r.qrBase64}">` : ''}
     </div>
-    <div class="colunas">
-      <div>
-        <section class="etapa" aria-label="Seus dados">
-          <div class="etapa-titulo"><span class="etapa-num">1</span> Seus dados</div>
-          <label for="jr-nome">Seu nome</label>
-          <input id="jr-nome" autocomplete="name" placeholder="Como podemos te chamar?">
-          <p class="erro-campo" id="jr-erro-nome" role="alert"></p>
-          <label for="jr-whats">Seu WhatsApp <small>(com DDD — é para onde vai o link)</small></label>
-          <input id="jr-whats" inputmode="tel" autocomplete="tel" placeholder="(84) 99999-0000" value="${String(whatsappPreenchido).replace(/[^0-9+() -]/g, '')}">
-          <p class="erro-campo" id="jr-erro-whats" role="alert"></p>
-          <label for="jr-email">E-mail <small>(opcional, para o comprovante)</small></label>
-          <input id="jr-email" type="email" autocomplete="email" placeholder="voce@email.com">
-          <p class="erro-campo" id="jr-erro-email" role="alert"></p>
-        </section>
-        <section class="etapa" aria-label="Pagamento">
-          <div class="etapa-titulo"><span class="etapa-num">2</span> Pagamento</div>
-          <button type="button" class="metodo" aria-pressed="true">
-            <span class="radio" aria-hidden="true"></span>
-            <span><span class="pix-titulo"><span class="pix-icone">${iconePix}</span><span class="tag">Aprovação na hora</span></span>
-            <span class="metodo-desc">Pagou, o download libera aqui na tela. O link também vai para o seu WhatsApp: 7 dias para baixar, em até 2 dispositivos.</span></span>
-          </button>
-          <p class="dica">Pagamento único desta atualização — sem mensalidade. Atualização nova, pagamento novo.</p>
-        </section>
+    <ol class="pix-passos">
+      <li>Abra o app do seu banco.</li>
+      <li>Escolha Pix copia e cola e cole o código, ou leia o QR Code.</li>
+      <li>Confira o valor e confirme o pagamento.</li>
+    </ol>
+    <p class="pix-validade" id="jr-validade" role="status">Este código vale por 30 minutos.</p>
+    <textarea readonly id="jr-copia" aria-label="Código Pix copia e cola">${r.copiaECola || ''}</textarea>
+    <p class="aguardando"><span class="girando" aria-hidden="true"></span> Aguardando pagamento…</p>
+    <button class="link-texto" id="jr-ja-pagou-pix">Já pagou? Baixar meu repertório</button>
+    ${suporte}${seloSeguro}</div>`);
+  const botaoCopiar = d.querySelector('#jr-copiar');
+  botaoCopiar.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(r.copiaECola || '');
+      botaoCopiar.innerHTML = checkSvg + ' Código copiado';
+      setTimeout(() => { botaoCopiar.textContent = 'Copiar código Pix'; }, 2000);
+    } catch {
+      const campo = d.querySelector('#jr-copia');
+      campo.focus();
+      campo.select();
+    }
+  };
+  d.querySelector('#jr-ja-pagou-pix').onclick = () => abrirJaPagou(whatsapp);
+  // Contagem da validade de 30 minutos.
+  const validadeEl = d.querySelector('#jr-validade');
+  const fim = r.expira ? new Date(r.expira).getTime() : Date.now() + 30 * 60_000;
+  const atualizarValidade = () => {
+    if (!document.body.contains(d)) { clearInterval(timerValidade); return; }
+    const resta = Math.max(0, fim - Date.now());
+    const min = Math.floor(resta / 60000);
+    const seg = Math.floor((resta % 60000) / 1000);
+    validadeEl.textContent = resta > 0
+      ? `Este código vale por mais ${min}:${String(seg).padStart(2, '0')} (validade de 30 minutos).`
+      : 'Este código venceu. Gere um novo Pix para pagar.';
+  };
+  const timerValidade = setInterval(atualizarValidade, 1000);
+  atualizarValidade();
+  aguardarPagamento(r.pedido, r.token);
+}
+
+// ---------- checkout do link ----------
+function abrirCheckout(whatsappPreenchido = '') {
+  track('InitiateCheckout', { value: VALOR, currency: 'BRL', content_name: 'Atualização via link', content_category: 'link' });
+  const d = modal(`
+    <header class="cx-topo">
+      <p class="rotulo">Seu pedido</p>
+      <h3 id="jr-titulo">Atualização via link</h3>
+      <span class="produto">Repertório de dezembro de 2026 · download em arquivo .zip</span>
+    </header>
+    <div class="resumo-compacto" aria-hidden="true">
+      <span>Atualização via link · dezembro de 2026</span><strong>R$ 11,90</strong>
+    </div>
+    <div class="cx-corpo">
+      <div class="colunas">
+        <div>
+          <section class="etapa" aria-label="Seus dados">
+            <div class="etapa-titulo"><span class="etapa-num" aria-hidden="true">1</span> Seus dados</div>
+            <label for="jr-nome">Seu nome</label>
+            <input id="jr-nome" name="nome" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Como podemos te chamar?" aria-describedby="jr-erro-nome">
+            <p class="erro-campo" id="jr-erro-nome" role="alert"></p>
+            <label for="jr-whats">Seu WhatsApp</label>
+            <input id="jr-whats" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" placeholder="(84) 99999-0000" value="${esc(whatsappPreenchido)}" aria-describedby="jr-ajuda-whats jr-erro-whats">
+            <p class="ajuda" id="jr-ajuda-whats">Com DDD. É para esse número que o link vai.</p>
+            <p class="erro-campo" id="jr-erro-whats" role="alert"></p>
+            <label for="jr-email">E-mail (opcional)</label>
+            <input id="jr-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="done" placeholder="voce@email.com" aria-describedby="jr-ajuda-email jr-erro-email">
+            <p class="ajuda" id="jr-ajuda-email">Para receber o comprovante.</p>
+            <p class="erro-campo" id="jr-erro-email" role="alert"></p>
+          </section>
+          <section class="etapa" aria-label="Pagamento">
+            <div class="etapa-titulo"><span class="etapa-num" aria-hidden="true">2</span> Pagamento</div>
+            <div class="metodo-info">
+              <span class="pix-titulo">${iconePix}<span class="tag">Aprovação na hora</span></span>
+              <span class="metodo-desc">Pagou, o download libera aqui na tela. O link também vai para o seu WhatsApp, com 7 dias para baixar em até 2 aparelhos.</span>
+            </div>
+            <p class="dica">Pagamento único desta atualização, sem mensalidade. Cada atualização nova é um pagamento novo.</p>
+          </section>
+        </div>
+        <aside class="resumo-pedido" aria-label="Resumo do pedido">
+          <h4>Resumo do pedido</h4>
+          <div class="linha"><span>Atualização via link<br><small>dezembro de 2026</small></span><span>R$ 11,90</span></div>
+          <div class="linha total"><span>Total</span><span>R$ 11,90</span></div>
+          <p class="erro-geral" id="jr-erro-pagar" role="alert"></p>
+          <button class="principal" id="jr-pagar">Pagar R$ 11,90 com Pix</button>
+          ${termos}
+          ${seloSeguro}
+        </aside>
       </div>
-      <aside class="resumo-pedido" aria-label="Resumo do pedido">
-        <h4>Resumo do pedido</h4>
-        <div class="linha"><span>Atualização via link<br><small style="color:#8fa9bd">dezembro de 2026</small></span><span>R$ 11,90</span></div>
-        <div class="linha total"><span>Total</span><span>R$ 11,90</span></div>
-        <label class="aceite"><input type="checkbox" id="jr-aceite">
-          <span>Li e aceito os <a href="/termos/" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
-        </label>
-        <p class="erro-campo" id="jr-erro-aceite" role="alert"></p>
-        <button class="principal" id="jr-pagar" style="margin-top:16px">Pagar com Pix — R$ 11,90</button>
-        <button class="ja-pagou" id="jr-ja-pagou">Já realizou um pagamento? Faça seu download</button>
-        ${seloSeguro}
-        <a class="duvida" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Dúvida? Falar no WhatsApp</a>
-      </aside>
-    </div>`, true);
+      <footer class="cx-rodape">
+        <button type="button" class="link-texto" id="jr-ja-pagou">Já pagou? Baixar meu repertório</button>
+        <span aria-hidden="true">·</span>
+        <a class="link-texto" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Dúvida? Falar no WhatsApp</a>
+      </footer>
+    </div>`, { larga: true });
   const nomeEl = d.querySelector('#jr-nome');
   const whatsEl = d.querySelector('#jr-whats');
   const emailEl = d.querySelector('#jr-email');
+  const erroNome = d.querySelector('#jr-erro-nome');
+  const erroWhats = d.querySelector('#jr-erro-whats');
+  const erroEmail = d.querySelector('#jr-erro-email');
   ligarMascaraWhats(whatsEl);
-  [nomeEl, emailEl].forEach((el) => el.addEventListener('input', () => el.classList.remove('invalido')));
-  d.querySelector('#jr-ja-pagou').onclick = () => abrirJaPagou(whatsEl.value);
-  d.querySelector('#jr-pagar').onclick = async () => {
-    const nome = nomeEl.value.trim();
-    const whatsapp = whatsEl.value;
+
+  const validarNome = (focar) => nomeEl.value.trim().length >= 2
+    ? (limparErro(nomeEl, erroNome), true)
+    : marcarErro(nomeEl, erroNome, 'Informe seu nome para continuar.', focar);
+  const validarWhats = (focar) => whatsValido(whatsEl.value)
+    ? (limparErro(whatsEl, erroWhats), true)
+    : marcarErro(whatsEl, erroWhats, 'Informe o WhatsApp com DDD, por exemplo (84) 99999-0000.', focar);
+  const validarEmail = (focar) => {
     const email = emailEl.value.trim();
-    if (nome.length < 2) return marcarErro(nomeEl, d.querySelector('#jr-erro-nome'), 'Informe seu nome para continuar.');
-    if (!whatsValido(whatsapp)) return marcarErro(whatsEl, d.querySelector('#jr-erro-whats'), 'Confira o WhatsApp: precisa ter DDD + número, ex.: (84) 99999-0000.');
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return marcarErro(emailEl, d.querySelector('#jr-erro-email'), 'Confira o e-mail ou deixe o campo vazio.');
-    const aceiteEl = d.querySelector('#jr-aceite');
-    if (!aceiteEl.checked) { const e = d.querySelector('#jr-erro-aceite'); e.textContent = 'Aceite os Termos de Uso e a Política de Privacidade para continuar.'; e.classList.add('on'); aceiteEl.focus(); return; }
-    modal(`<p class="rotulo">Atualização via link</p><h3>Conferindo seus dados…</h3>
-      <p>Um instante. Se você já pagou esta atualização e ainda está no prazo, não cobramos de novo.</p>
-      <p class="aguardando"><span class="girando" aria-hidden="true"></span> Conferindo…</p>`);
+    return !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      ? (limparErro(emailEl, erroEmail), true)
+      : marcarErro(emailEl, erroEmail, 'Confira o e-mail ou deixe o campo vazio.', focar);
+  };
+  nomeEl.addEventListener('blur', () => { if (nomeEl.value) validarNome(false); });
+  whatsEl.addEventListener('blur', () => { if (whatsEl.value) validarWhats(false); });
+  emailEl.addEventListener('blur', () => validarEmail(false));
+  [nomeEl, emailEl].forEach((el) => el.addEventListener('input', () => {
+    el.classList.remove('invalido');
+    el.removeAttribute('aria-invalid');
+  }));
+
+  d.querySelector('#jr-ja-pagou').onclick = () => abrirJaPagou(whatsEl.value);
+  const botaoPagar = d.querySelector('#jr-pagar');
+  botaoPagar.onclick = async () => {
+    // Valida tudo e leva o foco ao primeiro campo com erro.
+    const okNome = validarNome(false);
+    const okWhats = validarWhats(false);
+    const okEmail = validarEmail(false);
+    if (!okNome) return nomeEl.focus();
+    if (!okWhats) return whatsEl.focus();
+    if (!okEmail) return emailEl.focus();
+    const erroGeral = d.querySelector('#jr-erro-pagar');
+    erroGeral.textContent = '';
+    erroGeral.classList.remove('on');
+    botaoPagar.disabled = true;
+    botaoPagar.innerHTML = '<span class="girando" aria-hidden="true"></span> Gerando Pix…';
     try {
-      const r = await chamar({ acao: 'criar', nome, whatsapp, email, origem: 'lp-atualizacao' });
+      const r = await chamar({
+        acao: 'criar',
+        nome: nomeEl.value.trim(),
+        whatsapp: whatsEl.value,
+        email: emailEl.value.trim(),
+        origem: 'lp-atualizacao',
+        atribuicao: window.JRTrack?.atribuicao?.() || {},
+      });
       if (r.jaLiberado) return telaDownload(r.pedido, r.token, true);
-      const d2 = modal(`
-        <p class="rotulo">Atualização via link</p>
-        <h3>Pague com Pix — R$ 11,90</h3>
-        <p>Escaneie o QR Code com o app do seu banco ou use o copia e cola. Assim que o pagamento aprovar, <strong>esta tela libera o download automaticamente</strong> — não feche esta janela.</p>
-        ${r.qrBase64 ? `<img class="qr" alt="QR Code Pix" src="data:image/png;base64,${r.qrBase64}">` : ''}
-        <textarea readonly id="jr-copia" aria-label="Código Pix copia e cola">${r.copiaECola || ''}</textarea>
-        <button class="principal" id="jr-copiar">Copiar código Pix</button>
-        <p class="aguardando"><span class="girando" aria-hidden="true"></span> Aguardando pagamento… libera na hora.</p>
-        <button class="ja-pagou" id="jr-ja-pagou-pix">Já realizou um pagamento? Faça seu download</button>
-        ${suporte}${seloSeguro}`);
-      d2.querySelector('#jr-copiar').onclick = async (ev) => {
-        try {
-          await navigator.clipboard.writeText(r.copiaECola || '');
-          ev.currentTarget.textContent = 'Código copiado ✅';
-          setTimeout(() => { ev.currentTarget.textContent = 'Copiar código Pix'; }, 2500);
-        } catch { d2.querySelector('#jr-copia').select(); }
-      };
-      d2.querySelector('#jr-ja-pagou-pix').onclick = () => abrirJaPagou(whatsapp);
-      aguardarPagamento(r.pedido, r.token);
+      telaPix(r, whatsEl.value);
     } catch (e) {
-      const d3 = modal(`<p class="rotulo">Atualização via link</p><h3>Pagamento indisponível no momento</h3>
-        <p>O Pix não pôde ser gerado agora e <strong>você não foi cobrado</strong>. Tente de novo em instantes.</p>
-        <button class="principal" id="jr-tentar">Tentar de novo</button>
-        <button class="ja-pagou" id="jr-ja-pagou-erro">Já realizou um pagamento? Faça seu download</button>
-        ${suporte}${seloSeguro}`);
-      d3.querySelector('#jr-tentar').onclick = () => abrirCheckout(whatsapp);
-      d3.querySelector('#jr-ja-pagou-erro').onclick = () => abrirJaPagou(whatsapp);
+      // Erro dentro do modal, perto do botao, com tentar de novo no mesmo botao.
+      botaoPagar.disabled = false;
+      botaoPagar.textContent = 'Tentar de novo';
+      erroGeral.textContent = 'O Pix não pôde ser gerado agora e você não foi cobrado. ' + e.message;
+      erroGeral.classList.add('on');
+      botaoPagar.focus();
     }
   };
 }
 
 function abrirJaPagou(whatsappPreenchido = '') {
-  const d = modal(`
+  track('JaPagouClique', { content_name: 'Atualização via link', value: VALOR, currency: 'BRL' });
+  const d = modal(`<div class="cx-corpo simples">
     <p class="rotulo">Atualização via link</p>
-    <h3>Já realizou um pagamento?</h3>
-    <p>Informe o WhatsApp usado na compra. Se o pagamento estiver dentro do prazo de 7 dias, liberamos seu download aqui, em até 2 dispositivos — sem cobrar de novo.</p>
-    <label for="jr-whats-pago">Seu WhatsApp <small>(com DDD)</small></label>
-    <input id="jr-whats-pago" inputmode="tel" autocomplete="tel" placeholder="(84) 99999-0000" value="${String(whatsappPreenchido).replace(/[^0-9+() -]/g, '')}">
+    <h3 id="jr-titulo">Já pagou?</h3>
+    <p>Informe o WhatsApp usado na compra. Se o pagamento estiver dentro do prazo de 7 dias, liberamos seu download aqui, em até 2 aparelhos, sem cobrar de novo.</p>
+    <label for="jr-whats-pago">Seu WhatsApp</label>
+    <input id="jr-whats-pago" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="done" placeholder="(84) 99999-0000" value="${esc(whatsappPreenchido)}" aria-describedby="jr-ajuda-pago jr-erro-whats-pago">
+    <p class="ajuda" id="jr-ajuda-pago">Com DDD, o mesmo número usado na compra.</p>
     <p class="erro-campo" id="jr-erro-whats-pago" role="alert"></p>
+    <p class="erro-geral" id="jr-erro-consultar" role="alert"></p>
     <button class="principal" id="jr-confirmar-pago">Confirmar e baixar</button>
-    <button class="ja-pagou" id="jr-ainda-nao">Ainda não paguei — quero comprar por R$ 11,90</button>
-    ${suporte}${seloSeguro}`);
+    <button class="link-texto" id="jr-ainda-nao">Ainda não paguei, quero comprar por R$ 11,90</button>
+    ${suporte}${seloSeguro}</div>`);
   const whatsEl = d.querySelector('#jr-whats-pago');
+  const erroEl = d.querySelector('#jr-erro-whats-pago');
   ligarMascaraWhats(whatsEl);
+  whatsEl.addEventListener('blur', () => {
+    if (whatsEl.value && !whatsValido(whatsEl.value)) {
+      marcarErro(whatsEl, erroEl, 'Informe o WhatsApp com DDD, por exemplo (84) 99999-0000.', false);
+    }
+  });
   d.querySelector('#jr-ainda-nao').onclick = () => abrirCheckout(whatsEl.value);
-  d.querySelector('#jr-confirmar-pago').onclick = async () => {
-    const whatsapp = whatsEl.value;
-    if (!whatsValido(whatsapp)) return marcarErro(whatsEl, d.querySelector('#jr-erro-whats-pago'), 'Confira o WhatsApp: precisa ter DDD + número, ex.: (84) 99999-0000.');
-    modal(`<p class="rotulo">Atualização via link</p><h3>Conferindo seu pagamento…</h3>
-      <p class="aguardando"><span class="girando" aria-hidden="true"></span> Um instante.</p>`);
+  const botao = d.querySelector('#jr-confirmar-pago');
+  botao.onclick = async () => {
+    if (!whatsValido(whatsEl.value)) {
+      return marcarErro(whatsEl, erroEl, 'Informe o WhatsApp com DDD, por exemplo (84) 99999-0000.');
+    }
+    limparErro(whatsEl, erroEl);
+    const erroGeral = d.querySelector('#jr-erro-consultar');
+    erroGeral.textContent = '';
+    erroGeral.classList.remove('on');
+    botao.disabled = true;
+    botao.innerHTML = '<span class="girando" aria-hidden="true"></span> Conferindo seu pagamento…';
     try {
-      const r = await chamar({ acao: 'consultar', whatsapp });
+      const r = await chamar({ acao: 'consultar', whatsapp: whatsEl.value });
       if (r.jaLiberado) return telaDownload(r.pedido, r.token, true);
       const titulo = r.situacao === 'vencido' ? 'Prazo de download vencido' : 'Pagamento não localizado';
-      const d2 = modal(`<p class="rotulo">Atualização via link</p><h3>${titulo}</h3><p>${r.mensagem}</p>
+      const d2 = modal(`<div class="cx-corpo simples">
+        <p class="rotulo">Atualização via link</p><h3 id="jr-titulo">${titulo}</h3><p>${r.mensagem}</p>
         <button class="principal" id="jr-gerar-pagamento">Gerar pagamento de R$ 11,90</button>
-        <button class="ja-pagou" id="jr-tentar-outro">Tentar com outro WhatsApp</button>
-        ${suporte}${seloSeguro}`);
-      d2.querySelector('#jr-gerar-pagamento').onclick = () => abrirCheckout(whatsapp);
+        <button class="link-texto" id="jr-tentar-outro">Tentar com outro WhatsApp</button>
+        ${suporte}${seloSeguro}</div>`);
+      d2.querySelector('#jr-gerar-pagamento').onclick = () => abrirCheckout(whatsEl.value);
       d2.querySelector('#jr-tentar-outro').onclick = () => abrirJaPagou();
     } catch (e) {
-      const d2 = modal(`<p class="rotulo">Atualização via link</p><h3>Não foi possível conferir</h3><p>${e.message}</p>
-        <button class="principal" id="jr-tentar-pago">Tentar de novo</button>${suporte}`);
-      d2.querySelector('#jr-tentar-pago').onclick = () => abrirJaPagou(whatsapp);
+      botao.disabled = false;
+      botao.textContent = 'Tentar de novo';
+      erroGeral.textContent = e.message;
+      erroGeral.classList.add('on');
     }
   };
 }
 
-// Selo de confiança embaixo dos botões de compra (link e app).
+// Selo de confianca embaixo dos botoes de compra (link e app).
 function criarSelo() {
   const selo = document.createElement('p');
   selo.className = 'selo-compra';
-  selo.innerHTML = `${cadeado} <strong>Pagamento seguro via <span class="mp-marca">mercado&nbsp;pago</span></strong> · Pix e cartão`;
+  selo.innerHTML = `${cadeado} <strong>Pagamento seguro via Mercado Pago</strong> · Pix e cartão`;
   return selo;
 }
 function criarJaPagou() {
   const link = document.createElement('button');
   link.type = 'button';
   link.className = 'ja-pagou-link';
-  link.textContent = 'Já realizou um pagamento? Faça seu download';
+  link.textContent = 'Já pagou? Baixar meu repertório';
   link.onclick = (e) => { e.preventDefault(); e.stopPropagation(); abrirJaPagou(); };
   return link;
 }
 function inserirSelo() {
-  // Na comparação pendrive × app os dois botões ficam juntos: um bloco só
-  // depois do grupo, senão selo e "já pagou" duplicam um embaixo do outro.
   document.querySelectorAll('.deviceActions').forEach((grupo) => {
     if (grupo.dataset.jrSelo) return;
     grupo.dataset.jrSelo = '1';
@@ -316,8 +501,6 @@ function inserirSelo() {
     b.insertAdjacentElement('afterend', criarSelo());
   });
 }
-
-// Caminho visível ao lado de cada botão de compra do link.
 function inserirJaPagou() {
   inserirSelo();
   document.querySelectorAll('[data-buy="download"]').forEach((b) => {
@@ -330,6 +513,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else inserirJaPagou();
 
 window.JRCheckoutLink = abrirCheckout;
+window.JRJaPagou = abrirJaPagou;
 document.addEventListener('jr-abrir-checkout', () => abrirCheckout());
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-buy="download"]');
@@ -344,8 +528,8 @@ if (baixar && baixar.includes('.')) {
   const [pedido, token] = baixar.split('.', 2);
   chamar({ acao: 'estado', pedido, token })
     .then((e) => {
-      if (e.status === 'pago') telaDownload(pedido, token);
-      else modal(`<h3>Link de download</h3><p>Pagamento ainda não confirmado para este link. Se você já pagou, aguarde alguns instantes e abra o link de novo.</p>`);
+      if (e.status === 'pago') telaDownload(pedido, token, true);
+      else modal(`<div class="cx-corpo simples"><h3 id="jr-titulo">Link de download</h3><p>Pagamento ainda não confirmado para este link. Se você já pagou, aguarde alguns instantes e abra o link de novo.</p>${suporte}</div>`);
     })
-    .catch(() => modal(`<h3>Link inválido</h3><p>Confira o link recebido ou fale com a gente no WhatsApp.</p><a class="dl" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar no WhatsApp</a>`));
+    .catch(() => modal(`<div class="cx-corpo simples"><h3 id="jr-titulo">Link inválido</h3><p>Confira o link recebido ou fale com a gente no WhatsApp.</p><a class="dl" href="https://wa.me/${WHATS}" target="_blank" rel="noopener">Falar no WhatsApp</a></div>`));
 }
