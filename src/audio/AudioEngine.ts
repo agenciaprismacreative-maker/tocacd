@@ -20,6 +20,13 @@ export interface MediaInfo {
 
 type Handler = () => void;
 
+export interface ControlesMidia {
+  play: Handler;
+  pause: Handler;
+  next: Handler;
+  prev: Handler;
+}
+
 /**
  * Motor de áudio único, fora do React. Usa dois elementos <audio>:
  * `cur` toca a faixa atual e `nxt` pré-carrega a próxima a partir de 75%.
@@ -109,7 +116,13 @@ class AudioEngine {
     el.addEventListener('play', so(() => this.emit('play')));
     el.addEventListener('pause', so(() => this.emit('pause')));
     el.addEventListener('waiting', so(() => this.emit('waiting')));
-    el.addEventListener('playing', so(() => this.emit('playing')));
+    el.addEventListener(
+      'playing',
+      so(() => {
+        this.registrarControles();
+        this.emit('playing');
+      }),
+    );
     el.addEventListener('canplay', so(() => this.emit('playing')));
     el.addEventListener('ended', so(() => this.emit('ended')));
     el.addEventListener('seeked', so(() => this.emit('seeked')));
@@ -391,8 +404,20 @@ class AudioEngine {
     });
   }
 
-  setMediaHandlers(h: { play: Handler; pause: Handler; next: Handler; prev: Handler }) {
-    if (!('mediaSession' in navigator)) return;
+  setMediaHandlers(h: ControlesMidia) {
+    this.controles = h;
+    this.registrarControles();
+  }
+  private controles: ControlesMidia | null = null;
+
+  /**
+   * Registra os botões da tela bloqueada e da central de controle. Repetido a cada faixa que
+   * começa: o iPhone monta os controles quando o som inicia, e o que foi registrado antes disso
+   * pode se perder (aí ele mostra ±10 s no lugar de anterior/próxima).
+   */
+  private registrarControles() {
+    const h = this.controles;
+    if (!h || !('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
     const set = (a: MediaSessionAction, fn: MediaSessionActionHandler | null) => {
       try {
@@ -401,14 +426,14 @@ class AudioEngine {
         /* ação não suportada */
       }
     };
+    // sem "avançar/voltar 10 s": com eles o iPhone e centrais do carro trocam faixa anterior/próxima por ±10 s
+    set('seekforward', null);
+    set('seekbackward', null);
     set('play', h.play);
     set('pause', h.pause);
     set('nexttrack', h.next);
     set('previoustrack', h.prev);
     set('seekto', (d) => d.seekTime != null && this.seek(d.seekTime));
-    // sem "avançar/voltar 10 s": com eles o iPhone e centrais do carro trocam faixa anterior/próxima por ±10 s
-    set('seekforward', null);
-    set('seekbackward', null);
   }
 
   setPlaybackState(s: 'playing' | 'paused' | 'none') {
