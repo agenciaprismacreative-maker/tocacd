@@ -45,6 +45,11 @@
 }
 
 @layer base {
+/* Quebra de linha: títulos e textos curtos equilibrados, textos longos sem palavra sozinha no fim */
+h1,h2,h3,.faq-sub,.etapa-apoio{text-wrap:balance}
+p,li{text-wrap:pretty}
+.faq-resposta li{text-wrap:balance}
+h2 em{display:inline-block}
   :root { color-scheme: dark; scroll-padding-top: 86px; }
   html, body { overflow-x: clip; }
   body { background: var(--bg); color: var(--text); font: 16px/1.5 var(--font-body); }
