@@ -12,6 +12,7 @@ interface Pix {
 }
 
 interface Conferencia {
+  primeira?: boolean;
   validoAte: string | null;
   pagamentoId?: string | null;
   valor?: number;
@@ -154,11 +155,12 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       // margem depois do vencimento: quem pagou no último minuto ainda é conferido
       if (Date.now() > new Date(pix.expira).getTime() + 3 * 60_000) { clearInterval(t); return; }
       try {
-        const r = await pagamento<{ status: string }>('status', { id: pix.id });
+        const r = await pagamento<{ status: string; primeira?: boolean }>('status', { id: pix.id });
         if (r.status === 'approved') {
           clearInterval(t);
           const chave = 'jr_purchase_app_' + pix.id;
-          if (!localStorage.getItem(chave)) {
+          // renovação não é compra nova para a Meta
+          if (r.primeira && !localStorage.getItem(chave)) {
             localStorage.setItem(chave, '1');
             track('Purchase', { value: pix.valor, currency: 'BRL', content_name: 'Assinatura JR Player', content_type: 'product' }, { eventId: 'purchase_app_' + pix.id, transactionId: pix.id });
           }
@@ -249,7 +251,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       const inicio = lerInicio(contaDoToken(useConta.getState().sessao?.access));
       // só a validade que aumentou depois do início prova o pagamento (acesso válido sozinho não prova)
       if (inicio && acessoAumentou(inicio.antes, r.validoAte)) {
-        if (r.pagamentoId) {
+        if (r.pagamentoId && r.primeira) {
           const chave = 'jr_purchase_app_' + r.pagamentoId;
           if (!localStorage.getItem(chave)) {
             localStorage.setItem(chave, '1');

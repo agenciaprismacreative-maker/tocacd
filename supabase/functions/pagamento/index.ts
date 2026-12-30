@@ -125,7 +125,16 @@ interface Pagamento {
   point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string; subscription_id?: string } };
 }
 
-/** Purchase pelo servidor, uma vez por pagamento, só para quem aceitou a medição. */
+/** Primeira compra desta conta? Renovação não conta como Purchase. */
+async function primeiraCompra(id: string) {
+  const { data: pg } = await adm.from('pagamentos').select('email, status, aprovado_em').eq('id', id).maybeSingle();
+  if (pg?.status !== 'approved' || !pg.aprovado_em) return false;
+  const { data: anteriores, error } = await adm.from('pagamentos').select('id')
+    .eq('email', pg.email).eq('status', 'approved').neq('id', id).lte('aprovado_em', pg.aprovado_em).limit(1);
+  return !error && !anteriores?.length;
+}
+
+/** Purchase pelo servidor, uma vez por pagamento, só na primeira compra e para quem aceitou a medição. */
 async function medirCompra(p: Pagamento, email: string) {
   const quando = p.date_approved ? new Date(p.date_approved) : new Date();
   if (!META_CAPI_TOKEN || !dentroDaJanelaCapi(quando)) return;
@@ -138,7 +147,7 @@ async function medirCompra(p: Pagamento, email: string) {
     const { data: cli } = await adm.from('clientes').select('*').eq('email', email).maybeSingle();
     if (cli) origem = cli as Record<string, unknown>;
   }
-  if (origem.medicao_aceita !== true) return;
+  if (origem.medicao_aceita !== true || !(await primeiraCompra(id))) return;
   const { data: reivindicado } = await adm.from('pagamentos')
     .update({ capi_enviado_em: new Date().toISOString() })
     .eq('id', id).is('capi_enviado_em', null).select('id').maybeSingle();
@@ -195,6 +204,14 @@ async function aplicar(p: Pagamento, assinatura?: string | null) {
 /** Confere no Mercado Pago os pagamentos recentes deste e-mail (se algum aviso se perdeu). */
 async function conferir(email: string): Promise<{ pagamentoId: string | null; valor: number | null }> {
   let ultimo: { pagamentoId: string | null; valor: number | null } = { pagamentoId: null, valor: null };
+  let ultimoEm = 0;
+  // Vale o aprovado mais recente: quem trocou o Pix pelo cartão não pode receber o id do Pix antigo.
+  const anotar = (p: Pagamento) => {
+    const em = new Date(p.date_approved!).getTime();
+    if (em <= ultimoEm) return;
+    ultimoEm = em;
+    ultimo = { pagamentoId: String(p.id), valor: Number(p.transaction_amount) };
+  };
   const r = await mp<{ results: Pagamento[] }>(
     `/v1/payments/search?external_reference=${encodeURIComponent(email)}&sort=date_created&criteria=desc&limit=10`,
   );
@@ -202,7 +219,7 @@ async function conferir(email: string): Promise<{ pagamentoId: string | null; va
   for (const p of r.results ?? []) {
     if (p.status === 'approved' && p.date_approved && new Date(p.date_approved).getTime() > limite) {
       await aplicar(p);
-      if (!ultimo.pagamentoId) ultimo = { pagamentoId: String(p.id), valor: Number(p.transaction_amount) };
+      anotar(p);
     }
   }
   // Cobranças da assinatura no cartão não carregam o e-mail na referência: conferir pela assinatura.
@@ -216,7 +233,7 @@ async function conferir(email: string): Promise<{ pagamentoId: string | null; va
       const p = await mp<Pagamento>(`/v1/payments/${cobranca.payment.id}`).catch(() => null);
       if (p?.status === 'approved' && p.date_approved && new Date(p.date_approved).getTime() > limite) {
         await aplicar(p, cli.assinatura_id);
-        if (!ultimo.pagamentoId) ultimo = { pagamentoId: String(p.id), valor: Number(p.transaction_amount) };
+        anotar(p);
       }
     }
   }
@@ -291,7 +308,7 @@ Deno.serve(async (req) => {
       const p = await mp<Pagamento>(`/v1/payments/${encodeURIComponent(String(corpo.id))}`);
       if ((p.external_reference ?? '').toLowerCase() !== email) return erro('nao_e_seu', 'Pagamento não encontrado.', 404);
       const ate = await aplicar(p);
-      return json({ status: p.status, acessoAte: ate });
+      return json({ status: p.status, acessoAte: ate, primeira: p.status === 'approved' && (await primeiraCompra(String(p.id))) });
     }
 
     if (acao === 'cartao') {
@@ -335,7 +352,7 @@ Deno.serve(async (req) => {
     if (acao === 'conferir') {
       const ultimo = await conferir(email);
       const { data: cli } = await adm.from('clientes').select('valido_ate, assinatura_status').eq('email', email).maybeSingle();
-      return json({ validoAte: cli?.valido_ate, assinatura: cli?.assinatura_status ?? null, pagamentoId: ultimo.pagamentoId, valor: ultimo.valor });
+      return json({ validoAte: cli?.valido_ate, assinatura: cli?.assinatura_status ?? null, pagamentoId: ultimo.pagamentoId, valor: ultimo.valor, primeira: !!ultimo.pagamentoId && (await primeiraCompra(ultimo.pagamentoId)) });
     }
 
     return erro('acao_invalida', 'Ação inválida.');
