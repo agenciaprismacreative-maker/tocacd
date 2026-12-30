@@ -850,7 +850,7 @@ nav a.active:after{display:block}
 .jr-op-stars{display:block;margin:14px 0 8px;color:#D98A00;font-size:17px;line-height:1.1;letter-spacing:2px}
 .jr-op blockquote{margin:0;padding:0;border:0;color:#2B3E4B;font-size:15px;line-height:1.55}
 @media(max-width:1023px){.jr-op-card{flex-basis:300px}}
-@media(max-width:599px){.jr-op-intro{margin-bottom:28px}.jr-op-list{gap:12px;padding-right:12px}.jr-op-card{flex-basis:min(82vw,320px);padding:18px}.jr-op-track{animation-duration:45s}}
+@media(max-width:599px){.jr-op-intro{margin-bottom:28px}.jr-op-viewport{overflow:visible;-webkit-mask-image:none;mask-image:none}.jr-op-track{display:block;width:auto;animation:none}.jr-op-list{display:grid;grid-template-columns:1fr;gap:16px;padding:0 0 8px}.jr-op-list[aria-hidden="true"]{display:none}.jr-op-card{position:sticky;flex:none;padding:18px;box-shadow:0 -8px 32px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.28)}.jr-op-list .jr-op-card:nth-child(1){top:calc(76px + 0px)}.jr-op-list .jr-op-card:nth-child(2){top:calc(76px + 8px)}.jr-op-list .jr-op-card:nth-child(3){top:calc(76px + 16px)}.jr-op-list .jr-op-card:nth-child(4){top:calc(76px + 24px)}.jr-op-list .jr-op-card:nth-child(5){top:calc(76px + 32px)}.jr-op-list .jr-op-card:nth-child(6){top:calc(76px + 40px)}.jr-op-list .jr-op-card:nth-child(7){top:calc(76px + 48px)}.jr-op-list .jr-op-card:nth-child(8){top:calc(76px + 56px)}.jr-op-list .jr-op-card:nth-child(9){top:calc(76px + 64px)}.jr-op-list .jr-op-card:nth-child(10){top:calc(76px + 72px)}.jr-op-list .jr-op-card:nth-child(11){top:calc(76px + 80px)}.jr-op-list .jr-op-card:nth-child(12){top:calc(76px + 88px)}}
 
 /* FAQ em cards (5.5) */
 #faq{text-align:center}
@@ -908,4 +908,4 @@ nav a.active:after{display:block}
   body.gaveta-aberta { overflow: hidden; }
 }
 
-@media(prefers-reduced-motion:reduce){.jr-op-track{animation:none}.jr-op-viewport{overflow-x:auto;-webkit-mask-image:none;mask-image:none}}
+@media(prefers-reduced-motion:reduce){.jr-op-track{animation:none}.jr-op-viewport{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.jr-op-card{position:static}}
