@@ -4,6 +4,7 @@ export interface Venda {
   tipo: 'primeira' | 'renovacao';
   nome: string | null;
   whatsapp: string | null;
+  email: string | null;
   valor: number | string;
   tentativas: number;
 }
@@ -21,6 +22,7 @@ export function corpoDaVenda(v: Venda) {
     tipo: v.tipo,
     nome: (v.nome ?? '').trim(),
     telefone: tel.length >= 12 && tel.startsWith('55') ? tel.slice(2) : tel,
+    email: (v.email ?? '').trim().toLowerCase(),
     valor: Number(v.valor).toFixed(2),
   };
 }
