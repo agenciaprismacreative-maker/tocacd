@@ -9,15 +9,18 @@ const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { sta
 
 async function enviar(v: Venda) {
   let falha = '';
+  let resultado: string | null = null;
   try {
     const r = await fetch(URL_CRM, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': v.id },
       body: JSON.stringify(corpoDaVenda(v)),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(45_000),
     });
     if (!r.ok) falha = `CRM respondeu ${r.status}`;
-    await r.body?.cancel();
+    const corpo = await r.json().catch(() => null);
+    // gravado | repetido | ignorado: os três encerram o envio
+    if (typeof corpo?.resultado === 'string') resultado = corpo.resultado.slice(0, 40);
   } catch (e) {
     // só o tipo do erro: a mensagem completa pode trazer o endereço secreto
     falha = e instanceof Error ? e.name : 'falha de rede';
@@ -25,9 +28,10 @@ async function enviar(v: Venda) {
   const { error } = await adm.from('crm_vendas').update(
     falha
       ? { status: v.tentativas >= MAX_TENTATIVAS ? 'falhou' : 'pendente', ultimo_erro: falha, proxima_em: new Date(Date.now() + esperaMs(v.tentativas)).toISOString() }
-      : { status: 'enviado', enviado_em: new Date().toISOString(), ultimo_erro: null },
+      : { status: 'enviado', enviado_em: new Date().toISOString(), ultimo_erro: null, resultado },
   ).eq('id', v.id);
   if (falha) console.error('Venda não enviada ao CRM', v.id, falha);
+  if (resultado === 'ignorado') console.error('CRM ignorou uma venda paga', v.id);
   if (error) console.error('Fila do CRM não atualizada', v.id, error.message);
   return !falha;
 }
