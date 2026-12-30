@@ -31,7 +31,12 @@
     var mudou = false;
     CAMPOS.forEach(function (c) {
       var v = params.get(c);
-      if (v && /^[\w.\-]{1,200}$/.test(v) && salva[c] !== v) { salva[c] = v; mudou = true; }
+      if (!v) return;
+      // Nome de campanha e anuncio aceita espaco, acento, colchete e barra; so sai o que
+      // poderia virar codigo. Os identificadores de clique continuam estritos.
+      if (/^utm_/.test(c)) v = v.replace(/[\u0000-\u001f\u007f<>"'`\\]/g, '').trim().slice(0, 200);
+      else if (!/^[\w.\-]{1,300}$/.test(v)) return;
+      if (v && salva[c] !== v) { salva[c] = v; mudou = true; }
     });
     if (!salva.landing_page) { salva.landing_page = location.origin + location.pathname; mudou = true; }
     if (!salva.referrer && document.referrer) { salva.referrer = document.referrer.slice(0, 300); mudou = true; }
