@@ -130,14 +130,58 @@ for (const b of document.querySelectorAll('[data-mode]')) {
 }
 for (const b of document.querySelectorAll('[data-buy]')) b.onclick = () => checkout(b.dataset.buy);
 guide(source.oferta === 'download' ? 'download' : 'app');
+// Compra do app numa janela por cima da página, como a do link. A tela é a mesma do app (/comprar-app/).
+function abrirCompraApp() {
+  if (document.getElementById('jr-compra-app')) return;
+  const irParaApp = () => {
+    const qs = new URLSearchParams(location.search);
+    qs.set('assinar', '1');
+    location.href = '/?' + qs.toString();
+  };
+  const foco = document.activeElement;
+  const raiz = document.documentElement;
+  const barra = innerWidth - raiz.clientWidth;
+  const caixa = document.createElement('div');
+  caixa.id = 'jr-compra-app';
+  caixa.className = 'compra-app';
+  caixa.innerHTML = '<p class="compra-app-carregando" role="status"><span class="girando" aria-hidden="true"></span>Abrindo a compra</p>';
+  const quadro = document.createElement('iframe');
+  quadro.title = 'Comprar o JR Player';
+  quadro.allow = 'clipboard-write';
+  quadro.src = '/comprar-app/';
+  const fechar = () => {
+    clearTimeout(prazo);
+    removeEventListener('message', ouvir);
+    caixa.remove();
+    raiz.classList.remove('checkout-aberto');
+    document.body.classList.remove('checkout-aberto');
+    raiz.style.paddingRight = '';
+    foco?.focus?.({ preventScroll: true });
+  };
+  const ouvir = (e) => {
+    if (e.source !== quadro.contentWindow || e.origin !== location.origin) return;
+    if (e.data === 'jr-app-pronto') { clearTimeout(prazo); caixa.classList.add('pronta'); quadro.focus(); }
+    if (e.data === 'jr-app-fechar') fechar();
+  };
+  // Não abriu (versão antiga guardada no aparelho ou rede ruim): segue pela tela do app.
+  const prazo = setTimeout(irParaApp, 12000);
+  quadro.onload = () => {
+    let certo = false;
+    try { certo = !!quadro.contentDocument?.getElementById('jr-comprar'); } catch { /* bloqueado */ }
+    if (!certo) { clearTimeout(prazo); irParaApp(); }
+  };
+  addEventListener('message', ouvir);
+  caixa.append(quadro);
+  document.body.append(caixa);
+  raiz.classList.add('checkout-aberto');
+  document.body.classList.add('checkout-aberto');
+  if (barra > 0) raiz.style.paddingRight = barra + 'px';
+}
 function checkout(plan) {
   const valor = plan === 'app' ? 35.9 : 11.9;
   window.JRTrack?.('CliqueCompra', { content_name: plan === 'app' ? 'Assinatura JR Player' : 'Atualização via link', content_category: plan, value: valor, currency: 'BRL' });
   if (plan === 'app') {
-    window.JRTrack?.('InitiateCheckout', { value: 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', content_category: 'app' });
-    const qs = new URLSearchParams(location.search);
-    qs.set('assinar', '1');
-    location.href = 'https://pendrive.prismacreative.com.br/?' + qs.toString();
+    abrirCompraApp();
     return;
   }
   if (window.JRCheckoutLink) { window.JRCheckoutLink(); return; }

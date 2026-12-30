@@ -1,11 +1,36 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|icons/|splash/|brand/|render/|atualizacao/|termos/|privacidade/|sw.js|registerSW.js|workbox-|manifest.webmanifest|favicon.svg|robots.txt).*)",
+      "source": "/((?!assets/|icons/|splash/|brand/|render/|atualizacao/|termos/|privacidade/|comprar-app/|sw.js|registerSW.js|workbox-|manifest.webmanifest|favicon.svg|robots.txt).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/comprar-app/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    },
     {
       "source": "/sw.js",
       "headers": [
@@ -43,7 +68,7 @@
       ]
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!comprar-app/).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",

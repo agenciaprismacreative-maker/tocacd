@@ -205,7 +205,10 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     } catch (e) {
       if (e instanceof ErroServidor && e.codigo === 'vencido') return; // sem acesso ainda: segue para o pagamento
       // limite de aparelhos ou conta bloqueada: a tela de entrada resolve
-      if (erroDeConta(e)) useConta.setState({ mostrarPlanos: false });
+      if (erroDeConta(e)) {
+        useConta.setState({ mostrarPlanos: false });
+        onPago?.();
+      }
       else setErro((e as Error).message);
     } finally {
       setOcupado(null);
@@ -330,7 +333,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       guardarInicio(contaDoToken(useConta.getState().sessao?.access), antes.validoAte);
       setAguardandoCartao(true);
       if (janela) janela.location.href = r.link;
-      else location.href = r.link;
+      else (window.top ?? window).location.href = r.link; // na página de venda esta tela fica numa janela interna
     } catch (e) {
       janela?.close();
       setErro((e as Error).message);
@@ -660,15 +663,21 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
 }
 
 /** Janela de planos por cima do app (aberta ao tocar numa música bloqueada, em "Assinar" etc.). */
-export function PlanosModal() {
+export function PlanosModal({ onFechar, onAbrirApp }: { onFechar?: () => void; onAbrirApp?: () => void } = {}) {
   const aberto = useConta((s) => s.mostrarPlanos);
   const caixaRef = useRef<HTMLDivElement>(null);
+  const fechar = () => {
+    useConta.setState({ mostrarPlanos: false });
+    onFechar?.();
+  };
+  const fecharRef = useRef(fechar);
+  fecharRef.current = fechar;
   useEffect(() => {
     if (!aberto) return;
     const anterior = document.activeElement as HTMLElement | null;
     caixaRef.current?.querySelector<HTMLElement>('[aria-label="Fechar"]')?.focus({ preventScroll: true });
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') useConta.setState({ mostrarPlanos: false });
+      if (e.key === 'Escape') fecharRef.current();
       if (e.key !== 'Tab' || !caixaRef.current) return;
       const focaveis = [...caixaRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])')]
         .filter((el) => el.offsetParent !== null);
@@ -687,11 +696,10 @@ export function PlanosModal() {
     };
   }, [aberto]);
   if (!aberto) return null;
-  const fechar = () => useConta.setState({ mostrarPlanos: false });
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="jr-planos-titulo" className="fixed inset-0 z-[70] flex items-stretch justify-center bg-black/75 backdrop-blur-sm md:items-center md:p-4" onClick={fechar}>
       <div ref={caixaRef} className="flex h-dvh max-h-dvh w-full max-w-[880px] flex-col overflow-hidden border-[#1B3A50] bg-[#0e2132] pb-safe shadow-2xl md:h-auto md:max-h-[calc(100dvh-32px)] md:rounded-[22px] md:border md:border-t-2 md:border-t-ciano md:pb-0" onClick={(e) => e.stopPropagation()}>
-        <Planos onFechar={fechar} />
+        <Planos onFechar={fechar} onPago={onAbrirApp} />
       </div>
     </div>
   );

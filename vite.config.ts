@@ -37,9 +37,9 @@ export default defineConfig({
         // a música em segundo plano e quebrava capas). Músicas baixadas são lidas direto pelo app.
         globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icons/*.png'],
         // LP e páginas legais fora do precache: sempre da rede, sem versão antiga presa no SW
-        globIgnores: ['atualizacao/**', 'termos/**', 'privacidade/**', 'render/**'],
+        globIgnores: ['atualizacao/**', 'termos/**', 'privacidade/**', 'render/**', 'comprar-app/**'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/atualizacao(\/|$)/, /^\/termos(\/|$)/, /^\/privacidade(\/|$)/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/atualizacao(\/|$)/, /^\/termos(\/|$)/, /^\/privacidade(\/|$)/, /^\/comprar-app(\/|$)/],
         cleanupOutdatedCaches: true,
         // versão nova assume na hora (sem ficar preso em versão antiga)
         skipWaiting: true,
@@ -80,10 +80,21 @@ export default defineConfig({
         ],
       },
     }),
+    {
+      // a janela de compra não instala o app: quem só está comprando não baixa o Player inteiro
+      name: 'compra-sem-service-worker',
+      enforce: 'post',
+      transformIndexHtml: {
+        order: 'post',
+        handler: (html, ctx) => (ctx.path.includes('comprar-app') ? html.replace(/<script id="vite-plugin-pwa[^>]*><\/script>/, '') : html),
+      },
+    },
   ],
   build: {
     target: 'es2021',
     rollupOptions: {
+      // app na raiz e a janela de compra usada pela página de venda
+      input: { main: 'index.html', comprar: 'comprar-app/index.html' },
       output: {
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
