@@ -556,13 +556,38 @@ secoesNav.forEach((sel) => {
   }, { rootMargin: '-40% 0px -55% 0px' }).observe(el);
 });
 
-// Celular: o WhatsApp some enquanto um botão de compra passa no canto dele.
+// Celular: o WhatsApp some enquanto um botão de compra ou o do FAQ passa no canto dele.
 const noCanto = new Set();
 const olhoCanto = new IntersectionObserver((itens) => {
   for (const { target, isIntersecting } of itens) noCanto[isIntersecting ? 'add' : 'delete'](target);
   $('.wa').classList.toggle('cede', noCanto.size > 0);
 }, { rootMargin: '-86% 0px 0px 0px' });
-document.querySelectorAll('main .cta, main .secundario').forEach((b) => olhoCanto.observe(b));
+document.querySelectorAll('main .cta, main .secundario, .wa-help').forEach((b) => olhoCanto.observe(b));
+// Dúvidas: uma aberta por vez (reserva para navegador sem details[name]).
+const duvidas = [...document.querySelectorAll('.questions details')];
+for (const d of duvidas) d.addEventListener('toggle', () => {
+  if (d.open) for (const outra of duvidas) if (outra !== d) outra.open = false;
+});
+const abasFaq = [...document.querySelectorAll('.faq-abas [role="tab"]')];
+function abrirAba(aba) {
+  for (const b of abasFaq) {
+    const ativa = b === aba;
+    b.setAttribute('aria-selected', String(ativa));
+    b.tabIndex = ativa ? 0 : -1;
+    document.getElementById(b.getAttribute('aria-controls')).hidden = !ativa;
+  }
+}
+abasFaq.forEach((b, i) => {
+  b.addEventListener('click', () => abrirAba(b));
+  b.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+    ev.preventDefault();
+    const outra = abasFaq[1 - i];
+    abrirAba(outra); outra.focus();
+  });
+});
+// Quem está no celular já vê o passo a passo do celular.
+if (matchMedia('(max-width: 740px)').matches) abrirAba(abasFaq[1]);
 // Comparativo: pendrive e celular entram uma vez, quando a imagem aparece.
 const vitrine = $('.vitrine');
 if (!movimentoReduzido.matches) {

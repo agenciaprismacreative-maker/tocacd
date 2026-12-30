@@ -85,7 +85,6 @@ nav a.active:after{content:"";position:absolute;inset:auto 0 0;height:3px;backgr
 .cta{background:linear-gradient(#25c9ff,var(--cyan));color:#02131a;font-weight:700}
 .ghost:hover,.cta:hover{filter:brightness(1.18)}
 .heading i{color:var(--a)}
-.questions details{margin:14px 0}
 summary{cursor:pointer}
 nav a{color:#d0dce6}
 nav a.active:after{display:none}
@@ -107,13 +106,13 @@ h1 em{color:#39dfff}
 .pitch p{font-size:18px;max-width:min(570px,52%);color:#d6e4f0;line-height:1.55;text-shadow:0 1px 4px #000}
 .pitch strong{color:white}
 #opcoes{margin-top:26px;max-width:680px;width:67%}
-.pair,#faq{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pair{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .card-oferta{background:linear-gradient(125deg,#102942f7,#0b1523fa);border:1px solid #406079;box-shadow:0 14px 28px #0003,inset 0 1px #ffffff14;border-radius:17px;padding:21px;display:flex;flex-direction:column}
 .card-oferta+.card-oferta{background:linear-gradient(130deg,#152239fa,#0d1725fa)}
 .card-oferta.selected{border-color:var(--a);box-shadow:0 0 22px #27d4ff44}
 .heading i{color:var(--a)}
 .heading svg{width:24px;height:24px}
-.card-oferta p,.questions p,footer{color:var(--mute)}
+.card-oferta p,footer{color:var(--mute)}
 .card-oferta p{font-size:15px;margin:10px 0 13px;flex:1}
 .price{gap:14px;margin-bottom:15px}
 .price strong{font-size:50px;display:flex;align-items:baseline;gap:1px;color:#fff}
@@ -128,11 +127,7 @@ h1 em{color:#39dfff}
 .link{color:var(--a)}
 .block,.final{padding:56px 0;border-top:1px solid #213040;position:relative}
 .block h2{margin:11px 0 24px}
-.questions p{margin-top:10px;line-height:1.65}
 .link{display:inline-flex}
-#faq{grid-template-columns:36% 1fr;column-gap:48px}
-.questions details{border-bottom:1px solid #22303f;padding:18px 0}
-.questions details:first-child{padding-top:0}
 summary{cursor:pointer;color:#eef6ff;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:14px}
 summary::-webkit-details-marker{display:none}
 .final{justify-content:space-between;margin:44px 0 0;background:radial-gradient(ellipse at center,#0c293e,transparent 75%)}
@@ -152,7 +147,6 @@ footer{padding:18px 0;font-size:12px}
  .scene img{object-position:40% top}
  .pitch p{max-width:65%;font-size:16px}
  #opcoes{width:100%;margin-top:40px}
- #faq{grid-template-columns:1fr 1.4fr}
 }
 @media(max-width:740px){
  header .row{height:56px}
@@ -183,9 +177,6 @@ footer{padding:18px 0;font-size:12px}
  .card-oferta .cta{grid-column:1/-1;margin-top:12px;min-height:45px;font-size:15px}
  .block,.final{padding:34px 0}
  .block h2{margin-bottom:18px}
- #faq{grid-template-columns:1fr;gap:22px}
- .questions p{font-size:15px;margin-top:6px}
- .questions summary{font-size:15px}
  .final{flex-direction:column;gap:20px;margin:30px 0 0;text-align:center}
 }
 @media(max-width:360px){
@@ -423,7 +414,6 @@ h1 em{display:inline-block;color:#3ee3ff;font-size:1.18em;text-shadow:0 4px 0 #0
  .deal{animation:dealIn .36s cubic-bezier(.2,.7,.3,1) backwards}
  .deal.app{animation-delay:.09s}
  @keyframes dealIn{from{opacity:.45;transform:translateY(10px)}}
- .questions details[open] p{animation:arrive .2s ease-out}
  @media(hover:hover) and (pointer:fine){
   .wa:hover svg{transform:scale(1.09) rotate(-7deg)}
   .cta:hover svg{transform:translateX(4px)}
@@ -863,17 +853,36 @@ nav a.active:after{display:block}
  .ways button{min-width:0;flex:1}
 }
 
-/* FAQ: coluna fixa e resposta animada (5.5) */
-.faq-coluna{align-self:start}
-@media(min-width:901px){.faq-coluna{position:sticky;top:96px}}
-.questions summary{min-height:56px;align-items:center}
+/* FAQ: titulo e WhatsApp a esquerda, acordeao a direita (5.5) */
+#faq{display:grid;grid-template:auto 1fr/36% minmax(0,1fr);column-gap:48px}
+#faq h2{margin-bottom:20px}
+.questions{grid-area:1/2/3/3}
+.questions details{border-bottom:1px solid var(--line)}
+.questions summary{min-height:60px;align-items:center;font-size:17px;line-height:1.35}
 .questions summary span{flex:1}
 .faq-icone{width:22px;height:22px;flex:none;color:var(--cyan-bright);transition:transform .28s var(--ease)}
 .questions details[open] .faq-icone{transform:rotate(45deg)}
-.faq-resposta{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s var(--ease)}
-.faq-resposta>div{overflow:hidden;min-height:0}
-.questions details[open] .faq-resposta{grid-template-rows:1fr}
-.wa-help{min-height:44px}
+.faq-resposta{padding:0 36px 20px 0}
+.faq-resposta :is(p,li){color:#C9D8E4;font-size:15.5px;line-height:1.6}
+.faq-resposta strong{color:#EEF5FA;font-weight:650}
+.faq-resposta a{color:var(--cyan-bright);text-decoration:underline;text-underline-offset:3px}
+.faq-resposta ol{margin:0;padding-left:22px}
+.faq-resposta li{padding-left:4px}
+.faq-resposta li+li{margin-top:6px}
+.faq-resposta li::marker{color:var(--cyan-bright);font-weight:700}
+.faq-abas{display:inline-flex;gap:4px;margin-bottom:14px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface-1)}
+.faq-abas button{min-height:44px;padding:0 18px;border-radius:9px;color:var(--text-2);font-size:15px;font-weight:600;transition:background .2s,color .2s}
+.faq-abas [aria-selected=true]{background:var(--cyan-soft);color:var(--cyan-bright)}
+.wa-help{align-self:start;min-height:48px;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface-1);box-shadow:none;font-weight:600}
+@media(max-width:900px){#faq{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);column-gap:28px}}
+@media(max-width:740px){
+ #faq{display:block}
+ #faq h2{margin-bottom:8px}
+ .questions summary{font-size:16px}
+ .faq-resposta{padding-right:0}
+ .wa-help{display:flex;width:100%;margin-top:22px}
+}
+@media(prefers-reduced-motion:no-preference){.questions details[open] .faq-resposta{animation:arrive .2s ease-out}}
 
 /* Rodape completo (5.7) */
 .rodape{border-top:1px solid var(--line);padding:30px 0 34px;font-family:var(--font-body);letter-spacing:0;text-transform:none;font-size:14.5px;line-height:1.6;color:var(--text-2)}
