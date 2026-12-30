@@ -25,7 +25,7 @@ $('#nFolders').textContent = folders.length + ' estilos';
 $('#days').textContent = cfg.dias;
 for (const b of document.querySelectorAll('[data-price]')) b.textContent = money(cfg[b.dataset.price]);
 const plans = {
-  download: {title:'Atualize direto no pendrive', badge:'Pagamento único por atualização', per:'uma vez, só esta atualização', features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'], cta:'Quero o link por R$ 11,90', nota:'Pague com Pix, direto pela página'},
+  download: {title:'Atualize direto no pendrive', badge:'Pagamento único por atualização', per:'uma vez', features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'], cta:'Quero o link por R$ 11,90', nota:'Pague com Pix, direto pela página'},
   app: {title:'Via app, direto no celular', selo:'Recomendado', badge:'Plano mensal', apoio:'Compatível com iPhone, iPad e Android', per:'por mês', features:['Atualizações recorrentes no app exclusivo','Curta a sua atualização direto do seu celular ou tablet','Libera direto pela página, sem precisar chamar no WhatsApp'], cta:'Quero o app', nota:money(cfg.app) + '/mês, cancele quando quiser'}
 };
 for (const [k, plan] of Object.entries(plans)) {
@@ -34,7 +34,7 @@ for (const [k, plan] of Object.entries(plans)) {
   const [reais, cents] = (cfg[k] / 100).toFixed(2).split('.');
   a.innerHTML = '<div class="heading"><div class="heading-topo"><i>' + icon(k) + '</i>' + (plan.selo ? '<span class="selo-oferta">' + plan.selo + '</span>' : '') + '</div><small>' + plan.badge + '</small><h3>' + plan.title + '</h3>' + (plan.apoio ? '<p>' + plan.apoio + '</p>' : '') + '</div>' +
     '<ul>' + plan.features.map((t) => '<li>' + icon('check') + t + '</li>').join('') + '</ul>' +
-    '<div class="price"><strong><small>R$</small>' + reais + '<sup>,' + cents + '</sup></strong><span>' + plan.per + '</span></div>' +
+    '<p class="preco"><span>R$</span><strong>' + reais + ',' + cents + '</strong><span>' + plan.per + '</span></p>' +
     '<button class="cta' + (k === 'app' ? ' btn-app' : '') + '">' + plan.cta + icon('arrow') + '</button><span class="deal-nota">' + plan.nota + '</span>';
   a.querySelector('button').onclick = () => checkout(k);
   $('#offers').append(a);

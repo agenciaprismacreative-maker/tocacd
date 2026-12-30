@@ -77,7 +77,7 @@ h2 em{display:inline-block}
 }
 
 @layer components {
-.row,nav,nav a,.brand,.ghost,.cta,.tag,.heading,.price,.link{display:flex;align-items:center;gap:10px}
+.row,nav,nav a,.brand,.ghost,.cta,.tag,.heading,.link{display:flex;align-items:center;gap:10px}
 .row{justify-content:space-between}
 header .row{height:64px}
 .brand{font:24px var(--display);letter-spacing:.5px;gap:4px}
@@ -105,7 +105,7 @@ nav a.active:after{display:none}
 .tag,footer{font:14px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase}
 .tag{color:var(--a);font-weight:600;letter-spacing:.12em}
 .tag span{color:#dce6f1;border-left:1px solid #53697e;padding-left:12px}
-h1,.price strong{font:400 38px/1.12 var(--display);text-transform:uppercase;letter-spacing:.01em}
+h1{font:400 38px/1.12 var(--display);text-transform:uppercase;letter-spacing:.01em}
 h1{font-size:clamp(60px,6.25vw,92px);margin:18px 0;line-height:1.04;color:white;text-shadow:0 5px 32px #04101e}
 h1 em{color:#39dfff}
 .pitch p{font-size:18px;max-width:min(570px,52%);color:#d6e4f0;line-height:1.55;text-shadow:0 1px 4px #000}
@@ -119,12 +119,6 @@ h1 em{color:#39dfff}
 .heading svg{width:24px;height:24px}
 .card-oferta p,footer{color:var(--mute)}
 .card-oferta p{font-size:15px;margin:10px 0 13px;flex:1}
-.price{gap:14px;margin-bottom:15px}
-.price strong{font-size:50px;display:flex;align-items:baseline;gap:1px;color:#fff}
-.price small,.price sup{font-size:24px}
-.price small{margin-right:5px;font-size:21px}
-.price sup{align-self:flex-start;margin-top:4px}
-.price span{font-size:13px;line-height:1.4;color:#c3d6e8;border-left:1px solid #38526c;padding-left:13px}
 .cta{border-radius:9px;min-height:50px;font-size:16px;color:#001725;background:linear-gradient(100deg,#47e9ff,#18bcee);box-shadow:0 4px 20px rgba(24,184,242,.13);transition:transform .2s}
 .cta:hover{transform:translateY(-2px)}
 .final{display:flex;align-items:center;gap:9px}
@@ -172,12 +166,6 @@ footer{padding:18px 0;font-size:12px}
  .heading{gap:7px}
  .heading svg{width:20px;height:20px}
  .card-oferta p{grid-column:1;margin:6px 0 0;font-size:13px;line-height:1.45}
- .price{grid-column:2;grid-row:1/3;display:block;text-align:right;margin:0;min-width:98px}
- .price strong{font-size:38px;justify-content:flex-end}
- .price sup,.price small{font-size:17px}
- .price span{display:block;border:0;font-size:11px;padding:0;margin-top:3px}
- .price br{display:none}
- .price br:after{content:" "}
  .card-oferta .cta{grid-column:1/-1;margin-top:12px;min-height:45px;font-size:15px}
  .block,.final{padding:34px 0}
  .block h2{margin-bottom:18px}
@@ -187,8 +175,6 @@ footer{padding:18px 0;font-size:12px}
  .card-oferta{padding:12px}
  .heading h3{font-size:17px}
  .tag{font-size:10px}
- .price strong{font-size:32px}
- .price span{font-size:10px}
  .folders{padding:0 8px}
  .brand{font-size:17px}
 }
@@ -220,9 +206,6 @@ h1{font-size:clamp(50px,5.2vw,80px);line-height:1.07;margin:18px 0 14px}
 .deal ul{padding:0;margin:15px 0 10px;list-style:none;flex:1}
 .deal li{display:flex;align-items:center;gap:8px;font-size:15px;color:#d2dfeb;padding:2px 0}
 .deal li svg{color:var(--green);width:18px;stroke-width:3}
-.deal .price{margin:0 0 16px;gap:13px;align-items:center}
-.deal .price strong{font-size:56px;letter-spacing:0}
-.deal .price span{padding:0 0 0 12px;border-left:1px solid #385872;width:auto;max-width:200px;font-size:14px;line-height:1.35;text-wrap:balance}
 .cta{background:linear-gradient(#61ff99,#25e775);border:1px solid #70ffae;border-bottom:3px solid #0aaf57;color:var(--ink);font-weight:750;box-shadow:0 5px 20px #00f77b30,inset 0 1px 0 #fff6;min-height:54px;font-size:17px;transition:filter .2s,transform .2s,box-shadow .2s}
 .cta:hover,.deal.app .cta:hover{filter:brightness(1.08);box-shadow:0 6px 24px #00f77b55}
 .cta:active{transform:translateY(1px)}
@@ -265,16 +248,12 @@ h1{font-size:clamp(50px,5.2vw,80px);line-height:1.07;margin:18px 0 14px}
  .deal h3{font-size:21px}
  .deal ul{grid-column:1/-1;margin:9px 0 10px}
  .deal li{font-size:14px;line-height:1.3;padding:1px 0}
- .deal .price{grid-row:1;grid-column:2;min-width:0;margin:0}
- .deal .price strong{font-size:38px}
- .deal .price span{font-size:12px;width:auto;border:0;padding:0;margin-top:0}
  .deal .cta{margin:0;min-height:50px;font-size:16px}
  .compareLink{justify-content:center}
 }
 @media(max-width:370px){
  .deal{padding:12px}
  .deal .heading i{display:none}
- .deal .price strong{font-size:34px}
  .deal h3{font-size:19px}
  .deal li{font-size:13px}
 }
@@ -292,7 +271,6 @@ h1{font-size:clamp(50px,5.2vw,80px);line-height:1.07;margin:18px 0 14px}
 @media(max-width:360px){
  .pitch .tag{font-size:10px}
  .deal .heading small{font-size:10px}
- .deal .price span{font-size:11px}
 }
 .showcase{background:#050c16}
 .scene{inset:0;height:100%;background:#040a14}
@@ -312,7 +290,6 @@ h1 em{display:inline-block;color:#3ee3ff;font-size:1.18em;text-shadow:0 4px 0 #0
 .deal.app{background:linear-gradient(120deg,#083b55fa,#082036fa 75%);border-color:#36e6ff;box-shadow:0 0 30px #00a9ff38,inset 0 0 30px #00baff14}
 .deal.app .heading small{color:#70ffba}
 .deal li{font-size:15px}
-.deal .price{margin-bottom:12px}
 .compareLink{justify-content:center}
 .experience{padding:65px 0;position:relative;isolation:isolate}
 .experience h2,#guia h2{justify-content:center;text-align:center;margin:12px 0 18px}
@@ -346,7 +323,6 @@ h1 em{display:inline-block;color:#3ee3ff;font-size:1.18em;text-shadow:0 4px 0 #0
  #opcoes{margin-top:9px}
  .deal,.deal.app{padding:13px 15px}
  .deal li{font-size:14px}
- .deal .price{margin-bottom:0}
  .experience{padding:32px 0}
  .ways{display:flex}
  .ways button{flex:1;min-width:0;font-size:15px}
@@ -452,16 +428,9 @@ footer .row,footer nav{flex-wrap:wrap;gap:10px 18px}
  .deal h3{font-size:27px;min-height:0}
  .deal ul{margin:16px 0 4px;gap:8px}
  .deal li{font-size:15.5px;line-height:1.35}
- .deal .price{display:flex;align-items:center;gap:14px;margin:16px 0 4px;padding:14px 16px;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff1f}
- .deal .price strong{font-size:64px;line-height:.95;color:#7dffb0}
- .deal.app .price strong{color:#5ee7ff}
- .deal .price small{font-size:24px;margin-right:4px}
- .deal .price sup{font-size:26px;margin-top:6px}
- .deal .price span{font-size:13.5px;line-height:1.35;color:#d7e8f5;border-left:1px solid #ffffff2b;padding-left:14px;width:auto;flex:1;text-wrap:balance}
  .deal .cta{min-height:62px;font-size:18px;font-weight:800;border-radius:16px;margin-top:14px}
 }
 @media(max-width:370px){
- .deal .price strong{font-size:54px}
  .deal h3{font-size:24px}
  .deal li{font-size:14.5px}
 }
@@ -674,16 +643,19 @@ nav a.active:after{display:block}
 .deal .heading{display:block;margin:0}
 .deal ul{align-content:start;gap:var(--space-3);margin:0}
 .deal li{padding:0}
-.deal .price,.deal .cta{margin:0}
+.deal .cta{margin:0}
 @media(min-width:741px){
  .deal{display:grid;grid-row:span 5;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr)}
- .deal .heading,.deal ul,.deal .price,.deal .cta,.deal-nota{grid-column:1;grid-row:auto}
+ .deal .heading,.deal ul,.preco,.deal .cta,.deal-nota{grid-column:1;grid-row:auto}
 }
 .deal .heading-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:var(--space-4)}
 .deal .heading i{display:grid;place-items:center}
 .deal .heading small{max-width:none;margin-bottom:var(--space-2)}
 .deal h3{min-height:0}
 .deal .heading p{margin:8px 0 0;color:var(--text-2);font-size:15px;line-height:1.45}
+/* Preço: uma linha só, tudo na mesma base, igual nos dois cartões */
+.deal .preco{display:flex;align-items:baseline;gap:var(--space-2);margin:0;padding-top:var(--space-5);border-top:1px solid #ffffff1f;color:var(--text-2);font-size:16px;line-height:1;white-space:nowrap}
+.preco strong{color:#fff;font:400 48px/1 var(--font-display);letter-spacing:.01em}
 .selo-oferta{padding:6px 12px;border-radius:999px;background:rgba(34,197,94,.14);color:#4ADE80;font:400 12px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .deal-nota{margin-top:calc(-1*var(--space-2));color:var(--text-2);font-size:14px;line-height:1.4;text-align:center}
 #opcoes .compareLink{margin:var(--space-6) 0 var(--space-4)}
