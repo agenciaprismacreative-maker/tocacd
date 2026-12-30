@@ -82,7 +82,7 @@ header .row{height:70px}
 nav{gap:30px}
 nav a{height:70px;color:var(--mute);font-size:14px;position:relative;gap:7px}
 nav a.active,nav a:hover,.link,summary{color:var(--a)}
-nav a.active:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--a);box-shadow:0 0 14px var(--cyan-bright)99}
+nav a.active:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--a);box-shadow:0 0 14px rgba(24,184,242,.6)}
 .ghost,.cta{min-height:46px;justify-content:center;padding:0 20px;font-size:15px;background:linear-gradient(#262e36,#192027);box-shadow:inset 0 1px #ffffff22,inset 0 -2px 4px #0008}
 .cta{background:linear-gradient(#25c9ff,var(--cyan));color:#02131a;font-weight:700}
 .ghost:hover,.cta:hover{filter:brightness(1.18)}
@@ -123,7 +123,7 @@ h1 em{color:#39dfff}
 .price small{margin-right:5px;font-size:21px}
 .price sup{align-self:flex-start;margin-top:4px}
 .price span{font-size:13px;line-height:1.4;color:#c3d6e8;border-left:1px solid #38526c;padding-left:13px}
-.cta{border-radius:9px;min-height:50px;font-size:16px;color:#001725;background:linear-gradient(100deg,#47e9ff,#18bcee);box-shadow:0 4px 20px var(--cyan-bright)20;transition:transform .2s}
+.cta{border-radius:9px;min-height:50px;font-size:16px;color:#001725;background:linear-gradient(100deg,#47e9ff,#18bcee);box-shadow:0 4px 20px rgba(24,184,242,.13);transition:transform .2s}
 .cta:hover{transform:translateY(-2px)}
 .card-oferta+.card-oferta .cta{background:linear-gradient(105deg,#f7fdff,#c6ecff)}
 .final{display:flex;align-items:center;gap:9px}
