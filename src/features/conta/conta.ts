@@ -141,6 +141,9 @@ const auth = (caminho: string, corpo: unknown, token?: string) =>
 const msgAuth = async (res: Response, padrao: string) => {
   const j = await res.json().catch(() => ({}));
   const m = String(j.msg ?? j.error_description ?? j.message ?? '');
+  // intervalo entre dois pedidos do mesmo e-mail (vem com o mesmo código de erro do limite geral)
+  const espera = /after (\d+) seconds?/i.exec(m);
+  if (espera) return `O código já foi enviado. Confira o e-mail e o spam. Para pedir outro, espere ${espera[1]} segundos.`;
   // limite de envio do projeto inteiro, não deste e-mail
   if (j.error_code === 'over_email_send_rate_limit' || /email rate limit/i.test(m)) {
     return 'O envio de códigos está no limite agora. Se você já recebeu um código, toque em "Já tenho um código". Senão, tente de novo em 1 hora ou chame no WhatsApp.';
@@ -342,7 +345,8 @@ export async function sairDaConta() {
     /* sem internet: a vaga é liberada pelo dono no painel */
   }
   const t = useConta.getState().sessao?.access;
-  if (t) void auth('logout', {}, t).catch(() => undefined);
+  // só este aparelho: sem o scope, o Supabase encerra a conta em todos
+  if (t) void auth('logout?scope=local', {}, t).catch(() => undefined);
   useConta.getState().limpar();
 }
 
