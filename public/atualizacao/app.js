@@ -36,7 +36,7 @@ for (const [k, plan] of Object.entries(plans)) {
   const [reais, cents] = (cfg[k] / 100).toFixed(2).split('.');
   a.innerHTML = '<div class="heading"><div class="heading-topo"><i>' + icon(k) + '</i>' + (plan.selo ? '<span class="selo-oferta">' + plan.selo + '</span>' : '') + '</div><small>' + plan.badge + '</small><h3>' + plan.title + '</h3>' + (plan.apoio ? '<p>' + plan.apoio + '</p>' : '') + '</div>' +
     '<ul>' + plan.features.map((t) => '<li>' + icon('check') + t + '</li>').join('') + '</ul>' +
-    '<p class="preco"><span>R$</span><strong>' + reais + ',' + cents + '</strong><span>' + plan.per + '</span></p>' +
+    '<p class="preco"><span>R$</span><strong>' + reais + '<small>,' + cents + '</small></strong><span>' + plan.per + '</span></p>' +
     '<button class="cta' + (k === 'app' ? ' btn-app' : '') + '">' + plan.cta + icon('arrow') + '</button><span class="deal-nota">' + plan.nota + '</span>';
   a.querySelector('button').onclick = () => checkout(k);
   $('#offers').append(a);
