@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acessoAtivo, acessoAumentou, contaDoToken, mostrarWhatsapp, normalizarWhatsapp } from './checkout';
+import { acessoAtivo, acessoAumentou, contaDoToken, mostrarWhatsapp, normalizarWhatsapp, mascararWhatsapp } from './checkout';
 
 describe('confirmação do pagamento', () => {
   it('conta com acesso até 2126 que não pagou não conta como paga', () => {
@@ -39,6 +39,13 @@ describe('WhatsApp do comprador', () => {
   });
   it('DDD 55 não é confundido com o código do Brasil', () => {
     expect(normalizarWhatsapp('(55) 99999-8888')).toBe('5555999998888');
+  });
+  it('formata enquanto digita e ao colar com +55', () => {
+    expect(mascararWhatsapp('84')).toBe('84');
+    expect(mascararWhatsapp('84999')).toBe('(84) 999');
+    expect(mascararWhatsapp('84999998888')).toBe('(84) 99999-8888');
+    expect(mascararWhatsapp('+55 84 99999-8888')).toBe('(84) 99999-8888');
+    expect(mascararWhatsapp('(55) 99999-8888')).toBe('(55) 99999-8888');
   });
   it('mostra formatado', () => expect(mostrarWhatsapp('5584999998888')).toBe('(84) 99999-8888'));
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, CreditCard, Loader2, QrCode, ShieldCheck, X } from 'lucide-react';
 import { buscarContato, entrarNoServidor, pagamento, salvarContato, useConta } from './conta';
-import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarInicio, lerInicio, mostrarWhatsapp, normalizarWhatsapp } from './checkout';
+import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarInicio, lerInicio, mostrarWhatsapp, normalizarWhatsapp, lerContatoPendente, mascararWhatsapp } from './checkout';
 
 interface Pix {
   id: string;
@@ -93,13 +93,19 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   // quem já informou não digita de novo
   useEffect(() => {
     if (!logado) return;
+    // acabou de se cadastrar: usa o que digitou, sem esperar o servidor
+    const digitado = lerContatoPendente(emailConta);
+    if (digitado) {
+      setNome((n) => n || digitado.nome);
+      setWhats((w) => w || mostrarWhatsapp(digitado.whatsapp));
+    }
     buscarContato()
       .then((c) => {
         if (c?.nome) setNome((n) => n || c.nome!);
         if (c?.whatsapp) setWhats((w) => w || mostrarWhatsapp(c.whatsapp!));
       })
       .catch(() => undefined);
-  }, [logado]);
+  }, [logado, emailConta]);
 
   /** Nome e WhatsApp preenchidos? Senão mostra o erro no campo e leva até ele. */
   const contatoOk = () => {
@@ -359,7 +365,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                 </label>
                 <label className="mt-3 block">
                   <span className="mb-1.5 block text-sm font-semibold text-white">WhatsApp com DDD</span>
-                  <input ref={whatsRef} value={whats} onChange={(e) => { setWhats(e.target.value); setFaltando((f) => ({ ...f, whats: undefined })); }} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder="(84) 99999-9999" aria-invalid={!!faltando.whats} aria-describedby="jr-erro-whats" className="h-12 w-full rounded-xl border border-[#24506C] bg-white/[0.04] px-4 text-base text-white outline-none placeholder:text-texto-2/60 focus:border-ciano-brilho aria-[invalid=true]:border-pico" />
+                  <input ref={whatsRef} value={whats} onChange={(e) => { setWhats(mascararWhatsapp(e.target.value)); setFaltando((f) => ({ ...f, whats: undefined })); }} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder="(84) 99999-9999" aria-invalid={!!faltando.whats} aria-describedby="jr-erro-whats" className="h-12 w-full rounded-xl border border-[#24506C] bg-white/[0.04] px-4 text-base text-white outline-none placeholder:text-texto-2/60 focus:border-ciano-brilho aria-[invalid=true]:border-pico" />
                   <span id="jr-erro-whats" role="alert" className="mt-1 block text-sm text-pico empty:hidden">{faltando.whats}</span>
                 </label>
                 <p className="mt-2 text-[13px] leading-snug text-texto-2">Usamos para avisar sobre sua compra e dar suporte.</p>

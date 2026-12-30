@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { config } from '@/lib/config';
-import { emailDoToken } from './checkout';
+import { emailDoToken, lerContatoPendente, limparContatoPendente } from './checkout';
 
 /**
  * Conta do cliente (Supabase Auth por código no e-mail) + servidor do JR Player (função "jr").
@@ -261,6 +261,18 @@ export async function salvarContato(nome: string, whatsapp: string) {
   if (!res.ok) throw new ErroServidor('contato', 'Não foi possível salvar seus dados. Tente de novo.', res.status);
 }
 
+/** Grava o nome e o WhatsApp digitados no cadastro. Se falhar, a tela de pagamento pede de novo. */
+async function enviarContatoPendente() {
+  const c = lerContatoPendente(emailDoToken(useConta.getState().sessao?.access));
+  if (!c) return;
+  try {
+    await salvarContato(c.nome, c.whatsapp);
+    limparContatoPendente();
+  } catch {
+    /* tenta na próxima abertura */
+  }
+}
+
 /** Compras da atualização via link (só o dono). */
 export function comprasLink<T>(acao: 'pedidos' | 'enviado', dados: Record<string, unknown> = {}): Promise<T> {
   return chamarFuncao<T>('link', acao, dados);
@@ -292,6 +304,7 @@ export const erroDeConta = (e: unknown) =>
  * se perdeu, para quem renovou no cartão não cair na tela de pagamento.
  */
 export async function entrarNoServidor(): Promise<RespostaEntrar> {
+  await enviarContatoPendente();
   const entrar = () => servidor<RespostaEntrar>('entrar', { nome: nomeAparelho() });
   const r = await entrar().catch(async (e) => {
     if (!(e instanceof ErroServidor) || e.codigo !== 'vencido') throw e;

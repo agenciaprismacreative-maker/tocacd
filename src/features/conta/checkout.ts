@@ -57,3 +57,36 @@ export function normalizarWhatsapp(texto: string): string | null {
 
 /** 5584999998888 -> (84) 99999-8888 */
 export const mostrarWhatsapp = (n: string) => n.replace(/^55(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+
+/** Formata enquanto digita ou cola: (84) 99999-8888. */
+export function mascararWhatsapp(texto: string): string {
+  let n = texto.replace(/\D/g, '').replace(/^0+/, '');
+  if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
+  n = n.slice(0, 11);
+  if (n.length < 3) return n;
+  return `(${n.slice(0, 2)}) ${n.length > 7 ? `${n.slice(2, 7)}-${n.slice(7)}` : n.slice(2)}`;
+}
+
+/** Nome e WhatsApp digitados antes do código: esperam a conta confirmar (o link do e-mail pode abrir em outra aba). */
+const CHAVE_CONTATO = 'jr-contato-pendente';
+export interface ContatoPendente {
+  email: string;
+  nome: string;
+  whatsapp: string;
+}
+
+export function guardarContatoPendente(c: ContatoPendente) {
+  localStorage.setItem(CHAVE_CONTATO, JSON.stringify({ ...c, email: c.email.trim().toLowerCase(), em: Date.now() }));
+}
+
+/** Só devolve o contato da mesma conta, por até 2 dias. */
+export function lerContatoPendente(email: string, agora = Date.now()): ContatoPendente | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CHAVE_CONTATO) ?? 'null') as (ContatoPendente & { em: number }) | null;
+    return c && email && c.email === email.toLowerCase() && agora - c.em < PRAZO ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+export const limparContatoPendente = () => localStorage.removeItem(CHAVE_CONTATO);
