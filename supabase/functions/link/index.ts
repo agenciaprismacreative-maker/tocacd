@@ -21,10 +21,17 @@ const WEBHOOK_SECRET = Deno.env.get('MP_WEBHOOK_SECRET') ?? '';
 
 
 // ---- Meta Conversions API (Purchase server-side) ----
-// Token so via secret META_CAPI_TOKEN (cadastrado pelo dono no Supabase).
-// Sem secret: nao envia e nao quebra. Nunca token no front.
-const META_PIXEL_ID = Deno.env.get('META_PIXEL_ID') ?? '419289056703195';
-const META_CAPI_TOKEN = Deno.env.get('META_CAPI_TOKEN') ?? '';
+// Tokens so via secrets do Supabase (cadastrados pelo dono). Nunca token no front.
+// Sem secret: nao envia e nao quebra. O primeiro destino e o pixel do projeto e e
+// ele que decide se a compra foi enviada; o antigo recebe junto ate a campanha virar.
+const TOKEN_ANTIGO = Deno.env.get('META_CAPI_TOKEN') ?? '';
+const TOKEN_JR = Deno.env.get('META_CAPI_TOKEN_JR') ?? '';
+const META_DESTINOS = [
+  { pixel: '2388845731969572', token: TOKEN_JR || TOKEN_ANTIGO }, // JR Player | Atualização de Pendrive
+  { pixel: '419289056703195', token: TOKEN_ANTIGO }, // tráfego (antigo)
+].filter((d) => d.token);
+// So diz se os segredos existem, nunca o valor.
+console.log('capi', JSON.stringify({ tokenJr: !!TOKEN_JR, tokenAntigo: !!TOKEN_ANTIGO }));
 const META_TEST_EVENT_CODE = Deno.env.get('META_TEST_EVENT_CODE') ?? '';
 
 const CAMPOS_ATRIB = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','gclid','fbp','fbc','referrer','landing_page'] as const;
@@ -44,13 +51,13 @@ async function sha256Hex(texto: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
   return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
-/** Devolve true só quando a Meta aceitou o evento. */
+/** Devolve true só quando o pixel do projeto aceitou o evento. */
 async function enviarPurchaseCapi(opts: {
   eventId: string; valor: number; quando: Date; contentName: string;
   email?: string | null; telefone?: string | null; externalId?: string;
   atribuicao?: Record<string, string | null | undefined>; ip?: string | null; userAgent?: string | null;
 }): Promise<boolean> {
-  if (!META_CAPI_TOKEN || !META_PIXEL_ID) return false;
+  if (!META_DESTINOS.length) return false;
   try {
     const userData: Record<string, unknown> = {};
     if (opts.email) userData.em = [await sha256Hex(opts.email.trim().toLowerCase())];
@@ -78,13 +85,23 @@ async function enviarPurchaseCapi(opts: {
       }],
     };
     if (META_TEST_EVENT_CODE) corpo.test_event_code = META_TEST_EVENT_CODE;
-    const res = await fetch(`https://graph.facebook.com/v21.0/${META_PIXEL_ID}/events?access_token=${encodeURIComponent(META_CAPI_TOKEN)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(corpo),
-    });
-    if (!res.ok) console.error('CAPI Purchase recusado', res.status, (await res.text()).slice(0, 300));
-    return res.ok;
+    const aceitos = await Promise.all(META_DESTINOS.map(async ({ pixel, token }) => {
+      try {
+        const res = await fetch(`https://graph.facebook.com/v21.0/${pixel}/events?access_token=${encodeURIComponent(token)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(corpo),
+        });
+        if (res.ok) console.log('CAPI Purchase aceito', pixel);
+        else console.error('CAPI Purchase recusado', pixel, res.status, (await res.text()).slice(0, 300));
+        return res.ok;
+      } catch {
+        // sem detalhe do erro: a mensagem pode trazer o endereço com o token
+        console.error('CAPI Purchase sem resposta', pixel);
+        return false;
+      }
+    }));
+    return aceitos[0];
   } catch (e) {
     console.error('CAPI Purchase falhou (compra segue normal)', e);
     return false;
@@ -161,7 +178,7 @@ const buscarPedido = async (id: string) =>
 
 /** Purchase pelo servidor, uma vez por pedido, só para quem aceitou a medição. */
 async function medirCompra(pedido: Pedido, quando: Date) {
-  if (!META_CAPI_TOKEN || pedido.medicao_aceita !== true || !dentroDaJanelaCapi(quando)) return;
+  if (!META_DESTINOS.length || pedido.medicao_aceita !== true || !dentroDaJanelaCapi(quando)) return;
   const { data: reivindicado } = await adm.from('pedidos_link')
     .update({ capi_enviado_em: new Date().toISOString() })
     .eq('id', pedido.id).is('capi_enviado_em', null).select('id').maybeSingle();
