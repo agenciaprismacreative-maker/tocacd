@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, Smartphone } from 'lucide-react';
 import { config } from '@/lib/config';
@@ -58,6 +58,18 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
     void registrar().finally(() => setOcupado(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // entrou pela janela de planos e fechou sem pagar: segue daqui já com a conta
+  const planosAbertos = useConta((s) => s.mostrarPlanos);
+  const estavaAberto = useRef(planosAbertos);
+  useEffect(() => {
+    const fechou = estavaAberto.current && !planosAbertos;
+    estavaAberto.current = planosAbertos;
+    if (!fechou || etapa !== 'email' || !useConta.getState().sessao) return;
+    setOcupado(true);
+    void registrar().finally(() => setOcupado(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planosAbertos]);
 
   /** Confere os campos da tela, mostra o erro em cada um e leva ao primeiro. Guarda o contato até o código confirmar. */
   const dadosOk = () => {

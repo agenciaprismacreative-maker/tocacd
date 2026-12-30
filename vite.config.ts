@@ -37,7 +37,7 @@ export default defineConfig({
         // a música em segundo plano e quebrava capas). Músicas baixadas são lidas direto pelo app.
         globPatterns: ['**/*.{js,css,html,svg,woff2}', 'icons/*.png'],
         // LP e páginas legais fora do precache: sempre da rede, sem versão antiga presa no SW
-        globIgnores: ['atualizacao/**', 'termos/**', 'privacidade/**'],
+        globIgnores: ['atualizacao/**', 'termos/**', 'privacidade/**', 'render/**'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/atualizacao(\/|$)/, /^\/termos(\/|$)/, /^\/privacidade(\/|$)/],
         cleanupOutdatedCaches: true,

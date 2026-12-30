@@ -259,6 +259,20 @@ export async function salvarContato(nome: string, whatsapp: string) {
     body: JSON.stringify({ p_nome: nome, p_whatsapp: whatsapp }),
   });
   if (!res.ok) throw new ErroServidor('contato', 'Não foi possível salvar seus dados. Tente de novo.', res.status);
+  useConta.setState({ nome: nome.trim() });
+}
+
+/** Como foi o último pagamento aprovado desta conta. null = nenhum (acesso liberado pelo dono). */
+export async function buscarFormaDePagamento(): Promise<'pix' | 'cartao' | null> {
+  const t = await token();
+  const email = useConta.getState().email ?? emailDoToken(t ?? undefined);
+  if (!t || !email) throw new ErroServidor('sem_login', 'Entre com seu e-mail.', 401);
+  const res = await fetch(
+    `${config.supabaseUrl}/rest/v1/pagamentos?select=tipo&status=eq.approved&email=eq.${encodeURIComponent(email.toLowerCase())}&order=aprovado_em.desc&limit=1`,
+    { headers: { apikey: config.supabaseKey, Authorization: `Bearer ${t}` } },
+  );
+  if (!res.ok) throw new ErroServidor('pagamentos', 'Não foi possível ler o plano.', res.status);
+  return (await res.json())[0]?.tipo ?? null;
 }
 
 /** Grava o nome e o WhatsApp digitados no cadastro. Se falhar, a tela de pagamento pede de novo. */

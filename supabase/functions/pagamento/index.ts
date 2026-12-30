@@ -167,6 +167,12 @@ async function medirCompra(p: Pagamento, email: string) {
 
 /** Pagamento aprovado -> estende o acesso (uma vez só por pagamento). */
 async function aplicar(p: Pagamento, assinatura?: string | null) {
+  if (p.status === 'refunded' || p.status === 'charged_back') {
+    // estornado ou contestado: tira o tempo que este pagamento somou, uma vez só
+    const { error } = await adm.rpc('estornar_pagamento', { p_id: String(p.id) });
+    if (error) throw error;
+    return null;
+  }
   if (p.status !== 'approved') return null;
   const tipo = p.payment_method_id === 'pix' ? 'pix' : 'cartao';
   const sub = assinatura ?? p.point_of_interaction?.transaction_data?.subscription_id ?? null;

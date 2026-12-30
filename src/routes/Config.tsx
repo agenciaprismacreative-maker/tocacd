@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { entrarNoServidor, pagamento, sairDaConta, useConta } from '@/features/conta/conta';
+import { buscarContato, buscarFormaDePagamento, entrarNoServidor, pagamento, sairDaConta, useConta } from '@/features/conta/conta';
 import { pedirAssinatura } from '@/features/conta/bloqueio';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RotateCcw, LogOut, RefreshCw, Smartphone, Layers } from 'lucide-react';
 import { useSettings } from '@/store/settings';
@@ -12,6 +12,7 @@ import { useInstall } from '@/app/install';
 import { db, kvDel } from '@/db/db';
 import { engine } from '@/audio/AudioEngine';
 import { toast } from '@/components/ui/Toast';
+import { mostrarWhatsapp } from '@/features/conta/checkout';
 import { config } from '@/lib/config';
 import { isIOS } from '@/lib/platform';
 import { CabecalhoTela } from './comum';
@@ -118,14 +119,49 @@ function SecaoPlayer() {
   );
 }
 
+function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2.5">
+      <dt className="shrink-0 text-sm text-texto-2">{rotulo}</dt>
+      <dd className="min-w-0 break-words text-right font-semibold [overflow-wrap:anywhere]">{valor}</dd>
+    </div>
+  );
+}
+
 function SecaoConta() {
   const email = useConta((s) => s.email);
   const validoAte = useConta((s) => s.validoAte);
   const licenca = useConta((s) => s.licencaExpira);
   const admin = useConta((s) => s.admin);
   const plano = useConta((s) => s.plano);
-  const testeAte = useConta((s) => s.testeAte);
   const assinatura = useConta((s) => s.assinatura);
+  const nome = useConta((s) => s.nome);
+  const [whats, setWhats] = useState<string | null>(null);
+  // undefined = ainda não sabe (ou sem internet)
+  const [forma, setForma] = useState<'pix' | 'cartao' | null | undefined>(undefined);
+  useEffect(() => {
+    buscarContato()
+      .then((c) => {
+        if (c?.nome) useConta.setState({ nome: c.nome });
+        setWhats(c?.whatsapp ?? null);
+      })
+      .catch(() => undefined);
+    buscarFormaDePagamento().then(setForma).catch(() => undefined);
+  }, [email, validoAte]);
+  const ativo = plano === 'pago' && !!validoAte && new Date(validoAte) > new Date();
+  const nomePlano = !ativo
+    ? 'Sem plano ativo'
+    : admin
+      ? 'Acesso do dono'
+      : assinatura === 'authorized'
+        ? 'Mensal no cartão, renova sozinho'
+        : forma === 'cartao'
+          ? 'Mensal no cartão, sem renovação'
+          : forma === 'pix'
+            ? 'Mensal no Pix'
+            : forma === null
+              ? 'Acesso liberado'
+              : 'JR Player mensal';
   const [cancelando, setCancelando] = useState(false);
   const cancelar = async () => {
     if (!confirmar) return setConfirmar(true);
@@ -144,21 +180,20 @@ function SecaoConta() {
   const [confirmar, setConfirmar] = useState(false);
   return (
     <section className="chanfro carbono-trama border-t-2 border-ciano p-4">
-      <p className="rotulo text-texto-2">Sua conta</p>
-      <p className="mt-1 truncate font-semibold">{email}</p>
-      {plano === 'teste' && testeAte && <p className="mt-1 text-sm text-texto-2">Teste grátis até {new Date(testeAte).toLocaleDateString('pt-BR')}</p>}
-      {plano === 'pago' && validoAte && (
-        <p className="mt-1 text-sm text-texto-2">
-          {assinatura === 'authorized' ? 'Assinatura no cartão ativa · próxima renovação perto de ' : 'Acesso pago até '}
-          {new Date(validoAte).toLocaleDateString('pt-BR')}
-        </p>
-      )}
-      {licenca && <p className="text-sm text-texto-2">Downloads tocam sem internet até {new Date(licenca).toLocaleDateString('pt-BR')} (renova sozinho ao conectar)</p>}
+      <h2 className="rotulo text-texto-2">Seu plano</h2>
+      <dl className="mt-3 divide-y divide-grafite text-[15px]">
+        <Dado rotulo="Nome" valor={nome || 'Não informado'} />
+        <Dado rotulo="Plano" valor={nomePlano} />
+        {validoAte && <Dado rotulo={ativo ? 'Vencimento' : 'Venceu em'} valor={new Date(validoAte).toLocaleDateString('pt-BR')} />}
+        {whats && <Dado rotulo="WhatsApp" valor={mostrarWhatsapp(whats)} />}
+        <Dado rotulo="E-mail" valor={email ?? ''} />
+      </dl>
+      {licenca && <p className="mt-3 text-sm text-texto-2">Downloads tocam sem internet até {new Date(licenca).toLocaleDateString('pt-BR')} (renova sozinho ao conectar)</p>}
       {!admin && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {(plano === 'teste' || assinatura !== 'authorized') && (
+          {assinatura !== 'authorized' && (
             <button onClick={pedirAssinatura} className="btn-acao inline-flex h-11 items-center px-5">
-              {plano === 'teste' ? 'Assinar' : 'Renovar'}
+              Renovar
             </button>
           )}
           {assinatura === 'authorized' && (

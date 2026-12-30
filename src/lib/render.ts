@@ -1,9 +1,8 @@
 import { create } from 'zustand';
-import { config } from './config';
 
 /**
  * Mídia dos renders 3D (JR Design): capas (webp) e loops de vídeo de fundo.
- * Ficam no R2 em /render/ com um índice render.json gerado pelo script de upload.
+ * Ficam no próprio site (public/render/), com o índice render.json, para o bucket das músicas poder ser fechado.
  */
 export interface FundoVideo {
   id: string;
@@ -19,14 +18,14 @@ interface RenderState {
   carregar: () => Promise<void>;
 }
 
-export const RENDER_BASE = config.r2ManifestUrl ? new URL('/render/', config.r2ManifestUrl).href : '';
+export const RENDER_BASE = '/render/';
 
 export const useRender = create<RenderState>()((set, get) => ({
   capas: [],
   fundos: [],
   carregado: false,
   carregar: async () => {
-    if (get().carregado || !RENDER_BASE) return;
+    if (get().carregado) return;
     try {
       const r = await fetch(RENDER_BASE + 'render.json', { cache: 'no-cache' });
       if (!r.ok) throw new Error(String(r.status));

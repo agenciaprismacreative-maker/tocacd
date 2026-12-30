@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, CreditCard, Loader2, QrCode, ShieldCheck, X } from 'lucide-react';
-import { buscarContato, entrarNoServidor, pagamento, salvarContato, useConta } from './conta';
-import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarInicio, lerInicio, mostrarWhatsapp, normalizarWhatsapp, lerContatoPendente, mascararWhatsapp } from './checkout';
+import { ErroServidor, buscarContato, confirmarCodigo, entrarNoServidor, erroDeConta, pagamento, pedirCodigo, salvarContato, useConta } from './conta';
+import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarContatoPendente, guardarInicio, lerInicio, mostrarWhatsapp, normalizarWhatsapp, lerContatoPendente, mascararWhatsapp } from './checkout';
 
 interface Pix {
   id: string;
@@ -50,6 +50,41 @@ function SeloPagamentoSeguro() {
   );
 }
 
+const CAMPO =
+  'h-12 w-full rounded-xl border border-[#24506C] bg-white/[0.04] px-4 text-base text-white outline-none placeholder:text-texto-2/60 focus:border-ciano-brilho aria-[invalid=true]:border-pico';
+const VERDE =
+  'flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-3 py-2 text-center text-[16px] font-extrabold leading-tight text-[#04120a] transition hover:brightness-110 disabled:opacity-60';
+
+function Campo({ id, rotulo, erro, ajuda, children }: { id: string; rotulo: string; erro?: string; ajuda?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-white">{rotulo}</label>
+      {children}
+      <p id={`${id}-info`} role={erro ? 'alert' : undefined} className={`mt-1 text-[13px] leading-snug empty:hidden ${erro ? 'text-pico' : 'text-texto-2'}`}>{erro ?? ajuda}</p>
+    </div>
+  );
+}
+
+/** Onde a pessoa está: primeiro os dados, depois o pagamento. */
+function Passos({ atual }: { atual: 1 | 2 }) {
+  return (
+    <ol className="flex items-center gap-3 text-[15px] font-extrabold">
+      {(['Seus dados', 'Pagamento'] as const).map((nome, i) => {
+        const n = i + 1;
+        return (
+          <li key={nome} aria-current={n === atual ? 'step' : undefined} className={`flex items-center gap-2 ${n === atual ? 'text-white' : 'text-texto-2'}`}>
+            {i > 0 && <span aria-hidden className="mr-1 h-px w-5 bg-[#24506C]" />}
+            <span aria-hidden className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm ${n <= atual ? 'bg-ciano-brilho text-black' : 'border border-[#24506C]'}`}>
+              {n < atual ? <Check size={16} /> : n}
+            </span>
+            {nome}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 type Metodo = 'cartao' | 'pix';
 
 const METODOS: { id: Metodo; titulo: string; descricao: string; selo?: string }[] = [
@@ -77,7 +112,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const logado = !!sessao;
   const [preco, setPreco] = useState<number | null>(null);
   const [pix, setPix] = useState<Pix | null>(null);
-  const [ocupado, setOcupado] = useState<'pix' | 'cartao' | 'conferir' | null>(null);
+  const [ocupado, setOcupado] = useState<'pix' | 'cartao' | 'conferir' | 'dados' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [metodo, setMetodo] = useState<Metodo>('cartao');
   // 'pagamento': o servidor confirmou um pagamento novo. 'acesso': a conta já estava liberada.
@@ -86,9 +121,17 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const emailConta = emailDoToken(sessao?.access);
   const [nome, setNome] = useState('');
   const [whats, setWhats] = useState('');
-  const [faltando, setFaltando] = useState<{ nome?: string; whats?: string }>({});
-  const nomeRef = useRef<HTMLInputElement>(null);
-  const whatsRef = useRef<HTMLInputElement>(null);
+  const [email, setEmail] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [codigoEnviado, setCodigoEnviado] = useState(false);
+  // "Já tenho conta": entra só com o e-mail
+  const [soEntrar, setSoEntrar] = useState(false);
+  // null = ainda buscando o que a conta já informou
+  const [contatoPronto, setContatoPronto] = useState<boolean | null>(null);
+  const [faltando, setFaltando] = useState<{ nome?: string; whats?: string; email?: string }>({});
+  const uid = useId();
+  // o pagamento só aparece depois dos dados: dados, código do e-mail, pagamento
+  const passo = !logado ? (codigoEnviado ? 'codigo' : 'dados') : contatoPronto === null ? 'carregando' : contatoPronto ? 'pagar' : 'dados';
 
   // quem já informou não digita de novo
   useEffect(() => {
@@ -98,26 +141,75 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     if (digitado) {
       setNome((n) => n || digitado.nome);
       setWhats((w) => w || mostrarWhatsapp(digitado.whatsapp));
+      setContatoPronto(true);
     }
     buscarContato()
       .then((c) => {
         if (c?.nome) setNome((n) => n || c.nome!);
         if (c?.whatsapp) setWhats((w) => w || mostrarWhatsapp(c.whatsapp!));
+        setContatoPronto((p) => p ?? !!(c?.nome && c.whatsapp));
       })
-      .catch(() => undefined);
+      .catch(() => setContatoPronto((p) => p ?? false));
   }, [logado, emailConta]);
 
-  /** Nome e WhatsApp preenchidos? Senão mostra o erro no campo e leva até ele. */
-  const contatoOk = () => {
+  /** Confere os campos da etapa, mostra o erro em cada um e leva até o primeiro. */
+  const dadosOk = () => {
+    const pedeContato = logado || !soEntrar;
     const f = {
-      nome: nome.trim().length < 2 ? 'Digite seu nome.' : undefined,
-      whats: normalizarWhatsapp(whats) ? undefined : 'Confira o número com DDD.',
+      nome: pedeContato && nome.trim().length < 2 ? 'Digite seu nome.' : undefined,
+      whats: pedeContato && !normalizarWhatsapp(whats) ? 'Confira o número com DDD.' : undefined,
+      email: logado || /^\S+@\S+\.\S+$/.test(email.trim()) ? undefined : 'Digite um e-mail válido.',
     };
     setFaltando(f);
-    const alvo = f.nome ? nomeRef.current : f.whats ? whatsRef.current : null;
+    const qual = f.nome ? 'nome' : f.whats ? 'whats' : f.email ? 'email' : null;
+    const alvo = qual && document.getElementById(`${uid}${qual}`);
     alvo?.focus({ preventScroll: true });
     alvo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    return !alvo;
+    return !qual;
+  };
+
+  /** Etapa 1: guarda os dados. Sem conta, manda o código para o e-mail; com conta, segue para o pagamento. */
+  const continuarDados = async () => {
+    if (!dadosOk()) return;
+    setOcupado('dados');
+    setErro(null);
+    try {
+      if (logado) {
+        await salvarContato(nome, normalizarWhatsapp(whats)!);
+        setContatoPronto(true);
+        return;
+      }
+      if (!soEntrar) guardarContatoPendente({ email, nome: nome.trim(), whatsapp: normalizarWhatsapp(whats)! });
+      const falha = await pedirCodigo(email);
+      if (falha) setErro(falha);
+      else setCodigoEnviado(true);
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setOcupado(null);
+    }
+  };
+
+  /** Etapa 2: confirma o código. Quem já tem acesso não vê cobrança. */
+  const enviarCodigo = async () => {
+    if (codigo.length < 6) return;
+    setOcupado('dados');
+    setErro(null);
+    try {
+      const falha = await confirmarCodigo(email, codigo);
+      if (falha) return setErro(falha);
+      setCodigo('');
+      setCodigoEnviado(false);
+      await entrarNoServidor();
+      setSucesso('acesso');
+    } catch (e) {
+      if (e instanceof ErroServidor && e.codigo === 'vencido') return; // sem acesso ainda: segue para o pagamento
+      // limite de aparelhos ou conta bloqueada: a tela de entrada resolve
+      if (erroDeConta(e)) useConta.setState({ mostrarPlanos: false });
+      else setErro((e as Error).message);
+    } finally {
+      setOcupado(null);
+    }
   };
   const validoAte = useConta((s) => s.validoAte);
   const ativo = useConta((s) => s.plano === 'pago') && logado && acessoAtivo(validoAte);
@@ -352,29 +444,54 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       ) : !pix ? (
         <div className="mt-7 grid gap-6 min-[720px]:grid-cols-[minmax(0,1fr)_320px] min-[720px]:gap-8">
           <section aria-label="Pagamento">
-            {logado && (
-              <fieldset className="mb-7">
-                <legend className="flex items-start gap-3 text-[17px] font-extrabold leading-snug tracking-tight text-white">
-                  <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">1</span>
-                  Seus dados
-                </legend>
-                <label className="mt-4 block">
-                  <span className="mb-1.5 block text-sm font-semibold text-white">Nome</span>
-                  <input ref={nomeRef} value={nome} onChange={(e) => { setNome(e.target.value); setFaltando((f) => ({ ...f, nome: undefined })); }} autoComplete="name" maxLength={120} aria-invalid={!!faltando.nome} aria-describedby="jr-erro-nome" className="h-12 w-full rounded-xl border border-[#24506C] bg-white/[0.04] px-4 text-base text-white outline-none placeholder:text-texto-2/60 focus:border-ciano-brilho aria-[invalid=true]:border-pico" />
-                  <span id="jr-erro-nome" role="alert" className="mt-1 block text-sm text-pico empty:hidden">{faltando.nome}</span>
-                </label>
-                <label className="mt-3 block">
-                  <span className="mb-1.5 block text-sm font-semibold text-white">WhatsApp com DDD</span>
-                  <input ref={whatsRef} value={whats} onChange={(e) => { setWhats(mascararWhatsapp(e.target.value)); setFaltando((f) => ({ ...f, whats: undefined })); }} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder="(84) 99999-9999" aria-invalid={!!faltando.whats} aria-describedby="jr-erro-whats" className="h-12 w-full rounded-xl border border-[#24506C] bg-white/[0.04] px-4 text-base text-white outline-none placeholder:text-texto-2/60 focus:border-ciano-brilho aria-[invalid=true]:border-pico" />
-                  <span id="jr-erro-whats" role="alert" className="mt-1 block text-sm text-pico empty:hidden">{faltando.whats}</span>
-                </label>
-                <p className="mt-2 text-[13px] leading-snug text-texto-2">Usamos para avisar sobre sua compra e dar suporte.</p>
-              </fieldset>
+            <Passos atual={passo === 'pagar' ? 2 : 1} />
+            {passo === 'carregando' && (
+              <p role="status" className="mt-6 flex items-center gap-2 text-sm text-texto-2"><Loader2 size={16} className="animate-spin" aria-hidden /> Carregando seus dados…</p>
             )}
-            <h3 className="flex items-start gap-3 text-[17px] font-extrabold leading-snug tracking-tight text-white">
-              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ciano-brilho text-sm font-extrabold text-black">{logado ? 2 : 1}</span>
-              Selecione o método de pagamento desejado
-            </h3>
+            {passo === 'dados' && (
+              <form id={`${uid}form`} noValidate onSubmit={(e) => { e.preventDefault(); void continuarDados(); }} className="mt-5 space-y-4">
+                {(logado || !soEntrar) && (
+                  <>
+                    <Campo id={`${uid}nome`} rotulo="Seu nome" erro={faltando.nome}>
+                      <input id={`${uid}nome`} value={nome} onChange={(e) => { setNome(e.target.value); setFaltando((f) => ({ ...f, nome: undefined })); }} autoComplete="name" autoCapitalize="words" enterKeyHint="next" maxLength={120} placeholder="Nome e sobrenome" aria-invalid={!!faltando.nome} aria-describedby={`${uid}nome-info`} className={CAMPO} />
+                    </Campo>
+                    <Campo id={`${uid}whats`} rotulo="Seu WhatsApp" erro={faltando.whats} ajuda="Usamos para avisar sobre sua compra e dar suporte.">
+                      <input id={`${uid}whats`} value={whats} onChange={(e) => { setWhats(mascararWhatsapp(e.target.value)); setFaltando((f) => ({ ...f, whats: undefined })); }} type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint={logado ? 'done' : 'next'} maxLength={20} placeholder="(84) 99999-0000" aria-invalid={!!faltando.whats} aria-describedby={`${uid}whats-info`} className={CAMPO} />
+                    </Campo>
+                  </>
+                )}
+                {logado ? (
+                  <p className="text-sm text-texto-2">E-mail da conta: <b className="break-all text-white">{emailConta}</b></p>
+                ) : (
+                  <>
+                    <Campo id={`${uid}email`} rotulo="Seu e-mail" erro={faltando.email} ajuda="O código de acesso chega nele.">
+                      <input id={`${uid}email`} value={email} onChange={(e) => { setEmail(e.target.value); setFaltando((f) => ({ ...f, email: undefined })); }} type="email" inputMode="email" autoComplete="email" autoCapitalize="off" enterKeyHint="done" placeholder="voce@email.com" aria-invalid={!!faltando.email} aria-describedby={`${uid}email-info`} className={CAMPO} />
+                    </Campo>
+                    <button type="button" onClick={() => { setSoEntrar(!soEntrar); setFaltando({}); setErro(null); }} className="min-h-11 text-sm font-semibold text-ciano-brilho underline underline-offset-4">
+                      {soEntrar ? 'Primeira vez? Criar conta' : 'Já tenho conta'}
+                    </button>
+                  </>
+                )}
+              </form>
+            )}
+            {passo === 'codigo' && (
+              <form id={`${uid}form`} noValidate onSubmit={(e) => { e.preventDefault(); void enviarCodigo(); }} className="mt-5 space-y-4">
+                <p className="text-sm leading-relaxed text-texto-2">Enviamos um código para <b className="break-all text-white">{email.trim().toLowerCase()}</b>. Confira também o spam.</p>
+                <Campo id={`${uid}codigo`} rotulo="Código do e-mail">
+                  <input id={`${uid}codigo`} autoFocus value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" placeholder="000000" className={`${CAMPO} text-center font-mono tracking-[0.4em]`} />
+                </Campo>
+                <button type="button" onClick={() => { setCodigoEnviado(false); setCodigo(''); setErro(null); }} className="min-h-11 text-sm font-semibold text-ciano-brilho underline underline-offset-4">
+                  Corrigir dados ou pedir outro código
+                </button>
+              </form>
+            )}
+            {passo === 'pagar' && (
+            <>
+            <div className="mt-5 flex items-start justify-between gap-3 border-b border-[#1B3A50] pb-4 text-sm leading-relaxed">
+              <p className="min-w-0 text-texto-2"><b className="block break-words text-white">{nome}</b>{whats}</p>
+              <button type="button" disabled={!!ocupado} onClick={() => setContatoPronto(false)} className="min-h-11 shrink-0 px-1 font-semibold text-ciano-brilho underline underline-offset-4 disabled:opacity-50">Editar</button>
+            </div>
+            <h3 className="mt-5 text-[17px] font-extrabold leading-snug tracking-tight text-white">Como você quer pagar?</h3>
             {metodo === 'cartao' && emailConta && (
               <p className="mt-3 text-sm leading-relaxed text-texto-2">
                 No Mercado Pago, use este mesmo e-mail: <b className="break-all text-white">{emailConta}</b>. Com outro e-mail o pagamento pode ser recusado.
@@ -439,13 +556,15 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                 Já paguei no cartão, conferir liberação
               </button>
             )}
+            </>
+            )}
           </section>
 
           <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/10 bg-[#0a1824] p-5 text-white min-[720px]:sticky min-[720px]:top-0">
             <p className="rotulo text-ciano-brilho">Seu plano</p>
             <h4 className="mt-1.5 text-[17px] font-extrabold tracking-tight text-white">JR Player · plano mensal</h4>
             <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-texto-2">
-              <span>{metodo === 'cartao' ? 'Cartão, renova todo mês' : 'Pix, vale por 1 mês'}</span>
+              <span>{passo !== 'pagar' ? 'Cartão ou Pix' : metodo === 'cartao' ? 'Cartão, renova todo mês' : 'Pix, vale por 1 mês'}</span>
               <span className="whitespace-nowrap">{valorPlano}/mês</span>
             </div>
             <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-4 text-base font-extrabold text-white">
@@ -456,30 +575,27 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             {/* celular: botão de pagar sempre à mão, com o valor e a regra de renovação junto */}
             <div className={naJanela ? 'fixed inset-x-0 bottom-0 z-10 border-t border-[#1B3A50] bg-[#0A1824] px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 min-[720px]:static min-[720px]:mt-4 min-[720px]:border-0 min-[720px]:bg-transparent min-[720px]:p-0' : 'mt-4'}>
             {naJanela && <p className="mb-2 flex justify-between text-sm font-bold text-white min-[720px]:hidden"><span>Plano mensal</span><span>{valorPlano}/mês</span></p>}
-            <button
-              disabled={!preco || !!ocupado}
-              onClick={() => {
-                if (!logado) { onFechar?.(); return; }
-                if (!contatoOk()) return;
-                if (metodo === 'cartao') void assinarCartao();
-                else void gerarPix();
-              }}
-              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-3 py-2 text-center text-[16px] font-extrabold leading-tight text-[#04120a] transition hover:brightness-110 disabled:opacity-60"
-            >
-              {ocupado === 'cartao' || ocupado === 'pix' ? (
-                <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden />
-              ) : metodo === 'cartao' ? (
-                <CreditCard size={20} className="shrink-0" aria-hidden />
-              ) : (
-                <QrCode size={20} className="shrink-0" aria-hidden />
-              )}
-              {ocupado === 'pix' ? 'Gerando Pix…' : !logado ? 'Criar conta e liberar' : metodo === 'cartao' ? 'Liberar meu acesso' : 'Pagar 1 mês e liberar'}
-            </button>
-            <p className="mt-2 text-center text-[13px] leading-snug text-texto-2">{metodo === 'cartao' ? 'Renova todo mês. Cancele quando quiser, sem multa.' : 'Sem renovação automática.'}</p>
-            </div>
-            {!logado && onFechar && (
-              <button type="button" onClick={onFechar} className="mt-2 min-h-11 w-full text-sm font-semibold text-ciano-brilho underline underline-offset-4">Já tenho o app? Entrar</button>
+            {passo === 'pagar' ? (
+              <>
+                <button disabled={!preco || !!ocupado} onClick={() => void (metodo === 'cartao' ? assinarCartao() : gerarPix())} className={VERDE}>
+                  {ocupado ? (
+                    <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden />
+                  ) : metodo === 'cartao' ? (
+                    <CreditCard size={20} className="shrink-0" aria-hidden />
+                  ) : (
+                    <QrCode size={20} className="shrink-0" aria-hidden />
+                  )}
+                  {ocupado === 'pix' ? 'Gerando Pix…' : metodo === 'cartao' ? 'Liberar meu acesso' : 'Pagar 1 mês e liberar'}
+                </button>
+                <p className="mt-2 text-center text-[13px] leading-snug text-texto-2">{metodo === 'cartao' ? 'Renova todo mês. Cancele quando quiser, sem multa.' : 'Sem renovação automática.'}</p>
+              </>
+            ) : (
+              <button type="submit" form={`${uid}form`} disabled={!!ocupado || passo === 'carregando' || (passo === 'codigo' && codigo.length < 6)} className={VERDE}>
+                {ocupado === 'dados' && <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden />}
+                {passo === 'codigo' ? 'Confirmar código' : 'Continuar para o pagamento'}
+              </button>
             )}
+            </div>
 
             <p className="mt-3 text-[13px] leading-relaxed text-texto-2">
               Ao pagar, você aceita os{' '}
