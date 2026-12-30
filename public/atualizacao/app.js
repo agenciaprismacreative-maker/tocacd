@@ -558,4 +558,18 @@ if (!movimentoReduzido.matches) {
     if (e.isIntersecting) { vitrine.classList.remove('fora'); obs.disconnect(); }
   }, { threshold: 0.25 }).observe(vitrine);
 }
+// Demonstração do app: só baixa quando a imagem aparece e pausa fora da tela. A foto é a reserva.
+const demoApp = $('.vitrine-tela video');
+if (!navigator.connection?.saveData) {
+  let demoVisivel = false;
+  const tocarDemo = () => {
+    if (!demoVisivel || movimentoReduzido.matches || document.hidden) { demoApp.pause(); return; }
+    if (!demoApp.src) demoApp.src = demoApp.dataset.src;
+    demoApp.play().catch(() => {});
+  };
+  demoApp.addEventListener('playing', () => demoApp.classList.add('tocando'));
+  movimentoReduzido.addEventListener('change', () => { if (movimentoReduzido.matches) demoApp.classList.remove('tocando'); tocarDemo(); });
+  document.addEventListener('visibilitychange', tocarDemo);
+  new IntersectionObserver(([e]) => { demoVisivel = e.isIntersecting; tocarDemo(); }, { threshold: 0.15 }).observe(vitrine);
+}
 new IntersectionObserver(([entry]) => entry.target.classList.toggle('in-view', entry.isIntersecting), {rootMargin: '70px 0px 0px 0px'}).observe(document.querySelector('.deviceActions'));
