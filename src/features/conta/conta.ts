@@ -26,7 +26,7 @@ interface ContaState {
   validoAte: string | null;
   admin: boolean;
   licencaExpira: string | null;
-  /** 'pago' (assinante ou liberado) ou 'teste' (grátis, só as primeiras músicas de cada pasta). */
+  /** 'pago' (assinante ou liberado); 'teste' é legado e não libera músicas. */
   plano: 'pago' | 'teste' | null;
   testeAte: string | null;
   porPasta: number;
@@ -284,12 +284,11 @@ export function licencaValida(agora = Date.now()) {
 }
 
 /**
- * Música bloqueada no teste grátis? (liberadas: as primeiras de cada pasta, a mesma regra do servidor)
+ * Música bloqueada sem assinatura ativa?
  * posicao = lugar da música dentro da pasta, contando de 0.
  */
-export function bloqueadaNoTeste(t: { id: string }, posicao: (id: string) => number | undefined): boolean {
+export function bloqueadaNoTeste(t: { id: string }, _posicao: (id: string) => number | undefined): boolean {
   const s = useConta.getState();
-  if (!config.contas || s.plano !== 'teste' || !t.id.startsWith('r2:')) return false;
-  const p = posicao(t.id);
-  return p === undefined || p >= s.porPasta;
+  if (!config.contas || !t.id.startsWith('r2:')) return false;
+  return s.plano !== 'pago';
 }

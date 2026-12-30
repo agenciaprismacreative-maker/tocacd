@@ -25,7 +25,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
       await entrarNoServidor();
     } catch (e) {
       if (e instanceof ErroServidor && e.codigo === 'vencido') {
-        // conta existe, mas sem assinatura (teste acabou ou nunca assinou)
+        // conta existe, mas sem assinatura ativa
         setErro(e.message);
         setEtapa('plano');
         return;
@@ -125,7 +125,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
               {ocupado && <Loader2 size={20} className="animate-spin" />}
               Receber código
             </button>
-            <p className="text-center text-xs text-texto-2">Primeira vez? Digite seu e-mail: a conta é criada na hora e o teste grátis começa ao entrar. Já assinou? Use o mesmo e-mail.</p>
+            <p className="text-center text-xs text-texto-2">Primeira vez? Digite seu e-mail: a conta é criada na hora. Assine para liberar o repertório. Já assinou? Use o mesmo e-mail.</p>
           </form>
         )}
 

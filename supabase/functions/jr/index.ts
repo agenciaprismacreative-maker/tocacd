@@ -45,24 +45,6 @@ async function chaveLicenca(userId: string) {
   return btoa(String.fromCharCode(...bytes));
 }
 
-// músicas liberadas no teste (as N primeiras de cada pasta, na ordem do manifest); guardado por instância
-let livresCache: { chave: string; livres: Set<string>; em: number } | null = null;
-async function livresNoTeste(prefixo: string, porPasta: number): Promise<Set<string>> {
-  const chave = `${prefixo}|${porPasta}`;
-  if (livresCache?.chave === chave && Date.now() - livresCache.em < 10 * 60_000) return livresCache.livres;
-  const [url] = await assinarVarias(r2, [`${prefixo}/manifest.json`], 300);
-  const m = await (await fetch(url)).json();
-  const conta = new Map<string, number>();
-  const livres = new Set<string>();
-  for (const f of m.faixas as { k: string; p: string }[]) {
-    const n = conta.get(f.p) ?? 0;
-    if (n < porPasta) livres.add(f.k);
-    conta.set(f.p, n + 1);
-  }
-  livresCache = { chave, livres, em: Date.now() };
-  return livres;
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
@@ -83,23 +65,21 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
-    // conta nova criada pelo app: ganha o teste grátis (só na primeira vez)
+    // conta nova criada pelo app: sem acesso ao repertório até assinar
     let { data: cli } = await adm.from('clientes').select('*').eq('email', email).maybeSingle();
     if (!cli) {
-      const dias = Number(await config('dias_teste', '0'));
       await adm.from('clientes').upsert(
-        { email, valido_ate: new Date().toISOString(), teste_ate: new Date(Date.now() + dias * 864e5).toISOString(), origem: 'app' },
+        { email, valido_ate: new Date().toISOString(), teste_ate: null, origem: 'app' },
         { onConflict: 'email', ignoreDuplicates: true },
       );
       cli = (await adm.from('clientes').select('*').eq('email', email).single()).data;
     }
     if (!cli || !cli.ativo) return erro('sem_acesso', 'Este acesso está bloqueado. Fale com o suporte.');
     const pago = new Date(cli.valido_ate) > new Date();
-    const emTeste = !pago && !!cli.teste_ate && new Date(cli.teste_ate) > new Date();
-    if (!pago && !emTeste) {
-      return erro('vencido', cli.teste_ate ? 'Seu acesso terminou. Assine para continuar ouvindo.' : 'Assine para começar a ouvir.', 403, {
+    if (!pago) {
+      return erro('vencido', 'Assine para liberar o repertório.', 403, {
         validoAte: cli.valido_ate,
-        testeAte: cli.teste_ate,
+        testeAte: null,
       });
     }
 
@@ -126,12 +106,11 @@ Deno.serve(async (req) => {
         nome: cli.nome,
         validoAte: cli.valido_ate,
         admin: !!ehAdm,
-        plano: pago ? 'pago' : 'teste',
-        testeAte: cli.teste_ate,
-        porPasta: Number(await config('teste_por_pasta', '3')),
+        plano: 'pago',
+        testeAte: null,
+        porPasta: 0,
         assinatura: cli.assinatura_status ?? null,
-        // no teste não tem download (licença offline só para assinante)
-        licenca: pago ? { chave: await chaveLicenca(user.id), expira: new Date(offline).toISOString() } : { expira: null },
+        licenca: { chave: await chaveLicenca(user.id), expira: new Date(offline).toISOString() },
       });
     }
 
@@ -153,12 +132,7 @@ Deno.serve(async (req) => {
     }
 
     if (acao === 'assinar') {
-      let chaves = (Array.isArray(corpo.chaves) ? corpo.chaves : []).map(String).filter((c: string) => c && !c.includes('..')).slice(0, MAX_POR_PEDIDO);
-      if (emTeste) {
-        // teste grátis: só as primeiras músicas de cada pasta
-        const livres = await livresNoTeste(prefixo, Number(await config('teste_por_pasta', '3')));
-        chaves = chaves.filter((c: string) => livres.has(c));
-      }
+      const chaves = (Array.isArray(corpo.chaves) ? corpo.chaves : []).map(String).filter((c: string) => c && !c.includes('..')).slice(0, MAX_POR_PEDIDO);
       if (!chaves.length) return json({ links: {} });
       const limite = Number(await config('limite_diario', '1500'));
       const { data: total } = await adm.rpc('contar_uso', { p_user: user.id, p_n: chaves.length });

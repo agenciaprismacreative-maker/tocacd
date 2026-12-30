@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
     const acao = String(corpo.acao ?? '');
     const valor = await preco();
 
-    if (acao === 'planos') return json({ preco: valor, diasTeste: Number(await config('dias_teste', '0')) });
+    if (acao === 'planos') return json({ preco: valor, diasTeste: 0 });
 
     const token = (req.headers.get('Authorization') ?? '').replace('Bearer ', '');
     const { data: u } = await adm.auth.getUser(token);

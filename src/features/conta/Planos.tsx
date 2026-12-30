@@ -60,13 +60,10 @@ const METODOS: { id: Metodo; titulo: string; descricao: string; selo?: string }[
  * O acesso é liberado assim que o Mercado Pago confirma.
  */
 export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: () => void }) {
-  const plano = useConta((s) => s.plano);
   const sessao = useConta((s) => s.sessao);
   // Só a sessão conta: quem está vencido chega aqui com o e-mail limpo pelo App
   // (é assim que ele cai na tela de entrada), mas continua logado para renovar.
   const logado = !!sessao;
-  const testeAte = useConta((s) => s.testeAte);
-  const porPasta = useConta((s) => s.porPasta);
   const [preco, setPreco] = useState<number | null>(null);
   const [pix, setPix] = useState<Pix | null>(null);
   const [ocupado, setOcupado] = useState<'pix' | 'cartao' | 'conferir' | null>(null);
@@ -220,7 +217,6 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     return () => clearInterval(t);
   }, [pix]);
 
-  const diasTeste = testeAte ? Math.max(0, Math.ceil((new Date(testeAte).getTime() - Date.now()) / 864e5)) : 0;
 
   return (
     <div className="relative w-full">
@@ -243,11 +239,6 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
           </li>
         ))}
       </ul>
-      {plano === 'teste' && diasTeste > 0 && (
-        <p className="chanfro-sm mt-4 bg-white/[0.06] px-3 py-2 text-sm text-texto-2">
-          Você está no teste grátis ({diasTeste} {diasTeste === 1 ? 'dia' : 'dias'} restantes): ouve as {porPasta} primeiras músicas de cada pasta.
-        </p>
-      )}
 
       {erro && (
         <p role="alert" className="chanfro-sm mt-4 border border-pico/40 bg-pico/10 px-3 py-2 text-sm">
@@ -362,7 +353,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               ) : (
                 <QrCode size={20} className="shrink-0" aria-hidden />
               )}
-              {ocupado === 'pix' ? 'Gerando Pix…' : !logado ? 'Criar conta grátis e assinar' : metodo === 'cartao' ? `Assinar com cartão por ${preco ? reais(preco) : 'R$ 35,90'}/mês` : `Pagar 1 mês com Pix: ${preco ? reais(preco) : 'R$ 35,90'}`}
+              {ocupado === 'pix' ? 'Gerando Pix…' : !logado ? 'Criar conta e assinar' : metodo === 'cartao' ? `Assinar com cartão por ${preco ? reais(preco) : 'R$ 35,90'}/mês` : `Pagar 1 mês com Pix: ${preco ? reais(preco) : 'R$ 35,90'}`}
             </button>
 
             <p className="mt-3 text-[13px] leading-relaxed text-texto-2">
