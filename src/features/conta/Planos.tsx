@@ -220,9 +220,10 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
 
   const cabecalho = sucesso
     ? { rotulo: 'Tudo certo', titulo: 'Seu JR Player está liberado', texto: 'Pagamento aprovado. É só abrir e curtir.' }
-    : { rotulo: 'Falta pouco', titulo: 'Seu JR Player está quase pronto', texto: 'Assine e o app libera na hora no seu celular.' };
+    : { rotulo: 'Falta pouco', titulo: 'Seu JR Player está quase pronto', texto: 'Pague e o app libera na hora no seu celular ou tablet.' };
   // Na janela: cabeçalho fixo e só o corpo rola. Na tela de entrada: fluxo normal.
   const naJanela = !!onFechar;
+  const valorPlano = preco ? reais(preco) : 'R$ 35,90';
 
   return (
     <div className={naJanela ? 'relative flex min-h-0 w-full flex-1 flex-col' : 'relative w-full'}>
@@ -236,9 +237,9 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         <h2 id="jr-planos-titulo" className="mt-1.5 text-[21px] font-extrabold leading-tight tracking-tight text-white md:text-[26px]">{cabecalho.titulo}</h2>
         <p className="mt-1 text-[14.5px] leading-relaxed text-texto-2">{cabecalho.texto}</p>
       </div>
-      <div className={naJanela ? 'rolagem rolagem-fina min-h-0 flex-1 px-5 pb-28 pt-6 min-[720px]:pb-6 md:px-8' : 'pt-6'}>
+      <div className={naJanela ? 'rolagem rolagem-fina min-h-0 flex-1 px-5 pb-44 pt-6 min-[720px]:pb-6 md:px-8' : 'pt-6'}>
       <ul className="grid gap-x-5 gap-y-2 text-[13.5px] leading-snug md:grid-cols-2">
-        {['Todas as músicas e pastas do pendrive', 'Atualização nova todo mês, direto no app', 'Baixe para ouvir sem internet', 'Até 2 aparelhos'].map((b) => (
+        {['Todas as músicas e pastas do pendrive', 'Atualização nova todo mês, direto no app', 'Baixe para ouvir sem internet', 'iPhone, iPad e Android, em até 2 aparelhos'].map((b) => (
           <li key={b} className="flex items-start gap-2">
             <Check size={16} className="mt-0.5 shrink-0 text-ciano-brilho" aria-hidden /> <span>{b}</span>
           </li>
@@ -328,19 +329,20 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
           </section>
 
           <aside aria-label="Resumo do pedido" className="h-fit rounded-2xl border border-white/10 bg-[#0a1824] p-5 text-white min-[720px]:sticky min-[720px]:top-0">
-            <h4 className="text-[17px] font-extrabold tracking-tight text-white">Resumo do pedido</h4>
+            <p className="rotulo text-ciano-brilho">Seu plano</p>
+            <h4 className="mt-1.5 text-[17px] font-extrabold tracking-tight text-white">JR Player · plano mensal</h4>
             <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-texto-2">
-              <span>
-                Assinatura JR Player
-                <span className="block text-xs text-texto-2">{metodo === 'cartao' ? 'Cartão · renova todo mês' : 'Pix · vale por 1 mês'}</span>
-              </span>
-              <span>{preco ? reais(preco) : 'R$ 35,90'}</span>
+              <span>{metodo === 'cartao' ? 'Cartão, renova todo mês' : 'Pix, vale por 1 mês'}</span>
+              <span className="whitespace-nowrap">{valorPlano}/mês</span>
             </div>
             <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-4 text-base font-extrabold text-white">
               <span>Total hoje</span>
-              <span>{preco ? reais(preco) : 'R$ 35,90'}</span>
+              <span>{valorPlano}</span>
             </div>
 
+            {/* celular: botão de pagar sempre à mão, com o valor e a regra de renovação junto */}
+            <div className={naJanela ? 'fixed inset-x-0 bottom-0 z-10 border-t border-[#1B3A50] bg-[#0A1824] px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 min-[720px]:static min-[720px]:mt-4 min-[720px]:border-0 min-[720px]:bg-transparent min-[720px]:p-0' : 'mt-4'}>
+            {naJanela && <p className="mb-2 flex justify-between text-sm font-bold text-white min-[720px]:hidden"><span>Plano mensal</span><span>{valorPlano}/mês</span></p>}
             <button
               disabled={!preco || !!ocupado}
               onClick={() => {
@@ -348,10 +350,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                 if (metodo === 'cartao') void assinarCartao();
                 else void gerarPix();
               }}
-              className={`flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-3 py-2 text-center text-[16px] font-extrabold leading-tight text-[#04120a] transition hover:brightness-110 disabled:opacity-60 min-[720px]:static min-[720px]:mt-4 min-[720px]:w-full ${
-                // celular: botão de pagar sempre à mão, como no checkout do link
-                naJanela ? 'fixed inset-x-4 bottom-[calc(14px+env(safe-area-inset-bottom))] z-10 shadow-2xl min-[720px]:shadow-none' : 'mt-4 w-full'
-              }`}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-3 py-2 text-center text-[16px] font-extrabold leading-tight text-[#04120a] transition hover:brightness-110 disabled:opacity-60"
             >
               {ocupado === 'cartao' || ocupado === 'pix' ? (
                 <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden />
@@ -360,8 +359,13 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               ) : (
                 <QrCode size={20} className="shrink-0" aria-hidden />
               )}
-              {ocupado === 'pix' ? 'Gerando Pix…' : !logado ? 'Criar conta e assinar' : metodo === 'cartao' ? `Assinar com cartão por ${preco ? reais(preco) : 'R$ 35,90'}/mês` : `Pagar 1 mês com Pix: ${preco ? reais(preco) : 'R$ 35,90'}`}
+              {ocupado === 'pix' ? 'Gerando Pix…' : !logado ? 'Criar conta e liberar' : metodo === 'cartao' ? 'Liberar meu acesso' : 'Pagar 1 mês e liberar'}
             </button>
+            <p className="mt-2 text-center text-[13px] leading-snug text-texto-2">{metodo === 'cartao' ? 'Renova todo mês. Cancele quando quiser, sem multa.' : 'Sem renovação automática.'}</p>
+            </div>
+            {!logado && onFechar && (
+              <button type="button" onClick={onFechar} className="mt-2 min-h-11 w-full text-sm font-semibold text-ciano-brilho underline underline-offset-4">Já tenho o app? Entrar</button>
+            )}
 
             <p className="mt-3 text-[13px] leading-relaxed text-texto-2">
               Ao pagar, você aceita os{' '}
@@ -369,7 +373,6 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
               e a{' '}
               <a href="/privacidade/" target="_blank" rel="noopener" className="text-ciano-brilho underline underline-offset-2">Política de Privacidade</a>.
             </p>
-            {metodo === 'cartao' && <p className="mt-2 text-sm text-texto-2">Cancele quando quiser, sem multa.</p>}
             <SeloPagamentoSeguro />
             <a
               href="https://wa.me/5584999250865"

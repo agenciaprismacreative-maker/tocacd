@@ -1,9 +1,9 @@
-// Atualização via link (R$11,90/edição) — Mercado Pago Pix + download controlado.
+// Atualização via link (R$11,90/edição): Mercado Pago Pix + download controlado.
 // Separada da função `pagamento` (assinatura): external_reference "link:<uuid>"
 // nunca é e-mail, então o fluxo da assinatura ignora estes pagamentos.
 // Ações públicas (POST JSON): criar | estado | baixar
 // Ações restritas (login de admin): pedidos | enviado
-// Webhook do Mercado Pago: POST ?aviso=1 — nunca confia no aviso: busca o pagamento na API.
+// Webhook do Mercado Pago: POST ?aviso=1, nunca confia no aviso: busca o pagamento na API.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { assinarVarias, type R2Cred } from './presign.ts';
 

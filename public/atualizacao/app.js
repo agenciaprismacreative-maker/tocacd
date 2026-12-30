@@ -25,17 +25,17 @@ $('#nFolders').textContent = folders.length + ' estilos';
 $('#days').textContent = cfg.dias;
 for (const b of document.querySelectorAll('[data-price]')) b.textContent = money(cfg[b.dataset.price]);
 const plans = {
-  download: {title:'Atualize direto no pendrive', ribbon:'Mais barato', badge:'Pagamento único por atualização', per:'uma vez, só esta atualização', features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'], cta:'Quero o link por R$ 11,90'},
-  app: {title:'Via app', ribbon:'Mais completo', badge:'Receba todas as atualizações direto no celular', per:'por mês', features:['Atualizações recorrentes no app exclusivo','Curta a sua atualização direto do seu celular, iPhone ou Android','Assine direto pelo botão, sem precisar chamar no WhatsApp'], cta:'Quero assinar o app'}
+  download: {title:'Atualize direto no pendrive', badge:'Pagamento único por atualização', per:'uma vez, só esta atualização', features:['Atualização de dezembro via link no WhatsApp','7 dias para baixar e passar pro pendrive','Nova atualização = novo pagamento'], cta:'Quero o link por R$ 11,90', nota:'Pague com Pix, direto pela página'},
+  app: {title:'Via app', selo:'Recomendado', badge:'Plano mensal', apoio:'Compatível com iPhone, iPad e Android', per:'por mês', features:['Atualizações recorrentes no app exclusivo','Curta a sua atualização direto do seu celular ou tablet','Libera direto pela página, sem precisar chamar no WhatsApp'], cta:'Quero o app', nota:money(cfg.app) + '/mês, cancele quando quiser'}
 };
 for (const [k, plan] of Object.entries(plans)) {
   const a = document.createElement('article');
   a.className = 'card-oferta deal ' + k + (source.oferta === k ? ' selected' : '');
   const [reais, cents] = (cfg[k] / 100).toFixed(2).split('.');
-  a.innerHTML = '<span class="ribbon">' + plan.ribbon + '</span><div class="heading"><i>' + icon(k) + '</i><div><small>' + plan.badge + '</small><h3>' + plan.title + '</h3></div></div>' +
+  a.innerHTML = '<div class="heading"><div class="heading-topo"><i>' + icon(k) + '</i>' + (plan.selo ? '<span class="selo-oferta">' + plan.selo + '</span>' : '') + '</div><small>' + plan.badge + '</small><h3>' + plan.title + '</h3>' + (plan.apoio ? '<p>' + plan.apoio + '</p>' : '') + '</div>' +
     '<ul>' + plan.features.map((t) => '<li>' + icon('check') + t + '</li>').join('') + '</ul>' +
     '<div class="price"><strong><small>R$</small>' + reais + '<sup>,' + cents + '</sup></strong><span>' + plan.per + '</span></div>' +
-    '<button class="cta">' + plan.cta + icon('arrow') + '</button>';
+    '<button class="cta' + (k === 'app' ? ' btn-app' : '') + '">' + plan.cta + icon('arrow') + '</button><span class="deal-nota">' + plan.nota + '</span>';
   a.querySelector('button').onclick = () => checkout(k);
   $('#offers').append(a);
 }
@@ -57,8 +57,8 @@ const delivery = {
     ['pendrive', 'Pendrive', 'Passe para o pendrive', 'Descompacte o .zip e copie as pastas.']
   ],
   app: [
-    ['cartao', 'Pagamento', 'Realize o pagamento', 'Cartão ou Pix, aqui mesmo, sem chamar no WhatsApp.'],
-    ['celular', 'Acesso', 'Seu acesso está pronto', 'O JR Player libera na hora no seu iPhone ou Android.'],
+    ['cartao', 'Pagamento', 'Pague na página', 'Cartão ou Pix, aqui mesmo, sem chamar no WhatsApp.'],
+    ['celular', 'Acesso', 'Seu acesso está pronto', 'O JR Player libera na hora no seu iPhone, iPad ou Android.', ['iPhone', 'iPad', 'Android']],
     ['nota', 'Som', 'Curta a sua atualização', 'Toda atualização nova chega no app, todo mês.']
   ]
 };
@@ -78,9 +78,9 @@ function rodarGuia() {
   relogioGuia = setInterval(() => ativarEtapa((etapaAtiva + 1) % 3), 3400);
 }
 function montarEtapas(mode) {
-  etapasEl.innerHTML = delivery[mode].map(([figura, rotulo, titulo, texto], i) =>
+  etapasEl.innerHTML = delivery[mode].map(([figura, rotulo, titulo, texto, chips], i) =>
     '<li><button type="button" class="etapa"><span class="etapa-icone">' + icones[figura] + '</span><span class="etapa-texto">' +
-    '<span class="etapa-rotulo">' + (i + 1) + ' · ' + rotulo + '</span><strong>' + titulo + '</strong><span class="etapa-apoio">' + texto + '</span></span></button></li>').join('');
+    '<span class="etapa-rotulo">' + (i + 1) + ' · ' + rotulo + '</span><strong>' + titulo + '</strong><span class="etapa-apoio">' + texto + '</span>' + (chips ? '<span class="etapa-chips">' + chips.map((c) => '<span>' + c + '</span>').join('') + '</span>' : '') + '</span></button></li>').join('');
   etapasEl.querySelectorAll('.etapa').forEach((card, i) => {
     card.onclick = () => { guiaParado = true; rodarGuia(); ativarEtapa(i); };
   });
@@ -89,6 +89,18 @@ function montarEtapas(mode) {
 new IntersectionObserver(([e]) => { guiaVisivel = e.isIntersecting; rodarGuia(); }, { threshold: 0.3 }).observe($('#guia'));
 document.addEventListener('visibilitychange', rodarGuia);
 movimentoReduzido.addEventListener('change', rodarGuia);
+// Pulso dos botoes do app: so o mais alto entre os visiveis, parado fora da tela.
+const botoesApp = [document.querySelector('.deal.app .cta'), document.querySelector('[data-buy="app"]'), $('#start')];
+const naTela = new Set();
+function pulsarUm() {
+  const pulsa = botoesApp.find((b) => naTela.has(b) && b.classList.contains('btn-app'));
+  for (const b of botoesApp) b.classList.toggle('fora-da-tela', b !== pulsa);
+}
+const olhoPulso = new IntersectionObserver((itens) => {
+  for (const i of itens) naTela[i.isIntersecting ? 'add' : 'delete'](i.target);
+  pulsarUm();
+});
+botoesApp.forEach((b) => olhoPulso.observe(b));
 function guide(mode) {
   for (const b of document.querySelectorAll('[data-mode]')) {
     const ativo = b.dataset.mode === mode;
@@ -99,6 +111,8 @@ function guide(mode) {
   rodarGuia();
   $('#start').innerHTML = plans[mode].cta + icon('arrow');
   $('#start').onclick = () => checkout(mode);
+  $('#start').classList.toggle('btn-app', mode === 'app');
+  pulsarUm();
 }
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.onclick = () => guide(b.dataset.mode);
@@ -223,23 +237,20 @@ function esqueletos() {
   grade.replaceChildren(...Array.from({length: 8}, () => {
     const d = document.createElement('div');
     d.className = 'pasta-esqueleto'; d.setAttribute('aria-hidden', 'true');
-    d.innerHTML = '<span class="pasta-capa"></span><div class="linha-esqueleto"></div><div class="linha-esqueleto curta"></div>';
+    d.innerHTML = '<i></i><span></span>';
     return d;
   }));
 }
+// Lista de pastas, como o pendrive aberto no computador.
+const pastaIcone = '<svg class="pasta-icone" viewBox="0 0 32 26" aria-hidden="true"><path class="fundo" d="M2 5a3 3 0 0 1 3-3h7l4 4h11a3 3 0 0 1 3 3v3H2z"/><path class="frente" d="M2 11a2 2 0 0 1 2-2h24a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z"/></svg>';
 function cardPasta(e, encontrados) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'pasta-card'; b.dataset.slug = e.slug;
   b.title = e.nome;
   b.setAttribute('aria-label', 'Abrir a pasta ' + e.nome + ', ' + metaTexto(e));
   b.setAttribute('aria-haspopup', 'dialog');
-  const capa = e.capa
-    ? '<img src="' + coverUrl(e.capa) + '" srcset="' + coverSrcset(e.capa) + '" sizes="(max-width: 640px) 45vw, (max-width: 899px) 30vw, 280px" width="640" height="480" loading="lazy" decoding="async" alt="">'
-    : '<span class="pasta-inicial" aria-hidden="true">' + e.nome.charAt(0) + '</span>';
-  b.innerHTML = '<span class="pasta-capa">' + capa + '<span class="pasta-codigo">' + e.codigo + '</span></span>' +
-    '<span class="pasta-corpo"><span class="pasta-nome"></span>' +
-    (encontrados ? '<span class="pasta-selo">' + encontrados + (encontrados === 1 ? ' artista encontrado' : ' artistas encontrados') + '</span>' : '') +
-    '<span class="pasta-meta">' + metaTexto(e) + icon('chevron') + '</span></span>';
+  b.innerHTML = pastaIcone + '<span class="pasta-corpo"><span class="pasta-nome"></span><span class="pasta-meta">' +
+    (encontrados ? '<b>' + encontrados + (encontrados === 1 ? ' artista encontrado' : ' artistas encontrados') + '</b>' : metaTexto(e)) + '</span></span>';
   b.querySelector('.pasta-nome').textContent = e.nome;
   b.onclick = () => abrirGaveta(e, b, true);
   return b;

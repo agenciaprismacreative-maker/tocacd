@@ -92,7 +92,7 @@ export function paraDisplay(s: string): string {
     .replace(/[̀-ͯ]/g, '')
     .replace(/[“”«»]/g, '"')
     .replace(/[‘’`´]/g, "'")
-    .replace(/[–—]/g, '-')
+    .replace(/[\u2013\u2014]/g, '-')
     .toUpperCase();
 }
 

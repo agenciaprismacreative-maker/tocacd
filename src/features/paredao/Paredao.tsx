@@ -23,7 +23,7 @@ export const CORES: Record<Iluminacao, { cor: string; nome: string }> = {
 const ORDEM_COR: Iluminacao[] = ['ambar', 'verde', 'vermelho', 'azul', 'rgb'];
 /** Cor da iluminação como variável CSS: no modo RGB ela muda a cada quadro sem rerender. */
 const ILUM = 'var(--ilum)';
-/** Mesma cor com transparência (0–100). */
+/** Mesma cor com transparência (0 a 100). */
 const alfa = (pct: number) => `color-mix(in srgb, var(--ilum) ${pct}%, transparent)`;
 /** Matiz do RGB no instante `ms` (volta completa a cada ~9 s). */
 export const matizRgb = (ms: number) => (ms / 25) % 360;
@@ -329,7 +329,7 @@ export function Paredao() {
   const [, setRelogio] = useState(0);
   const volAntes = useRef(0.5);
 
-  // relógio da tela (tempo da faixa) — 4x por segundo basta para mm:ss
+  // relógio da tela (tempo da faixa): 4x por segundo basta para mm:ss
   useEffect(() => {
     const i = setInterval(() => setRelogio((x) => x + 1), 250);
     return () => clearInterval(i);
@@ -356,7 +356,7 @@ export function Paredao() {
     avisar(nomePasta(faixas[0].folderPath[faixas[0].folderPath.length - 1] ?? ''), `□ F${p3(pastasComMusica.indexOf(prox) + 1)}`);
   };
 
-  // ----- volume (0–40, como nos aparelhos) -----
+  // ----- volume (0 a 40, como nos aparelhos) -----
   const passoVol = Math.round(volume * PASSOS_VOL);
   const mudarVol = (d: number) => {
     // lê o volume atual da store (não do último render): num giro rápido vários passos chegam antes de redesenhar

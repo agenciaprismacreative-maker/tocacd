@@ -39,13 +39,13 @@ function normalizarEspacos(s: string): string {
 
 /** Remove assinaturas de divulgação ("@VITUSINCERO", "@VSATUALIZACOES") apenas na exibição. */
 function removerAssinaturas(s: string): string {
-  const limpo = s.replace(/\s*@[\w.]+/g, '').replace(/\s*[-–]\s*$/, '');
+  const limpo = s.replace(/\s*@[\w.]+/g, '').replace(/\s*[-\u2013]\s*$/, '');
   return limpo.trim() ? limpo : s;
 }
 
 /** Remove numeração inicial: "01 ", "01 - ", "01. ", "1-", "001_". */
 export function removerNumeracao(s: string): string {
-  const limpo = s.replace(/^\s*\d{1,4}(?:\.\d{1,3})?\s*(?:[-–.)_]\s*|\s+)/, '');
+  const limpo = s.replace(/^\s*\d{1,4}(?:\.\d{1,3})?\s*(?:[-\u2013.)_]\s*|\s+)/, '');
   return limpo.trim() ? limpo : s;
 }
 

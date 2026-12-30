@@ -2,7 +2,7 @@
 //   cartão -> assinatura (preapproval): o Mercado Pago cobra sozinho todo mês
 //   pix    -> 1 mês por pagamento (o app lembra antes de vencer)
 // Ações do app (POST JSON, com login): planos | pix | status | cartao | cancelar | conferir
-// Avisos do Mercado Pago (webhook): POST ?aviso=1  — nunca confia no aviso: busca o pagamento na API.
+// Avisos do Mercado Pago (webhook): POST ?aviso=1, nunca confia no aviso: busca o pagamento na API.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {

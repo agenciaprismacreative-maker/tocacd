@@ -91,7 +91,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
     const pronta = urlSincrona(t, linkPronto);
     if (pronta) {
       // endereço já pronto (internet, link já assinado, ou baixada já preparada no "quase no fim"):
-      // carrega na hora, sem intervalo — essencial com a tela bloqueada, senão o iPhone adormece o app
+      // carrega na hora, sem intervalo: essencial com a tela bloqueada, senão o iPhone adormece o app
       carregandoLocal = null;
       engine.load(pronta, t.id, { autoplay, startAt });
       manterLocais([t.id, proximaPreparada]);

@@ -146,7 +146,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
                 </a>
               </div>
             )}
-            <p className="text-center text-xs text-texto-2">Primeira vez? Digite seu e-mail: a conta é criada na hora. Assine para liberar o repertório. Já assinou? Use o mesmo e-mail.</p>
+            <p className="text-center text-xs text-texto-2">Primeira vez? Digite seu e-mail: a conta é criada na hora. Depois é só escolher como pagar. Já tem o app? Use o mesmo e-mail.</p>
           </form>
         )}
 
