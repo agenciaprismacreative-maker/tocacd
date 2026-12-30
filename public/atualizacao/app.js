@@ -550,4 +550,12 @@ function pintarDock() {
 }
 new IntersectionObserver(([e]) => { passouHero = e.boundingClientRect.bottom < 70; pintarDock(); }, { rootMargin: '-70px 0px 0px 0px' }).observe($('#opcoes'));
 new IntersectionObserver(([e]) => { opcoesVisiveis = e.isIntersecting; pintarDock(); }, { threshold: 0.12 }).observe($('#opcoes'));
+// Comparativo: pendrive e celular entram uma vez, quando a imagem aparece.
+const vitrine = $('.vitrine');
+if (!movimentoReduzido.matches) {
+  vitrine.classList.add('fora');
+  new IntersectionObserver(([e], obs) => {
+    if (e.isIntersecting) { vitrine.classList.remove('fora'); obs.disconnect(); }
+  }, { threshold: 0.25 }).observe(vitrine);
+}
 new IntersectionObserver(([entry]) => entry.target.classList.toggle('in-view', entry.isIntersecting), {rootMargin: '70px 0px 0px 0px'}).observe(document.querySelector('.deviceActions'));
