@@ -24,8 +24,13 @@ revoke all on public.crm_abandonos from anon, authenticated;
 insert into public.config (chave, valor) values ('abandono_ativo','nao'), ('abandono_desde', now()::text) on conflict (chave) do nothing;
 
 create function public.zap_br(z text) returns text language sql immutable set search_path to '' as $$
-  select case when length(d) in (10,11) then '55' || d else d end
-  from (select regexp_replace(coalesce(z,''), '\D', '', 'g') d) x
+  -- celular digitado sem o 9 (DDD + 8 numeros comecando de 6 a 9) ganha o 9; fixo fica como esta
+  select case
+    when n ~ '^[1-9][0-9][6-9][0-9]{7}$' then '55' || left(n,2) || '9' || right(n,8)
+    when length(n) in (10,11) then '55' || n
+    else n end
+  from (select case when length(d) in (12,13) and left(d,2) = '55' then substr(d,3) else d end n
+        from (select regexp_replace(coalesce(z,''), '\D', '', 'g') d) x) y
 $$;
 
 create function public.ja_comprou(z text) returns boolean language sql stable security definer set search_path to '' as $$
