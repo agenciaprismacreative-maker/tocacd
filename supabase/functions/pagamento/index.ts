@@ -2,8 +2,11 @@
 //   cartão -> assinatura (preapproval): o Mercado Pago cobra sozinho todo mês
 //   pix    -> 1 mês por pagamento (o app lembra antes de vencer)
 // Ações do app (POST JSON, com login): planos | pix | status | cartao | cancelar | conferir
+// Sem login (compra nova): dados | pix | cartao com { comprador }, status | estado com { chave }.
+// Nesse caminho o código de acesso só sai por e-mail depois do pagamento aprovado.
 // Avisos do Mercado Pago (webhook): POST ?aviso=1, nunca confia no aviso: busca o pagamento na API.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { chaveConfere, chaveDaCompra, lerComprador } from './visitante.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -107,7 +110,8 @@ async function enviarPurchaseCapi(opts: {
 // A Meta recusa eventos com mais de 7 dias.
 const dentroDaJanelaCapi = (quando: Date) => Date.now() - quando.getTime() < 7 * 864e5;
 
-const adm = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+const SEGREDO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const adm = createClient(Deno.env.get('SUPABASE_URL')!, SEGREDO, { auth: { persistSession: false } });
 
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const erro = (codigo: string, mensagem: string, status = 400) => json({ erro: codigo, mensagem }, status);
@@ -182,6 +186,47 @@ async function medirCompra(p: Pagamento, email: string) {
   if (!enviado) await adm.from('pagamentos').update({ capi_enviado_em: null }).eq('id', id);
 }
 
+/** Comprou sem entrar: manda o código de acesso, uma vez só, quando o pagamento é aprovado. */
+async function enviarCodigo(email: string) {
+  const { data: vez } = await adm.from('clientes').update({ codigo_pendente: false }).eq('email', email).eq('codigo_pendente', true).select('email').maybeSingle();
+  if (!vez) return;
+  const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/otp?redirect_to=${encodeURIComponent(APP + '/')}`, {
+    method: 'POST',
+    headers: { apikey: Deno.env.get('SUPABASE_ANON_KEY') ?? SEGREDO, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, create_user: true }),
+  }).catch(() => null);
+  if (res?.ok) return;
+  console.error('Código de acesso não enviado depois do pagamento', res?.status ?? 'sem resposta');
+  await adm.from('clientes').update({ codigo_pendente: true }).eq('email', email); // a próxima conferência tenta de novo
+}
+
+/** Compra nova sem login: guarda os dados e devolve o e-mail, ou a resposta de erro para a tela. */
+async function prepararVisitante(bruto: unknown): Promise<string | Response> {
+  const c = lerComprador(bruto);
+  if (typeof c === 'string') return erro('dados_invalidos', c);
+  const { data: atual, error } = await adm.from('clientes').select('nome, whatsapp, valido_ate, ativo').eq('email', c.email).maybeSingle();
+  if (error) throw error;
+  if (atual?.ativo === false) return erro('conta_bloqueada', 'Não foi possível continuar com este e-mail. Fale com a gente no WhatsApp.', 403);
+  if (atual && new Date(atual.valido_ate).getTime() > Date.now()) return jaTemAcesso();
+  if (!atual) {
+    const { error: e } = await adm.from('clientes').upsert({ email: c.email, nome: c.nome, whatsapp: c.whatsapp, valido_ate: new Date().toISOString(), origem: 'app' }, { onConflict: 'email', ignoreDuplicates: true });
+    if (e) throw e;
+    return c.email;
+  }
+  // Quem já foi cliente só troca o contato depois de entrar: aqui ninguém provou ser dono do e-mail.
+  const { data: compras } = await adm.from('pagamentos').select('id').eq('email', c.email).eq('status', 'approved').limit(1);
+  if (!compras?.length || !atual.nome || !atual.whatsapp) {
+    const { error: e } = await adm.from('clientes').update({ nome: c.nome, whatsapp: c.whatsapp }).eq('email', c.email);
+    if (e) throw e;
+  }
+  return c.email;
+}
+const jaTemAcesso = () => erro('ja_tem_acesso', 'Este e-mail já tem acesso. Entre com o código que enviamos para ele, sem pagar de novo.', 409);
+const temAcesso = async (email: string) => {
+  const { data } = await adm.from('clientes').select('valido_ate').eq('email', email).maybeSingle();
+  return !!data && new Date(data.valido_ate).getTime() > Date.now();
+};
+
 /** Pagamento aprovado -> estende o acesso (uma vez só por pagamento). */
 async function aplicar(p: Pagamento, assinatura?: string | null) {
   if (p.status === 'refunded' || p.status === 'charged_back') {
@@ -220,7 +265,10 @@ async function aplicar(p: Pagamento, assinatura?: string | null) {
   if (!email.includes('@')) return null;
   const { data, error } = await adm.rpc('aplicar_pagamento', { p_id: String(p.id), p_email: email, p_tipo: tipo, p_valor: p.transaction_amount, p_assinatura: sub });
   if (error) throw error;
-  await medirCompra(p, email).catch((e) => console.error('CAPI assinatura falhou (acesso segue normal)', e));
+  await Promise.all([
+    medirCompra(p, email).catch((e) => console.error('CAPI assinatura falhou (acesso segue normal)', e)),
+    enviarCodigo(email).catch(() => console.error('Código de acesso falhou (acesso segue normal)')),
+  ]);
   return data as string;
 }
 
@@ -302,8 +350,34 @@ Deno.serve(async (req) => {
 
     const token = (req.headers.get('Authorization') ?? '').replace('Bearer ', '');
     const { data: u } = await adm.auth.getUser(token);
-    const email = u?.user?.email?.toLowerCase();
-    if (!email) return erro('sem_login', 'Entre com seu e-mail.', 401);
+    let email = u?.user?.email?.toLowerCase() ?? '';
+    const visitante = !email;
+    if (visitante) {
+      // acompanhar a própria cobrança, provada pela chave que recebeu ao gerar
+      if (acao === 'status' && (await chaveConfere(SEGREDO, String(corpo.id ?? ''), corpo.chave))) {
+        const p = await mp<Pagamento>(`/v1/payments/${encodeURIComponent(String(corpo.id))}`);
+        await aplicar(p);
+        return json({ status: p.status, primeira: p.status === 'approved' && (await primeiraCompra(String(p.id))) });
+      }
+      if (acao === 'estado' && (await chaveConfere(SEGREDO, String(corpo.assinatura ?? ''), corpo.chave))) {
+        const { data: cli } = await adm.from('clientes').select('email').eq('assinatura_id', String(corpo.assinatura)).maybeSingle();
+        if (!cli) return json({ liberado: false });
+        const ultimo = await conferir(cli.email);
+        const liberado = !!ultimo.pagamentoId && (await temAcesso(cli.email));
+        return json({ liberado, pagamentoId: ultimo.pagamentoId, valor: ultimo.valor, primeira: liberado && (await primeiraCompra(ultimo.pagamentoId!)) });
+      }
+      if (!['dados', 'pix', 'cartao'].includes(acao) || !corpo.comprador) return erro('sem_login', 'Entre com seu e-mail.', 401);
+      if (!(valor > 0)) return erro('sem_preco', 'Assinatura indisponível no momento.', 503);
+      const r = await prepararVisitante(corpo.comprador);
+      if (typeof r !== 'string') return r;
+      email = r;
+      if (acao === 'dados') return json({ ok: true });
+      const { count } = await adm.from('pagamentos').select('id', { count: 'exact', head: true }).eq('email', email).eq('status', 'pending').gt('criado_em', new Date(Date.now() - 3600_000).toISOString());
+      if ((count ?? 0) >= 6) return erro('muitas_tentativas', 'Muitas tentativas com este e-mail. Espere um pouco ou fale com a gente no WhatsApp.', 429);
+      // pagou antes e o aviso se perdeu? Libera em vez de cobrar de novo.
+      await conferir(email);
+      if (await temAcesso(email)) return jaTemAcesso();
+    }
     if (!(valor > 0)) return erro('sem_preco', 'Assinatura indisponível no momento.', 503);
     await adm.from('clientes').upsert({ email, valido_ate: new Date().toISOString(), origem: 'app' }, { onConflict: 'email', ignoreDuplicates: true });
 
@@ -313,6 +387,9 @@ Deno.serve(async (req) => {
       if (!contato?.nome || !contato.whatsapp) {
         return erro('sem_contato', 'O app foi atualizado. Recarregue a página, ou feche e abra o app, para informar seu nome e WhatsApp.', 409);
       }
+      // quem já entrou não precisa de código
+      const { error: e } = await adm.from('clientes').update({ codigo_pendente: visitante }).eq('email', email);
+      if (e) throw e;
     }
 
     if (acao === 'pix') {
@@ -332,7 +409,7 @@ Deno.serve(async (req) => {
       });
       await adm.from('pagamentos').upsert({ id: String(p.id), email, tipo: 'pix', status: p.status, valor, ...atribuicaoLimpa(corpo.atribuicao), medicao_aceita: medicaoAceita(corpo.atribuicao) });
       const t = p.point_of_interaction?.transaction_data;
-      return json({ id: String(p.id), copiaECola: t?.qr_code, qrBase64: t?.qr_code_base64, expira: expira.toISOString(), valor });
+      return json({ id: String(p.id), ...(visitante ? { chave: await chaveDaCompra(SEGREDO, String(p.id)) } : {}), copiaECola: t?.qr_code, qrBase64: t?.qr_code_base64, expira: expira.toISOString(), valor });
     }
 
     if (acao === 'status') {
@@ -369,7 +446,7 @@ Deno.serve(async (req) => {
         }),
       });
       await adm.from('clientes').update({ assinatura_id: s.id, assinatura_status: 'pending', ...atribuicaoLimpa(corpo.atribuicao), medicao_aceita: medicaoAceita(corpo.atribuicao) }).eq('email', email);
-      return json({ link: s.init_point });
+      return json({ link: s.init_point, ...(visitante ? { assinatura: s.id, chave: await chaveDaCompra(SEGREDO, s.id) } : {}) });
     }
 
     if (acao === 'cancelar') {

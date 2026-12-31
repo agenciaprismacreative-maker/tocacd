@@ -3,10 +3,9 @@ import { motion } from 'framer-motion';
 import { Loader2, Smartphone } from 'lucide-react';
 import { config } from '@/lib/config';
 import { Planos } from './Planos';
-import { guardarContatoPendente, mascararWhatsapp, normalizarWhatsapp } from './checkout';
 import { ErroServidor, confirmarCodigo, entrarNoServidor, pedirCodigo, token, useConta } from './conta';
 
-type Faltando = { nome?: string; whats?: string; email?: string };
+type Faltando = { email?: string };
 
 interface AparelhoConta {
   aparelho_id: string;
@@ -14,15 +13,11 @@ interface AparelhoConta {
   ultimo_acesso: string;
 }
 
-/** Cadastro (nome, WhatsApp e e-mail) ou entrada só com e-mail: recebe um código de 6 dígitos e confirma. */
+/** Entrada de quem já tem acesso: recebe um código de 6 dígitos no e-mail. Quem é novo vai para a compra. */
 export function ContaScreen({ aviso }: { aviso?: string | null }) {
   const [etapa, setEtapa] = useState<'email' | 'codigo' | 'aparelhos' | 'plano'>(useConta.getState().sessao ? 'aparelhos' : 'email');
   const [email, setEmail] = useState(useConta.getState().email ?? '');
   const [codigo, setCodigo] = useState('');
-  // aparelho que já entrou uma vez abre em "Já tenho conta"
-  const [novo, setNovo] = useState(!useConta.getState().email && !aviso);
-  const [nome, setNome] = useState('');
-  const [whats, setWhats] = useState('');
   const [faltando, setFaltando] = useState<Faltando>({});
   const limparFalta = (c: keyof Faltando) => setFaltando((f) => ({ ...f, [c]: undefined }));
   const [erro, setErro] = useState<string | null>(aviso ?? null);
@@ -71,22 +66,11 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planosAbertos]);
 
-  /** Confere os campos da tela, mostra o erro em cada um e leva ao primeiro. Guarda o contato até o código confirmar. */
   const dadosOk = () => {
-    const zap = normalizarWhatsapp(whats);
-    const f: Faltando = {
-      nome: novo && nome.trim().length < 2 ? 'Digite seu nome.' : undefined,
-      whats: novo && !zap ? 'Confira o número com DDD.' : undefined,
-      email: /^\S+@\S+\.\S+$/.test(email.trim()) ? undefined : 'Digite um e-mail válido.',
-    };
-    setFaltando(f);
-    const alvo = f.nome ? 'jr-nome' : f.whats ? 'jr-whats' : f.email ? 'jr-email' : null;
-    if (alvo) {
-      document.getElementById(alvo)?.focus();
-      return false;
-    }
-    if (novo) guardarContatoPendente({ email, nome: nome.trim(), whatsapp: zap! });
-    return true;
+    const falta = /^\S+@\S+\.\S+$/.test(email.trim()) ? undefined : 'Digite um e-mail válido.';
+    setFaltando({ email: falta });
+    if (falta) document.getElementById('jr-email')?.focus();
+    return !falta;
   };
 
   const enviarEmail = async (e: React.FormEvent) => {
@@ -141,7 +125,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
   return (
     <div className="carbono relative flex min-h-full items-center justify-center overflow-hidden px-6 pb-safe pt-safe">
       <div className="pointer-events-none absolute left-1/2 top-[30%] h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-ciano/20 blur-[100px]" />
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="relative w-full max-w-sm py-10">
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className={`relative w-full py-10 ${etapa === 'plano' ? 'max-w-[880px]' : 'max-w-sm'}`}>
         <div className="mb-7 flex flex-col items-center text-center">
           <img src="/favicon.svg" alt="" className="h-16 w-16 drop-shadow-[0_0_30px_rgba(24,184,242,0.45)]" />
           <h1 className="mt-3 font-display text-2xl uppercase tracking-wide">
@@ -152,18 +136,8 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
 
         {etapa === 'email' && (
           <form onSubmit={enviarEmail} className="space-y-4" noValidate>
-            <h2 className="text-center text-xl font-extrabold text-white">{novo ? 'Crie sua conta' : 'Entre na sua conta'}</h2>
-            {novo && (
-              <>
-                <Campo id="jr-nome" rotulo="Seu nome" erro={faltando.nome}>
-                  <input id="jr-nome" value={nome} onChange={(e) => { setNome(e.target.value); limparFalta('nome'); }} autoComplete="name" autoCapitalize="words" enterKeyHint="next" maxLength={120} placeholder="Nome e sobrenome" aria-invalid={!!faltando.nome} aria-describedby="jr-nome-erro" className={campo} />
-                </Campo>
-                <Campo id="jr-whats" rotulo="Seu WhatsApp" erro={faltando.whats}>
-                  <input id="jr-whats" type="tel" inputMode="tel" value={whats} onChange={(e) => { setWhats(mascararWhatsapp(e.target.value)); limparFalta('whats'); }} autoComplete="tel-national" enterKeyHint="next" maxLength={20} placeholder="(84) 99999-0000" aria-invalid={!!faltando.whats} aria-describedby="jr-whats-erro" className={campo} />
-                </Campo>
-              </>
-            )}
-            <Campo id="jr-email" rotulo="Seu e-mail" erro={faltando.email} ajuda="O código de acesso chega nele.">
+            <h2 className="text-center text-xl font-extrabold text-white">Entre na sua conta</h2>
+            <Campo id="jr-email" rotulo="Seu e-mail" erro={faltando.email} ajuda="Use o e-mail da compra. O código de acesso chega nele.">
               <input id="jr-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" enterKeyHint="done" value={email} onChange={(e) => { setEmail(e.target.value); limparFalta('email'); }} placeholder="voce@email.com" aria-invalid={!!faltando.email} aria-describedby="jr-email-erro jr-email-ajuda" className={campo} />
             </Campo>
             {erro && <Erro texto={erro} />}
@@ -186,9 +160,8 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
                 </a>
               </div>
             )}
-            {novo && <p className="text-center text-[13px] leading-snug text-texto-2">Podemos te chamar no WhatsApp sobre este pedido e para dar suporte. <a href="/privacidade/" target="_blank" rel="noopener" className="text-ciano-brilho underline underline-offset-2">Privacidade</a></p>}
-            <button type="button" onClick={() => { setNovo(!novo); setFaltando({}); setErro(null); }} className="flex min-h-11 w-full items-center justify-center text-sm font-semibold text-ciano-brilho underline underline-offset-4">
-              {novo ? 'Já tenho conta' : 'Primeira vez? Criar conta'}
+            <button type="button" onClick={() => useConta.setState({ mostrarPlanos: true })} className="flex min-h-11 w-full items-center justify-center text-sm font-semibold text-ciano-brilho underline underline-offset-4">
+              Primeira vez? Quero meu acesso
             </button>
           </form>
         )}
@@ -216,7 +189,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
               Entrar
             </button>
             <button type="button" onClick={() => { setEtapa('email'); setCodigo(''); setErro(null); }} className="btn-sec h-12 w-full">
-              Corrigir dados ou pedir outro código
+              Corrigir e-mail ou pedir outro código
             </button>
           </form>
         )}

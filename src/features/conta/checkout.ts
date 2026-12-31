@@ -89,4 +89,24 @@ export function lerContatoPendente(email: string, agora = Date.now()): ContatoPe
   }
 }
 
+/** Compra no cartão feita sem entrar na conta: o Mercado Pago pode voltar em outra aba. */
+const CHAVE_VISITANTE = 'jr-compra-visitante';
+export interface CompraVisitante {
+  email: string;
+  assinatura: string;
+  chave: string;
+}
+export function guardarCompraVisitante(c: CompraVisitante) {
+  localStorage.setItem(CHAVE_VISITANTE, JSON.stringify({ ...c, em: Date.now() }));
+}
+export function lerCompraVisitante(agora = Date.now()): CompraVisitante | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CHAVE_VISITANTE) ?? 'null') as (CompraVisitante & { em: number }) | null;
+    return c && c.email && c.chave && agora - c.em < PRAZO ? c : null;
+  } catch {
+    return null;
+  }
+}
+export const limparCompraVisitante = () => localStorage.removeItem(CHAVE_VISITANTE);
+
 export const limparContatoPendente = () => localStorage.removeItem(CHAVE_CONTATO);

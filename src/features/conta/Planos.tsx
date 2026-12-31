@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, CreditCard, Loader2, QrCode, ShieldCheck, X } from 'lucide-react';
-import { ErroServidor, buscarContato, confirmarCodigo, entrarNoServidor, erroDeConta, pagamento, pedirCodigo, salvarContato, useConta } from './conta';
-import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarContatoPendente, guardarInicio, lerInicio, mostrarWhatsapp, normalizarWhatsapp, lerContatoPendente, mascararWhatsapp } from './checkout';
+import { ErroServidor, buscarContato, confirmarCodigo, entrarNoServidor, erroDeConta, pagamento, pagamentoVisitante, pedirCodigo, salvarContato, useConta } from './conta';
+import { acessoAtivo, acessoAumentou, contaDoToken, emailDoToken, guardarCompraVisitante, guardarContatoPendente, guardarInicio, lerCompraVisitante, lerInicio, limparCompraVisitante, mostrarWhatsapp, normalizarWhatsapp, lerContatoPendente, mascararWhatsapp } from './checkout';
 
 interface Pix {
   id: string;
+  /** Só na compra sem entrar na conta: prova que a cobrança é desta tela. */
+  chave?: string;
   copiaECola: string;
   qrBase64: string;
   expira: string;
@@ -65,15 +67,15 @@ function Campo({ id, rotulo, erro, ajuda, children }: { id: string; rotulo: stri
   );
 }
 
-/** Onde a pessoa está: primeiro os dados, depois o pagamento. */
-function Passos({ atual }: { atual: 1 | 2 }) {
+/** Onde a pessoa está: dados, pagamento e, por fim, o acesso. */
+function Passos({ atual }: { atual: 1 | 2 | 3 }) {
   return (
-    <ol className="flex items-center gap-3 text-[15px] font-extrabold">
-      {(['Seus dados', 'Pagamento'] as const).map((nome, i) => {
+    <ol className="flex items-center gap-2 text-[13px] font-extrabold min-[400px]:text-[15px]">
+      {(['Dados', 'Pagamento', 'Acesso'] as const).map((nome, i) => {
         const n = i + 1;
         return (
-          <li key={nome} aria-current={n === atual ? 'step' : undefined} className={`flex items-center gap-2 ${n === atual ? 'text-white' : 'text-texto-2'}`}>
-            {i > 0 && <span aria-hidden className="mr-1 h-px w-5 bg-[#24506C]" />}
+          <li key={nome} aria-current={n === atual ? 'step' : undefined} className={`flex items-center gap-1.5 whitespace-nowrap ${n === atual ? 'text-white' : 'text-texto-2'}`}>
+            {i > 0 && <span aria-hidden className="mr-0.5 h-px w-3 bg-[#24506C] min-[400px]:w-5" />}
             <span aria-hidden className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm ${n <= atual ? 'bg-ciano-brilho text-black' : 'border border-[#24506C]'}`}>
               {n < atual ? <Check size={16} /> : n}
             </span>
@@ -130,8 +132,13 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
   const [contatoPronto, setContatoPronto] = useState<boolean | null>(null);
   const [faltando, setFaltando] = useState<{ nome?: string; whats?: string; email?: string }>({});
   const uid = useId();
-  // o pagamento só aparece depois dos dados: dados, código do e-mail, pagamento
-  const passo = !logado ? (codigoEnviado ? 'codigo' : 'dados') : contatoPronto === null ? 'carregando' : contatoPronto ? 'pagar' : 'dados';
+  // compra nova: dados conferidos, já pode pagar sem código
+  const [dadosProntos, setDadosProntos] = useState(false);
+  // pagou sem entrar na conta: falta só o código que chegou no e-mail
+  const [pagou, setPagou] = useState(false);
+  const comprador = () => ({ nome: nome.trim(), whatsapp: normalizarWhatsapp(whats), email: email.trim().toLowerCase() });
+  // compra nova: dados, pagamento, código. Quem já tem conta entra primeiro.
+  const passo = !logado ? (codigoEnviado ? 'codigo' : dadosProntos && !soEntrar ? 'pagar' : 'dados') : contatoPronto === null ? 'carregando' : contatoPronto ? 'pagar' : 'dados';
 
   // quem já informou não digita de novo
   useEffect(() => {
@@ -168,7 +175,27 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     return !qual;
   };
 
-  /** Etapa 1: guarda os dados. Sem conta, manda o código para o e-mail; com conta, segue para o pagamento. */
+  /** Este e-mail já tem acesso: não cobra de novo, manda entrar. */
+  const jaCliente = (e: unknown) => {
+    if (!(e instanceof ErroServidor) || e.codigo !== 'ja_tem_acesso') return false;
+    setDadosProntos(false);
+    setSoEntrar(true);
+    setAviso('Este e-mail já tem acesso ao JR Player. Entre com o código, sem pagar de novo.');
+    return true;
+  };
+
+  /** Pagamento aprovado sem conta aberta: o servidor já mandou o código para o e-mail. */
+  const pedirCodigoDaCompra = () => {
+    limparCompraVisitante();
+    setPix(null);
+    setErro(null);
+    setAviso(null);
+    setAguardandoCartao(false);
+    setPagou(true);
+    setCodigoEnviado(true);
+  };
+
+  /** Etapa 1: guarda os dados e segue para o pagamento. Só "Já tenho conta" pede o código antes. */
   const continuarDados = async () => {
     if (!dadosOk()) return;
     setOcupado('dados');
@@ -179,18 +206,23 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         setContatoPronto(true);
         return;
       }
-      if (!soEntrar) guardarContatoPendente({ email, nome: nome.trim(), whatsapp: normalizarWhatsapp(whats)! });
+      if (!soEntrar) {
+        await pagamentoVisitante('dados', { comprador: comprador() });
+        guardarContatoPendente({ email, nome: nome.trim(), whatsapp: normalizarWhatsapp(whats)! });
+        setDadosProntos(true);
+        return;
+      }
       const falha = await pedirCodigo(email);
       if (falha) setErro(falha);
       else setCodigoEnviado(true);
     } catch (e) {
-      setErro((e as Error).message);
+      if (!jaCliente(e)) setErro((e as Error).message);
     } finally {
       setOcupado(null);
     }
   };
 
-  /** Etapa 2: confirma o código. Quem já tem acesso não vê cobrança. */
+  /** Confirma o código: depois do pagamento na compra nova, ou para entrar em quem já tem conta. */
   const enviarCodigo = async () => {
     if (codigo.length < 6) return;
     setOcupado('dados');
@@ -201,7 +233,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       setCodigo('');
       setCodigoEnviado(false);
       await entrarNoServidor();
-      setSucesso('acesso');
+      setSucesso(pagou ? 'pagamento' : 'acesso');
     } catch (e) {
       if (e instanceof ErroServidor && e.codigo === 'vencido') return; // sem acesso ainda: segue para o pagamento
       // limite de aparelhos ou conta bloqueada: a tela de entrada resolve
@@ -213,6 +245,14 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     } finally {
       setOcupado(null);
     }
+  };
+  const pedirOutroCodigo = async () => {
+    setOcupado('dados');
+    setErro(null);
+    const falha = await pedirCodigo(email);
+    setOcupado(null);
+    if (falha) setErro(falha);
+    else setAviso('Enviamos outro código. Use sempre o mais recente.');
   };
   const validoAte = useConta((s) => s.validoAte);
   const ativo = useConta((s) => s.plano === 'pago') && logado && acessoAtivo(validoAte);
@@ -256,7 +296,9 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       // margem depois do vencimento: quem pagou no último minuto ainda é conferido
       if (Date.now() > new Date(pix.expira).getTime() + 3 * 60_000) { clearInterval(t); return; }
       try {
-        const r = await pagamento<{ status: string; primeira?: boolean }>('status', { id: pix.id });
+        const r = pix.chave
+          ? await pagamentoVisitante<{ status: string; primeira?: boolean }>('status', { id: pix.id, chave: pix.chave })
+          : await pagamento<{ status: string; primeira?: boolean }>('status', { id: pix.id });
         if (r.status === 'approved') {
           clearInterval(t);
           const chave = 'jr_purchase_app_' + pix.id;
@@ -265,7 +307,8 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             localStorage.setItem(chave, '1');
             track('Purchase', { value: pix.valor, currency: 'BRL', content_name: 'Assinatura JR Player', content_type: 'product' }, { eventId: 'purchase_app_' + pix.id, transactionId: pix.id });
           }
-          setSucesso('pagamento');
+          if (pix.chave) pedirCodigoDaCompra();
+          else setSucesso('pagamento');
         }
       } catch {
         /* tenta de novo */
@@ -280,17 +323,30 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     if (!aguardandoCartao) return;
     const f = () => document.visibilityState === 'visible' && void conferir(true);
     document.addEventListener('visibilitychange', f);
-    return () => document.removeEventListener('visibilitychange', f);
+    // compra sem conta: o Mercado Pago leva alguns segundos, confere sozinho por uns 3 minutos
+    let vezes = 0;
+    const t = logado ? undefined : setInterval(() => {
+      if (++vezes > 22) return clearInterval(t);
+      if (document.visibilityState === 'visible') void conferir(true, true);
+    }, 8000);
+    return () => { document.removeEventListener('visibilitychange', f); clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aguardandoCartao]);
 
   // voltou do checkout do cartão (?assinatura=1): confere a liberação sem esperar toque
   const retornoConferido = useRef(false);
   useEffect(() => {
-    if (retornoConferido.current || !sessao) return;
+    if (retornoConferido.current) return;
     if (!sessionStorage.getItem('jr-assinatura-retorno')) return;
+    const compra = sessao ? null : lerCompraVisitante();
+    if (!sessao && !compra) return;
     retornoConferido.current = true;
     sessionStorage.removeItem('jr-assinatura-retorno');
+    if (compra) {
+      const c = lerContatoPendente(compra.email);
+      setEmail(compra.email);
+      if (c) { setNome(c.nome); setWhats(mostrarWhatsapp(c.whatsapp)); setDadosProntos(true); }
+    }
     setAguardandoCartao(true);
     void conferir(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -305,11 +361,12 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     setAviso(null);
     track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'pix' });
     try {
+      if (!logado) return setPix(await pagamentoVisitante<Pix>('pix', { comprador: comprador(), atribuicao: atribuicao() }));
       if (jaPago(await pagamento<Conferencia>('conferir'))) return setSucesso('acesso');
       await salvarContato(nome, normalizarWhatsapp(whats)!);
       setPix(await pagamento<Pix>('pix', { atribuicao: atribuicao() }));
     } catch (e) {
-      setErro((e as Error).message);
+      if (!jaCliente(e)) setErro((e as Error).message);
     } finally {
       setOcupado(null);
     }
@@ -323,6 +380,14 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     const janela = window.open('', '_blank');
     track('AddPaymentInfo', { value: preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', payment_type: 'cartao' });
     try {
+      if (!logado) {
+        const r = await pagamentoVisitante<{ link: string; assinatura: string; chave: string }>('cartao', { comprador: comprador(), atribuicao: atribuicao() });
+        guardarCompraVisitante({ email: comprador().email, assinatura: r.assinatura, chave: r.chave });
+        setAguardandoCartao(true);
+        if (janela) janela.location.href = r.link;
+        else (window.top ?? window).location.href = r.link;
+        return;
+      }
       const antes = await pagamento<Conferencia>('conferir');
       if (jaPago(antes)) {
         janela?.close();
@@ -336,17 +401,30 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       else (window.top ?? window).location.href = r.link; // na página de venda esta tela fica numa janela interna
     } catch (e) {
       janela?.close();
-      setErro((e as Error).message);
+      if (!jaCliente(e)) setErro((e as Error).message);
     } finally {
       setOcupado(null);
     }
   };
 
-  const conferir = async (silencioso = false) => {
-    setOcupado('conferir');
-    setErro(null);
-    setAviso(null);
+  const conferir = async (silencioso = false, deFundo = false) => {
+    if (!deFundo) { setOcupado('conferir'); setErro(null); setAviso(null); }
     try {
+      if (!logado) {
+        const compra = lerCompraVisitante();
+        if (!compra) return;
+        const c = await pagamentoVisitante<{ liberado: boolean; pagamentoId?: string | null; valor?: number; primeira?: boolean }>('estado', { assinatura: compra.assinatura, chave: compra.chave });
+        if (!c.liberado) {
+          if (!deFundo) setAviso('Pagamento ainda não confirmado. Se você já pagou, pode levar alguns minutos. Se não pagou, é só escolher como quer pagar.');
+          return;
+        }
+        const chave = 'jr_purchase_app_' + c.pagamentoId;
+        if (c.primeira && !localStorage.getItem(chave)) {
+          localStorage.setItem(chave, '1');
+          track('Purchase', { value: c.valor ?? preco ?? 35.9, currency: 'BRL', content_name: 'Assinatura JR Player', content_type: 'product' }, { eventId: 'purchase_app_' + c.pagamentoId, transactionId: c.pagamentoId });
+        }
+        return pedirCodigoDaCompra();
+      }
       const r = await pagamento<Conferencia>('conferir');
       if (r.assinatura) useConta.setState({ assinatura: r.assinatura });
       const inicio = lerInicio(contaDoToken(useConta.getState().sessao?.access));
@@ -398,7 +476,9 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
     ? { rotulo: 'Acesso ativo', titulo: 'Esta conta já tem acesso', texto: 'Você não precisa pagar de novo. É só abrir o app.' }
     : ativo && validoAte
     ? { rotulo: 'Renovar acesso', titulo: 'Garanta mais um mês', texto: `Seu acesso vale até ${data(validoAte)}. O novo mês soma a partir dessa data.` }
-    : { rotulo: 'Falta pouco', titulo: 'Seu JR Player está quase pronto', texto: 'Pague e o app libera na hora no seu celular ou tablet.' };
+    : pagou
+    ? { rotulo: 'Pagamento aprovado', titulo: 'Agora é só entrar', texto: 'Digite o código que enviamos para o seu e-mail e o app abre.' }
+    : { rotulo: 'Falta pouco', titulo: 'Seu JR Player está quase pronto', texto: 'Preencha seus dados, realize o pagamento e em seguida seu acesso será liberado.' };
   // Na janela: cabeçalho fixo e só o corpo rola. Na tela de entrada: fluxo normal.
   const naJanela = !!onFechar;
   const valorPlano = preco ? reais(preco) : 'R$ 35,90';
@@ -447,7 +527,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
       ) : !pix ? (
         <div className="mt-7 grid gap-6 min-[720px]:grid-cols-[minmax(0,1fr)_320px] min-[720px]:gap-8">
           <section aria-label="Pagamento">
-            <Passos atual={passo === 'pagar' ? 2 : 1} />
+            <Passos atual={pagou ? 3 : passo === 'pagar' ? 2 : 1} />
             {passo === 'carregando' && (
               <p role="status" className="mt-6 flex items-center gap-2 text-sm text-texto-2"><Loader2 size={16} className="animate-spin" aria-hidden /> Carregando seus dados…</p>
             )}
@@ -467,10 +547,10 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                   <p className="text-sm text-texto-2">E-mail da conta: <b className="break-all text-white">{emailConta}</b></p>
                 ) : (
                   <>
-                    <Campo id={`${uid}email`} rotulo="Seu e-mail" erro={faltando.email} ajuda="O código de acesso chega nele.">
+                    <Campo id={`${uid}email`} rotulo="Seu e-mail" erro={faltando.email} ajuda={soEntrar ? 'O código para entrar chega nele.' : 'Depois do pagamento, seu código de acesso chega nele.'}>
                       <input id={`${uid}email`} value={email} onChange={(e) => { setEmail(e.target.value); setFaltando((f) => ({ ...f, email: undefined })); }} type="email" inputMode="email" autoComplete="email" autoCapitalize="off" enterKeyHint="done" placeholder="voce@email.com" aria-invalid={!!faltando.email} aria-describedby={`${uid}email-info`} className={CAMPO} />
                     </Campo>
-                    <button type="button" onClick={() => { setSoEntrar(!soEntrar); setFaltando({}); setErro(null); }} className="min-h-11 text-sm font-semibold text-ciano-brilho underline underline-offset-4">
+                    <button type="button" onClick={() => { setSoEntrar(!soEntrar); setFaltando({}); setErro(null); setAviso(null); }} className="min-h-11 text-sm font-semibold text-ciano-brilho underline underline-offset-4">
                       {soEntrar ? 'Primeira vez? Criar conta' : 'Já tenho conta'}
                     </button>
                   </>
@@ -483,21 +563,27 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                 <Campo id={`${uid}codigo`} rotulo="Código do e-mail">
                   <input id={`${uid}codigo`} autoFocus value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" placeholder="000000" className={`${CAMPO} text-center font-mono tracking-[0.4em]`} />
                 </Campo>
-                <button type="button" onClick={() => { setCodigoEnviado(false); setCodigo(''); setErro(null); }} className="min-h-11 text-sm font-semibold text-ciano-brilho underline underline-offset-4">
-                  Corrigir dados ou pedir outro código
-                </button>
+                {pagou ? (
+                  <button type="button" disabled={!!ocupado} onClick={() => void pedirOutroCodigo()} className="min-h-11 text-sm font-semibold text-ciano-brilho underline underline-offset-4 disabled:opacity-50">
+                    Não chegou? Enviar outro código
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => { setCodigoEnviado(false); setCodigo(''); setErro(null); }} className="min-h-11 text-sm font-semibold text-ciano-brilho underline underline-offset-4">
+                    Corrigir dados ou pedir outro código
+                  </button>
+                )}
               </form>
             )}
             {passo === 'pagar' && (
             <>
             <div className="mt-5 flex items-start justify-between gap-3 border-b border-[#1B3A50] pb-4 text-sm leading-relaxed">
-              <p className="min-w-0 text-texto-2"><b className="block break-words text-white">{nome}</b>{whats}</p>
-              <button type="button" disabled={!!ocupado} onClick={() => setContatoPronto(false)} className="min-h-11 shrink-0 px-1 font-semibold text-ciano-brilho underline underline-offset-4 disabled:opacity-50">Editar</button>
+              <p className="min-w-0 text-texto-2"><b className="block break-words text-white">{nome}</b>{whats}{!logado && <><br /><span className="break-all">{email.trim().toLowerCase()}</span></>}</p>
+              <button type="button" disabled={!!ocupado} onClick={() => { setContatoPronto(false); setDadosProntos(false); }} className="min-h-11 shrink-0 px-1 font-semibold text-ciano-brilho underline underline-offset-4 disabled:opacity-50">Editar</button>
             </div>
             <h3 className="mt-5 text-[17px] font-extrabold leading-snug tracking-tight text-white">Como você quer pagar?</h3>
-            {metodo === 'cartao' && emailConta && (
+            {metodo === 'cartao' && (emailConta || email.trim()) && (
               <p className="mt-3 text-sm leading-relaxed text-texto-2">
-                No Mercado Pago, use este mesmo e-mail: <b className="break-all text-white">{emailConta}</b>. Com outro e-mail o pagamento pode ser recusado.
+                No Mercado Pago, use este mesmo e-mail: <b className="break-words text-white">{emailConta || email.trim().toLowerCase()}</b>. Com outro e-mail o pagamento pode ser recusado.
               </p>
             )}
             <div role="radiogroup" aria-label="Método de pagamento" className="mt-4 space-y-3">
@@ -567,11 +653,11 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             <p className="rotulo text-ciano-brilho">Seu plano</p>
             <h4 className="mt-1.5 text-[17px] font-extrabold tracking-tight text-white">JR Player · plano mensal</h4>
             <div className="mt-4 flex items-start justify-between gap-4 text-sm leading-relaxed text-texto-2">
-              <span>{passo !== 'pagar' ? 'Cartão ou Pix' : metodo === 'cartao' ? 'Cartão, renova todo mês' : 'Pix, vale por 1 mês'}</span>
+              <span>{pagou ? 'Acesso liberado' : passo !== 'pagar' ? 'Cartão ou Pix' : metodo === 'cartao' ? 'Cartão, renova todo mês' : 'Pix, vale por 1 mês'}</span>
               <span className="whitespace-nowrap">{valorPlano}/mês</span>
             </div>
             <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-4 text-base font-extrabold text-white">
-              <span>Total hoje</span>
+              <span>{pagou ? 'Pago' : 'Total hoje'}</span>
               <span>{valorPlano}</span>
             </div>
 
@@ -595,18 +681,18 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
             ) : (
               <button type="submit" form={`${uid}form`} disabled={!!ocupado || passo === 'carregando' || (passo === 'codigo' && codigo.length < 6)} className={VERDE}>
                 {ocupado === 'dados' && <Loader2 size={20} className="shrink-0 animate-spin" aria-hidden />}
-                {passo === 'codigo' ? 'Confirmar código' : 'Continuar para o pagamento'}
+                {passo === 'codigo' ? (pagou ? 'Entrar no JR Player' : 'Confirmar código') : soEntrar && !logado ? 'Receber código' : 'Continuar para o pagamento'}
               </button>
             )}
             </div>
 
-            <p className="mt-3 text-[13px] leading-relaxed text-texto-2">
+            {!pagou && <p className="mt-3 text-[13px] leading-relaxed text-texto-2">
               Ao pagar, você aceita os{' '}
               <a href="/termos/" target="_blank" rel="noopener" className="text-ciano-brilho underline underline-offset-2">Termos de Uso</a>{' '}
               e a{' '}
               <a href="/privacidade/" target="_blank" rel="noopener" className="text-ciano-brilho underline underline-offset-2">Política de Privacidade</a>.
-            </p>
-            <SeloPagamentoSeguro />
+            </p>}
+            {!pagou && <SeloPagamentoSeguro />}
             <a
               href="https://wa.me/5584999250865"
               target="_blank"
@@ -619,7 +705,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
         </div>
       ) : (
         <div className="mx-auto mt-6 max-w-md space-y-4 text-center">
-          <p className="text-[15px] leading-relaxed text-texto-2">Valor: <strong className="text-white">{reais(pix.valor)}</strong>. Assim que aprovar, o acesso libera automaticamente.</p>
+          <p className="text-[15px] leading-relaxed text-texto-2">Valor: <strong className="text-white">{reais(pix.valor)}</strong>. {pix.chave ? 'Assim que aprovar, seu código de acesso chega no e-mail.' : 'Assim que aprovar, o acesso libera automaticamente.'}</p>
           <div className="flex flex-col items-center gap-4">
             <img src={`data:image/png;base64,${pix.qrBase64}`} alt="QR Code do Pix" width={220} height={220} className="h-[200px] w-[200px] rounded-2xl bg-white p-3 md:h-[220px] md:w-[220px]" />
             <button onClick={copiar} className="order-first flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-4 text-[17px] font-extrabold text-[#04120a] transition hover:brightness-110 md:order-none">

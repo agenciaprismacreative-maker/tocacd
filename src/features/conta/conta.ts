@@ -295,8 +295,13 @@ export function comprasLink<T>(acao: 'pedidos' | 'enviado', dados: Record<string
   return chamarFuncao<T>('link', acao, dados);
 }
 
-async function chamarFuncao<T>(funcao: string, acao: string, dados: Record<string, unknown>): Promise<T> {
-  const t = await token();
+/** Compra nova, sem entrar na conta: o código de acesso chega por e-mail depois do pagamento. */
+export function pagamentoVisitante<T>(acao: string, dados: Record<string, unknown> = {}): Promise<T> {
+  return chamarFuncao<T>('pagamento', acao, dados, config.supabaseKey);
+}
+
+async function chamarFuncao<T>(funcao: string, acao: string, dados: Record<string, unknown>, semConta?: string): Promise<T> {
+  const t = semConta ?? (await token());
   if (!t) throw new ErroServidor('sem_login', 'Entre com seu e-mail.', 401);
   const res = await fetch(`${config.supabaseUrl}/functions/v1/${funcao}`, {
     method: 'POST',
