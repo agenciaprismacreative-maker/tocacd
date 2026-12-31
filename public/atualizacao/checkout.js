@@ -129,6 +129,10 @@ function whatsValido(valor) {
   if (n.length > 11 && n.startsWith('55')) n = n.slice(2);
   return n.length === 10 || n.length === 11;
 }
+// Na compra o número precisa do 9: é nele que o cliente recebe o link.
+function celularValido(valor) {
+  return /^[1-9][1-9]9\d{8}$/.test(mascaraWhats(valor).replace(/\D/g, ''));
+}
 function ligarMascaraWhats(input) {
   input.value = mascaraWhats(input.value);
   input.addEventListener('input', () => {
@@ -379,9 +383,9 @@ function abrirCheckout(whatsappPreenchido = '') {
   const validarNome = (focar) => nomeEl.value.trim().length >= 2
     ? (limparErro(nomeEl, erroNome), true)
     : marcarErro(nomeEl, erroNome, 'Informe seu nome para continuar.', focar);
-  const validarWhats = (focar) => whatsValido(whatsEl.value)
+  const validarWhats = (focar) => celularValido(whatsEl.value)
     ? (limparErro(whatsEl, erroWhats), true)
-    : marcarErro(whatsEl, erroWhats, 'Informe o WhatsApp com DDD, por exemplo (84) 99999-0000.', focar);
+    : marcarErro(whatsEl, erroWhats, 'Confira o número com DDD e o 9, por exemplo (84) 99999-0000.', focar);
   const validarEmail = (focar) => {
     const email = emailEl.value.trim();
     return !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
