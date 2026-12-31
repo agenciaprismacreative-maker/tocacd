@@ -332,7 +332,7 @@ function abrirCheckout(whatsappPreenchido = '') {
               <div>
                 <label for="jr-whats">Seu WhatsApp</label>
                 <input id="jr-whats" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" placeholder="(84) 99999-0000" value="${esc(whatsappPreenchido)}" aria-describedby="jr-ajuda-whats jr-erro-whats">
-                <p class="ajuda" id="jr-ajuda-whats">Com DDD. O link vai para ele.</p>
+                <p class="ajuda" id="jr-ajuda-whats">Com DDD. O link vai para ele. Podemos te chamar no WhatsApp sobre este pedido.</p>
                 <p class="erro-campo" id="jr-erro-whats" role="alert"></p>
               </div>
               <div class="campo-largo">

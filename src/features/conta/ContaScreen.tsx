@@ -186,7 +186,7 @@ export function ContaScreen({ aviso }: { aviso?: string | null }) {
                 </a>
               </div>
             )}
-            {novo && <p className="text-center text-[13px] leading-snug text-texto-2">Usamos seu WhatsApp para avisar sobre a compra e dar suporte. <a href="/privacidade/" target="_blank" rel="noopener" className="text-ciano-brilho underline underline-offset-2">Privacidade</a></p>}
+            {novo && <p className="text-center text-[13px] leading-snug text-texto-2">Podemos te chamar no WhatsApp sobre este pedido e para dar suporte. <a href="/privacidade/" target="_blank" rel="noopener" className="text-ciano-brilho underline underline-offset-2">Privacidade</a></p>}
             <button type="button" onClick={() => { setNovo(!novo); setFaltando({}); setErro(null); }} className="flex min-h-11 w-full items-center justify-center text-sm font-semibold text-ciano-brilho underline underline-offset-4">
               {novo ? 'Já tenho conta' : 'Primeira vez? Criar conta'}
             </button>

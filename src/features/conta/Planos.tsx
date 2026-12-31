@@ -458,7 +458,7 @@ export function Planos({ onPago, onFechar }: { onPago?: () => void; onFechar?: (
                     <Campo id={`${uid}nome`} rotulo="Seu nome" erro={faltando.nome}>
                       <input id={`${uid}nome`} value={nome} onChange={(e) => { setNome(e.target.value); setFaltando((f) => ({ ...f, nome: undefined })); }} autoComplete="name" autoCapitalize="words" enterKeyHint="next" maxLength={120} placeholder="Nome e sobrenome" aria-invalid={!!faltando.nome} aria-describedby={`${uid}nome-info`} className={CAMPO} />
                     </Campo>
-                    <Campo id={`${uid}whats`} rotulo="Seu WhatsApp" erro={faltando.whats} ajuda="Usamos para avisar sobre sua compra e dar suporte.">
+                    <Campo id={`${uid}whats`} rotulo="Seu WhatsApp" erro={faltando.whats} ajuda="Podemos te chamar no WhatsApp sobre este pedido e para dar suporte.">
                       <input id={`${uid}whats`} value={whats} onChange={(e) => { setWhats(mascararWhatsapp(e.target.value)); setFaltando((f) => ({ ...f, whats: undefined })); }} type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint={logado ? 'done' : 'next'} maxLength={20} placeholder="(84) 99999-0000" aria-invalid={!!faltando.whats} aria-describedby={`${uid}whats-info`} className={CAMPO} />
                     </Campo>
                   </>
