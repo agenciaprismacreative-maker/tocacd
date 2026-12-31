@@ -19,7 +19,10 @@ async function tratar(a: Abandono) {
   try {
     // Sem a confirmação do Mercado Pago não envia: melhor perder um lembrete que cobrar quem pagou.
     const pagamentos = await Promise.all((a.mp_pagamentos ?? []).map((id) => statusMp(`/v1/payments/${encodeURIComponent(id)}`)));
-    const assinatura = a.assinatura_id ? await statusMp(`/preapproval/${encodeURIComponent(a.assinatura_id)}`) : null;
+    // 404: assinatura começada na conta anterior do Mercado Pago e nunca paga (nenhuma estava ativa na troca).
+    const assinatura = a.assinatura_id
+      ? await statusMp(`/preapproval/${encodeURIComponent(a.assinatura_id)}`).catch((e) => { if (String(e).includes('Mercado Pago 404')) return null; throw e; })
+      : null;
     const s = situacao(pagamentos, assinatura);
     if (s === 'pago') {
       console.error('Compra paga no Mercado Pago sem confirmação no banco', a.id);
