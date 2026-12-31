@@ -47,6 +47,13 @@ export function reiniciarAcervo() {
   cache.delete(R2_ROOT);
 }
 
+/** A música saiu do repertório? (só responde com a lista atual já carregada) */
+export function foraDoAcervo(id: string): boolean {
+  if (!id.startsWith('r2:')) return false;
+  const p = (cache.get(R2_ROOT) as { posicoes?: Map<string, number> } | undefined)?.posicoes;
+  return !!p?.size && !p.has(id);
+}
+
 /** Lugar da música dentro da pasta (para o teste grátis). */
 export function posicaoNaPasta(id: string): number | undefined {
   const r = cache.get(R2_ROOT) as { posicoes?: Map<string, number> } | undefined;

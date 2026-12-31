@@ -17,6 +17,7 @@ import { Banners } from './Banners';
 import { TarjaConta } from '@/features/conta/TarjaConta';
 import { usePlayer } from '@/store/player';
 import { useLibrary } from '@/store/library';
+import { NovidadePopup } from '@/features/novidade/NovidadePopup';
 import { useAtalhos } from './useAtalhos';
 
 const NAV = [
@@ -278,6 +279,7 @@ export function Shell() {
         <TrackMenu />
         <AddToPlaylistSheet />
         <EditorPlaylist />
+        <NovidadePopup />
         <PlayerToast />
       </div>
     </ScrollContext.Provider>

@@ -11,7 +11,7 @@
  */
 import { readFileSync, readdirSync, statSync, createReadStream, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { S3Client, PutObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 
 const [, , origem, prefixoArg, nomeArg, ...flags] = process.argv;
 if (!origem || !prefixoArg) {
@@ -148,23 +148,20 @@ if (!soManifest) {
 
 // trava de segurança: se o manifest publicado tem mais músicas que este, não sobrescreve
 // (pastas adicionadas com r2-adicionar.mjs que não estão na pasta local sumiriam do app)
-if (!process.argv.includes('--forcar') && env.R2_PUBLIC_URL) {
+if (!process.argv.includes('--forcar')) {
   try {
-    const r = await fetch(`${env.R2_PUBLIC_URL}/${prefixo}manifest.json`, { cache: 'no-store' });
-    if (r.ok) {
-      const publicado = await r.json();
-      const antes = publicado?.faixas?.length ?? 0;
-      if (antes > manifest.faixas.length) {
-        console.error(`PARADO: o manifest publicado tem ${antes} faixas e este tem ${manifest.faixas.length}.`);
-        console.error('Publicar agora tiraria músicas do app. Use r2-adicionar.mjs para incluir pastas, ou rode com --forcar se tiver certeza.');
-        process.exit(1);
-      }
+    const r = await s3.send(new GetObjectCommand({ Bucket: env.R2_BUCKET, Key: `${prefixo}manifest.json` }));
+    const antes = JSON.parse(await r.Body.transformToString())?.faixas?.length ?? 0;
+    if (antes > manifest.faixas.length) {
+      console.error(`PARADO: o manifest publicado tem ${antes} faixas e este tem ${manifest.faixas.length}.`);
+      console.error('Publicar agora tiraria músicas do app. Use r2-adicionar.mjs para incluir pastas, ou rode com --forcar se tiver certeza.');
+      process.exit(1);
     }
-  } catch {
-    /* sem manifest publicado ainda: segue */
+  } catch (e) {
+    if (e?.name !== 'NoSuchKey') throw e; // sem manifest publicado ainda: segue
   }
 }
 
 const corpo = JSON.stringify(manifest);
 await enviar(prefixo + 'manifest.json', corpo, 'application/json', Buffer.byteLength(corpo), 'no-cache');
-console.log(`Manifest publicado: ${env.R2_PUBLIC_URL ?? ''}/${prefixo}manifest.json`);
+console.log(`Manifest publicado: ${prefixo}manifest.json`);

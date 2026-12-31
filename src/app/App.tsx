@@ -11,10 +11,10 @@ import { useLibrary } from '@/store/library';
 import { iniciarPlayer, usePlayer } from '@/store/player';
 import { useCatalogo } from '@/features/search/catalogo';
 import { getSource, reiniciarAcervo } from '@/sources';
-import { toast } from '@/components/ui/Toast';
 import { ContaScreen } from '@/features/conta/ContaScreen';
 import { PlanosModal } from '@/features/conta/Planos';
 import { ErroServidor, entrarNoServidor, erroDeConta, lerLinkDeLogin, licencaValida, useConta } from '@/features/conta/conta';
+import { ACERVO_NOVO, CONFERIR_ACERVO } from '@/features/conta/acervo';
 import { cifrarAntigos, definirLicenca } from '@/features/offline/offline';
 import { acessoPadrao, vencido } from '@/features/access/accessService';
 import { config } from '@/lib/config';
@@ -71,12 +71,13 @@ function Inicializacao() {
     return () => clearTimeout(t);
   }, [atualizacao, iniciarIndice]);
 
-  // contas: saiu atualização nova no servidor? confere ao voltar para o app e a cada 30 min
+  // contas: a abertura sempre pergunta ao servidor se o repertório mudou. Aqui: renova as telas quando
+  // mudou e confere de novo ao voltar para o app, a cada 30 min e quando uma música não abre
   useEffect(() => {
     if (!config.contas || !atualizacao?.pastaId.startsWith('r2d:')) return;
     let ultima = 0;
     const conferir = async () => {
-      if (document.visibilityState !== 'visible' || Date.now() - ultima < 5 * 60_000) return;
+      if (document.visibilityState !== 'visible' || Date.now() - ultima < 60_000) return;
       ultima = Date.now();
       const fonte = getSource(atualizacao.pastaId) as { versao?: string };
       if (!fonte.versao) return;
@@ -85,12 +86,16 @@ function Inicializacao() {
         reiniciarAcervo();
         await queryClient.invalidateQueries();
         iniciarIndice(atualizacao.pastaId, true);
-        toast('Chegou atualização nova do pendrive!');
       }
     };
+    const renovarTelas = () => void queryClient.invalidateQueries();
+    window.addEventListener(ACERVO_NOVO, renovarTelas);
+    window.addEventListener(CONFERIR_ACERVO, conferir);
     document.addEventListener('visibilitychange', conferir);
     const timer = setInterval(conferir, 30 * 60_000);
     return () => {
+      window.removeEventListener(ACERVO_NOVO, renovarTelas);
+      window.removeEventListener(CONFERIR_ACERVO, conferir);
       document.removeEventListener('visibilitychange', conferir);
       clearInterval(timer);
     };

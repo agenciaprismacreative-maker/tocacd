@@ -9,7 +9,7 @@
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 
 const [origem, prefixoArg, destino] = process.argv.slice(2);
 if (!origem || !prefixoArg || !destino) {
@@ -35,8 +35,8 @@ const AUDIO = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', 
 const IMG = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
 
 // manifest atual (o publicado é a fonte da verdade)
-const urlManifest = `${env.R2_PUBLIC_URL.replace(/\/+$/, '')}/${prefixo}manifest.json`;
-const manifest = await (await fetch(urlManifest, { cache: 'no-store' })).json();
+const publicado = await s3.send(new GetObjectCommand({ Bucket: env.R2_BUCKET, Key: `${prefixo}manifest.json` }));
+const manifest = JSON.parse(await publicado.Body.transformToString());
 const pai = destino.includes('/') ? destino.slice(0, destino.lastIndexOf('/')) : '';
 if (pai && !manifest.pastas.some((p) => p.id === pai)) {
   console.error(`Pasta mãe "${pai}" não existe no manifest.`);

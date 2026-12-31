@@ -1,11 +1,13 @@
 // Servidor do JR Player: confere a conta e o aparelho, entrega o acervo e assina os links das músicas.
 // Ações (POST JSON { acao, ... }):
 //   entrar  { aparelho, nome }   -> registra o aparelho (máx. por conta) e devolve validade + licença offline
-//   acervo  { aparelho, desde? } -> manifest da atualização atual (ou { igual: true }) + capas assinadas
+//   acervo  { aparelho, desde? } -> lista do repertório atual (ou { igual: true }) + capas assinadas
+//             montada pelos arquivos que existem no R2: trocou, apagou ou subiu música, o app acompanha
 //   assinar { aparelho, chaves } -> links assinados das músicas (limite diário por conta)
 //   sair    { aparelho }         -> libera a vaga deste aparelho
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { assinarVarias, type R2Cred } from './presign.ts';
+import { conciliar, listarArquivos, versaoDe, type Arquivo, type Manifest } from './acervo.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -35,6 +37,45 @@ const erro = (codigo: string, msg: string, status = 403, extra: Record<string, u
 async function config(chave: string, padrao: string) {
   const { data } = await adm.from('config').select('valor').eq('chave', chave).maybeSingle();
   return data?.valor ?? padrao;
+}
+
+/** Lista de arquivos do R2, reaproveitada por 1 minuto para abrir rápido. */
+const guardada = new Map<string, { em: number; arquivos: Arquivo[] }>();
+async function arquivosDe(prefixo: string, conhecidas: string[]): Promise<Arquivo[]> {
+  const g = guardada.get(prefixo);
+  if (g && Date.now() - g.em < 60_000) return g.arquivos;
+  const arquivos = await listarArquivos(r2, `${prefixo}/`, conhecidas);
+  guardada.set(prefixo, { em: Date.now(), arquivos });
+  return arquivos;
+}
+
+/**
+ * Repertório atual. Se o R2 não responder a listagem: quem já tem uma lista fica com ela ('manter')
+ * e quem está abrindo pela primeira vez recebe a última publicada.
+ */
+async function repertorio(prefixo: string, temLista: boolean): Promise<Manifest | 'manter' | null> {
+  let falhou = false;
+  const publicado = await (async () => {
+    const [url] = await assinarVarias(r2, [`${prefixo}/manifest.json`], 300);
+    const res = await fetch(url);
+    if (res.status === 404) return null; // atualização nova, ainda sem lista publicada
+    if (!res.ok) throw new Error(`manifest ${res.status}`);
+    return (await res.json()) as Manifest;
+  })().catch(() => {
+    falhou = true;
+    return null;
+  });
+  if (falhou && temLista) return 'manter';
+  const inicio = Date.now();
+  const arquivos = await arquivosDe(prefixo, (publicado?.faixas ?? []).map((f) => f.k)).catch((e) => {
+    console.error('LISTAGEM DO ACERVO FALHOU', String(e));
+    return null;
+  });
+  if (!arquivos) return temLista ? 'manter' : publicado;
+  console.log(`acervo: ${arquivos.length} arquivos em ${Date.now() - inicio} ms`);
+  const m = conciliar(publicado, arquivos);
+  if (!m.faixas.length) return temLista ? 'manter' : publicado;
+  return m;
 }
 
 /** Chave da licença offline: fixa por conta (downloads continuam valendo ao entrar de novo). */
@@ -118,12 +159,12 @@ Deno.serve(async (req) => {
     const prefixo = await config('acervo_prefixo', 'dez26');
 
     if (acao === 'acervo') {
-      const [url] = await assinarVarias(r2, [`${prefixo}/manifest.json`], 300);
-      const res = await fetch(url);
-      if (!res.ok) return erro('acervo_indisponivel', 'Acervo indisponível agora.', 502);
-      const manifest = await res.json();
-      const versao = `${prefixo}|${manifest.geradoEm}`;
-      if (corpo.desde === versao) return json({ igual: true, versao });
+      const desde = String(corpo.desde ?? '');
+      const manifest = await repertorio(prefixo, desde.startsWith(`${prefixo}|`));
+      if (manifest === 'manter') return json({ igual: true, versao: desde });
+      if (!manifest) return erro('acervo_indisponivel', 'Acervo indisponível agora.', 502);
+      const versao = `${prefixo}|${await versaoDe(manifest)}`;
+      if (desde === versao) return json({ igual: true, versao });
       // capas: assinadas com a hora "travada" no dia, para o link não mudar e o navegador reaproveitar
       const capas: string[] = [...new Set((manifest.pastas as { capa?: string }[]).map((p) => p.capa).filter(Boolean) as string[])];
       const dia = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');

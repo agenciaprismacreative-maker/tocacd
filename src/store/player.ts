@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { engine } from '@/audio/AudioEngine';
-import { coverUrl, type Track } from '@/sources';
+import { coverUrl, foraDoAcervo, type Track } from '@/sources';
 import { kvGet, kvSet } from '@/db/db';
 import { nomePasta } from '@/lib/names';
 import { useLibrary } from './library';
@@ -9,6 +9,9 @@ import { faixasDaPastaVizinha, filaEhPasta } from '@/features/library/proximaPas
 import { estaSalva, manterLocais, urlSincrona, urlTocavel, useOffline } from '@/features/offline/offline';
 import { garantirLinks, linkPronto } from '@/features/conta/links';
 import { bloqueada, pedirAssinatura } from '@/features/conta/bloqueio';
+import { useCatalogo } from '@/features/search/catalogo';
+import { CONFERIR_ACERVO } from '@/features/conta/acervo';
+import { toast } from '@/components/ui/Toast';
 import { config } from '@/lib/config';
 
 export type Repeat = 'off' | 'all' | 'one';
@@ -58,6 +61,11 @@ function embaralhar<T>(arr: T[]): T[] {
 }
 
 let falhasSeguidas = 0;
+/** Última falha contada: o navegador avisa a mesma falha duas vezes (evento e play recusado). */
+let ultimaFalha = { id: '', em: 0 };
+
+/** Saiu do repertório (e não está baixada): fica na fila ou playlist antiga, mas não é tocada. */
+const saiuDoRepertorio = (t: Track) => foraDoAcervo(t.id) && !estaSalva(t);
 
 /** Próxima faixa da fila que não foi marcada como "não curti". */
 export function proximaPermitida(queue: Track[], index: number, circular: boolean): number | null {
@@ -68,7 +76,7 @@ export function proximaPermitida(queue: Track[], index: number, circular: boolea
     if (i >= n && !circular) return null;
     const k = i % n;
     if (k === index) return null;
-    if (!dl.has(queue[k].id) && !bloqueada(queue[k])) return k;
+    if (!dl.has(queue[k].id) && !bloqueada(queue[k]) && !saiuDoRepertorio(queue[k])) return k;
   }
   return null;
 }
@@ -152,13 +160,19 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         if (livre < 0 || !opts?.shuffle) return;
         inicio = livre;
       }
+      if (saiuDoRepertorio(tracks[Math.max(0, Math.min(inicio, tracks.length - 1))])) {
+        const livre = proximaPermitida(tracks, inicio, true);
+        toast('Esta música saiu do repertório');
+        if (livre === null) return;
+        inicio = livre;
+      }
       const shuffle = opts?.shuffle ?? get().shuffle;
       const i = Math.max(0, Math.min(inicio, tracks.length - 1));
       falhasSeguidas = 0;
       if (shuffle) {
         // aleatório a partir da faixa tocada; "Aleatório" sem faixa escolhida sorteia a primeira
         const dl = useLibrary.getState().dislikes;
-        const permitidas = tracks.map((_, k) => k).filter((k) => !dl.has(tracks[k].id) && !bloqueada(tracks[k]));
+        const permitidas = tracks.map((_, k) => k).filter((k) => !dl.has(tracks[k].id) && !bloqueada(tracks[k]) && !saiuDoRepertorio(tracks[k]));
         const primeira =
           opts?.shuffle && inicio === 0
             ? (permitidas.length ? permitidas[Math.floor(Math.random() * permitidas.length)] : 0)
@@ -174,6 +188,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
     irPara: (i) => {
       if (i < 0 || i >= get().queue.length) return;
       if (bloqueada(get().queue[i])) return pedirAssinatura();
+      if (saiuDoRepertorio(get().queue[i])) return toast('Esta música saiu do repertório');
       falhasSeguidas = 0;
       set({ index: i, avisoConexao: false });
       carregar(true);
@@ -181,7 +196,10 @@ export const usePlayer = create<PlayerState>()((set, get) => {
 
     alternar: () => (engine.paused ? get().tocar() : get().pausar()),
     tocar: () => {
-      if (!get().atual()) return;
+      const t = get().atual();
+      if (!t) return;
+      // sessão antiga parada numa música que saiu do repertório: segue para a próxima
+      if (saiuDoRepertorio(t)) return get().proxima();
       if (!engine.currentId) {
         carregar(true);
         return;
@@ -233,7 +251,13 @@ export const usePlayer = create<PlayerState>()((set, get) => {
         engine.seek(0);
         return;
       }
-      set({ index: get().index - 1 });
+      let i = get().index - 1;
+      while (i > 0 && saiuDoRepertorio(get().queue[i])) i--;
+      if (saiuDoRepertorio(get().queue[i])) {
+        engine.seek(0);
+        return;
+      }
+      set({ index: i });
       carregar(!engine.paused || get().playing);
     },
 
@@ -385,8 +409,18 @@ export function iniciarPlayer() {
     });
   });
   engine.on('error', () => {
-    falhasSeguidas++;
     const idErro = engine.currentId;
+    if (idErro && idErro === ultimaFalha.id && Date.now() - ultimaFalha.em < 1500) return;
+    ultimaFalha = { id: idErro ?? '', em: Date.now() };
+    const s = st.getState();
+    const t = s.atual();
+    if (t && t.id === idErro && saiuDoRepertorio(t)) {
+      if (!s.playing && !s.buffering) return;
+      if (proximaPermitida(s.queue, s.index, true) !== null) return s.proxima();
+    }
+    // com internet e mesmo assim não abriu: a lista pode ter mudado agora
+    if (navigator.onLine) window.dispatchEvent(new Event(CONFERIR_ACERVO));
+    falhasSeguidas++;
     if (falhasSeguidas >= 3) {
       engine.pause();
       st.setState({ playing: false, buffering: false, aviso: null, avisoConexao: true });
@@ -417,8 +451,26 @@ export function iniciarPlayer() {
     prev: () => st.getState().anterior(),
   });
 
-  restaurarSessao();
+  void restaurarSessao().then(tirarDaFilaOQueSaiu);
   persistirSessao();
+  // repertório novo carregado: a fila guardada pode ter música que não existe mais
+  useCatalogo.subscribe((s, p) => {
+    if (s.status === 'pronto' && p.status !== 'pronto') tirarDaFilaOQueSaiu();
+  });
+}
+
+/** Tira da fila as músicas que saíram do repertório. A que está tocando segue até o fim. */
+function tirarDaFilaOQueSaiu() {
+  const { queue, base, index, shuffle } = usePlayer.getState();
+  const atual = queue[index];
+  if (!atual || !queue.some(saiuDoRepertorio)) return;
+  const fica = (t: Track) => (t === atual && !engine.paused) || !saiuDoRepertorio(t);
+  const nova = queue.filter(fica);
+  const seguinte = queue.slice(index).find(fica) ?? nova[0];
+  usePlayer.setState({ queue: nova, base: shuffle ? base.filter(fica) : nova, index: Math.max(0, nova.indexOf(seguinte)), aviso: null });
+  if (seguinte === atual) return;
+  engine.stop();
+  engine.setMediaInfo(null);
 }
 
 // ---------- Retomar sessão ----------
