@@ -10,7 +10,7 @@ const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { sta
 
 async function statusMp(caminho: string) {
   const r = await fetch(`https://api.mercadopago.com${caminho}`, { headers: { Authorization: `Bearer ${TOKEN}` }, signal: AbortSignal.timeout(15_000) });
-  if (!r.ok) throw new Error(`Mercado Pago ${r.status}`);
+  if (!r.ok) throw new Error(`Mercado Pago ${r.status} em ${caminho.split('/').slice(0, -1).join('/')}`);
   return String((await r.json()).status ?? '');
 }
 
@@ -19,9 +19,9 @@ async function tratar(a: Abandono) {
   try {
     // Sem a confirmação do Mercado Pago não envia: melhor perder um lembrete que cobrar quem pagou.
     const pagamentos = await Promise.all((a.mp_pagamentos ?? []).map((id) => statusMp(`/v1/payments/${encodeURIComponent(id)}`)));
-    // 404: assinatura começada na conta anterior do Mercado Pago e nunca paga (nenhuma estava ativa na troca).
+    // 403 ou 404: assinatura começada na conta anterior do Mercado Pago e nunca paga (nenhuma estava ativa na troca).
     const assinatura = a.assinatura_id
-      ? await statusMp(`/preapproval/${encodeURIComponent(a.assinatura_id)}`).catch((e) => { if (String(e).includes('Mercado Pago 404')) return null; throw e; })
+      ? await statusMp(`/preapproval/${encodeURIComponent(a.assinatura_id)}`).catch((e) => { if (/Mercado Pago 40[34]/.test(String(e))) return null; throw e; })
       : null;
     const s = situacao(pagamentos, assinatura);
     if (s === 'pago') {
